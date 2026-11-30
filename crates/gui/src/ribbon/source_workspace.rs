@@ -12,6 +12,7 @@ pub(super) struct Workspace {
     pub(super) formatted: Vec<Vec<typst_engine::SourceText>>,
     pub(super) format: Option<FormattingSummary>,
     pub(super) text: String,
+    spacing_pending: bool,
     preview: bool,
     highlight_due: Option<Instant>,
     generating: Option<Receiver<(Key, String)>>,
@@ -31,6 +32,7 @@ impl Workspace {
         self.compiled_revision=None;self.inspected_revision=None;self.inspected_selection=None;
         self.picked=None;self.formatted.clear();self.format=None;
         self.text.clear();
+        self.spacing_pending = false;
         self.preview = false;
         self.due = None;
         self.highlight_due = None;
@@ -77,20 +79,9 @@ impl Ribbon {
             if r.syncing.get() {
                 return;
             }
-            let mut value = r.ui.typst_editor.get_value();
+            let value = r.ui.typst_editor.get_value();
             if r.source_workspace.borrow().text == value {
                 return;
-            }
-            let spacing = format_typst::preserve_generated_spacing(&value, &r.state.borrow().editor.document);
-            if let Some(update) = spacing {
-                let byte = source_find::native_byte(&value, r.ui.typst_editor.get_insertion_point());
-                let mapped = update.map_byte_offset(byte);
-                let caret = source_find::native_position(&update.source, mapped);
-                value = update.source;
-                r.syncing.set(true);
-                r.ui.typst_editor.change_value(&value);
-                r.ui.typst_editor.set_insertion_point(caret);
-                r.syncing.set(false);
             }
             let result = {
                 let mut s = r.state.borrow_mut();
@@ -105,6 +96,9 @@ impl Ribbon {
             w.seen = Some(key);
             w.picked=None;w.inspected_revision=None;
             w.text = value;
+            // GTK can still own text-buffer iterators in this notification.
+            // Restore missing rules from the next poll, after the edit ends.
+            w.spacing_pending = true;
             w.highlight_due = Some(Instant::now() + Duration::from_millis(180));
             if w.auto {
                 w.due = Some(Instant::now() + Duration::from_millis(700));
@@ -297,6 +291,7 @@ impl Ribbon {
         }
     }
     pub(super) fn poll_source(&self) {
+        self.restore_source_spacing();
         let key = self.source_key();
         let highlight = self
             .source_workspace
@@ -411,5 +406,33 @@ impl Ribbon {
             if w.inspected_selection!=Some(selection){w.picked=None;}
         }
         self.poll_source_format();
+    }
+
+    fn restore_source_spacing(&self) {
+        if !std::mem::take(&mut self.source_workspace.borrow_mut().spacing_pending) { return; }
+        let value = self.ui.typst_editor.get_value();
+        let update = format_typst::preserve_generated_spacing(&value, &self.state.borrow().editor.document);
+        let Some(update) = update else { return; };
+        let (start, end) = self.ui.typst_editor.get_selection();
+        let mapped = |position| source_find::native_position(&update.source,
+            update.map_byte_offset(source_find::native_byte(&value, position)));
+        let selection = (mapped(start), mapped(end));
+        let result = self.state.borrow_mut().editor.set_typst_source(Some(update.source.clone()));
+        if let Err(error) = result {
+            self.state.borrow_mut().action_status = Some(error); return;
+        }
+        self.syncing.set(true);
+        self.ui.typst_editor.change_value(&update.source);
+        self.ui.typst_editor.set_selection(selection.0, selection.1);
+        self.syncing.set(false);
+        let key = self.source_key();
+        let mut workspace = self.source_workspace.borrow_mut();
+        workspace.seen = Some(key);
+        workspace.text = update.source;
+        workspace.picked = None; workspace.inspected_revision = None;
+        workspace.highlight_due = Some(Instant::now());
+        if workspace.auto { workspace.due = Some(Instant::now() + Duration::from_millis(700)); }
+        drop(workspace);
+        self.source_find_changed();
     }
 }

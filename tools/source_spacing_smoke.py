@@ -4,6 +4,14 @@ Uses the same arguments, dependencies and isolated display as typst_source_smoke
 from pathlib import Path
 exec(compile(Path(__file__).with_name('typst_source_smoke.py').read_text().split('with tempfile.TemporaryDirectory', 1)[0], __file__, 'exec'), globals())
 
+def preview_text():
+    # A fitted page renders 12 pt text at only 8–10 screen pixels. Upscale
+    # the rendered preview before OCR rather than rejecting valid small text.
+    picture = screenshot().crop((150, 320, 740, 600))
+    picture = picture.resize((picture.width * 4, picture.height * 4))
+    png = io.BytesIO(); picture.save(png, format='PNG')
+    return subprocess.check_output(['tesseract', 'stdin', 'stdout', '--psm', '6'], input=png.getvalue(), stderr=subprocess.DEVNULL).decode().upper()
+
 with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
     tmp = Path(directory)
     env = {**os.environ, 'GDK_BACKEND': 'x11', 'GTK_USE_PORTAL': '0', 'LANGUAGE': 'en'}
@@ -23,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         assert '#context block(height: 1em + par.leading)[]' in restored
         assert '// handwritten comment' in restored
         assert path.read_text() == old, 'Opening must not write the file'
-        wait(lambda: 'FIRST' in ocr((0, 260, 790, 1080)), 'Existing source preview did not compile')
+        wait(lambda: 'FIRST' in preview_text(), 'Existing source preview did not compile')
         screenshot().save(qa / 'existing-draft.png')
         # Paste edited source that omits the spacing rules, as an existing
         # source editor/clipboard operation can do. No Regenerate command.
@@ -35,12 +43,26 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         key('ctrl+z'); assert_source(restored)
         key('ctrl+y'); assert_source(changed)
         key('ctrl+s'); wait(lambda: path.read_text() == changed, 'Updated spacing/source did not save')
-        wait(lambda: 'AFTER' in ocr((0, 260, 790, 1080)), 'Font change did not update the preview')
+        wait(lambda: 'AFTER' in preview_text(), 'Font change did not update the preview')
         screenshot().save(qa / 'changed-font.png')
+        # Save can precede the timer that updates missing source rules.
+        # It must freeze normalized source and remain clean after that poll.
+        click((1200, 450)); key('ctrl+a')
+        code = "import gi,sys;gi.require_version('Gtk','3.0');from gi.repository import Gtk,Gdk;c=Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD);c.set_text(sys.argv[1],-1);print('READY',flush=True);Gtk.main()"
+        owner = subprocess.Popen(['/usr/bin/python3', '-c', code, old], stdout=subprocess.PIPE, text=True)
+        try:
+            assert owner.stdout.readline().strip() == 'READY'
+            x('key', '--clearmodifiers', '--delay', '0', 'ctrl+v', 'ctrl+s')
+            wait(lambda: path.read_text() == restored, 'Immediate Save missed the restored spacing')
+        finally:
+            owner.terminate(); owner.wait(timeout=5)
+        time.sleep(.5)
+        key('alt+F4'); app.wait(timeout=10)
         print('PASS: existing draft, font edit, retained source/spacing, Undo/Redo, save and rendered preview', flush=True)
     except Exception:
         screenshot().save(qa / 'failure.png')
         raise
     finally:
-        app.terminate(); app.wait(timeout=10)
+        if app.poll() is None: app.terminate()
+        app.wait(timeout=10)
         wm.terminate(); wm.wait(timeout=10); log.close()

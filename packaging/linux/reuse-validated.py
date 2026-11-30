@@ -30,7 +30,7 @@ def main():
     # Packaging, documentation and workflow changes can be retried. Every other
     # tracked application/build input must be byte-identical to the tested tree.
     changed=git('diff','--name-only',source,head).splitlines()
-    allowed={'README.md','HISTORY.md','SOURCE_MANIFEST.sha256','.gitignore','tools/keyboard_input_smoke.py'}
+    allowed={'README.md','HISTORY.md','SOURCE_MANIFEST.sha256','.gitignore','tools/keyboard_input_smoke.py','tools/source_spacing_smoke.py'}
     assert all(name in allowed or name.startswith(('.github/','packaging/','docs/')) for name in changed),changed
     previous=git('show',source+':.github/workflows/linux-releases.yml')
     current=(ROOT/'.github/workflows/linux-releases.yml').read_text()

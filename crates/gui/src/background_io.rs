@@ -20,7 +20,8 @@ pub(crate) fn cancel_close(s: &mut CanvasState) -> bool {
  window || document
 }
 pub fn queue_save(parent:&impl WxWidget,state:&Rc<RefCell<CanvasState>>,force:bool)->Result<(),String>{
- let(revision,current)={let s=state.borrow();if s.file_job.is_some()||s.clipboard_job.is_some(){return Err("A file or clipboard operation is already running".into());}(s.editor.revision,s.current_path.clone())};
+ let(revision,current)={let mut s=state.borrow_mut();if s.file_job.is_some()||s.clipboard_job.is_some(){return Err("A file or clipboard operation is already running".into());}
+  prepare_source_save(&mut s.editor)?;(s.editor.revision,s.current_path.clone())};
  let settings=crate::save_options::settings_path()?;
  let previous=crate::save_options::load(&settings);
  let source_target={let s=state.borrow();
@@ -53,6 +54,16 @@ pub fn queue_save(parent:&impl WxWidget,state:&Rc<RefCell<CanvasState>>,force:bo
   Completed::Saved(path,warning)
  });let _=tx.send(result);}).map_err(|e|e.to_string())?;
  s.file_job=Some(Job{revision,kind:Kind::Save,receiver});s.action_status=Some("Saving a frozen revision… You may continue typing.".into());Ok(())
+}
+
+/// Freeze the normalized source even if Save arrives before the next UI poll.
+/// The deferred buffer update then reapplies identical source without creating
+/// a newer, unsaved revision after a successful save.
+fn prepare_source_save(editor: &mut EditorState) -> Result<(), String> {
+ let update = editor.document.typst_source.as_deref().and_then(|source|
+  format_typst::preserve_generated_spacing(source, &editor.document));
+ if let Some(update) = update { editor.set_typst_source(Some(update.source))?; }
+ Ok(())
 }
 pub fn queue_open(path:PathBuf,state:&Rc<RefCell<CanvasState>>)->Result<(),String>{
  start_open(&mut state.borrow_mut(),path)
