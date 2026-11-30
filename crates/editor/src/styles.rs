@@ -88,6 +88,7 @@ impl EditorState{
             || model::document_paragraphs(&self.document).iter().any(|p|p.style.as_ref()==Some(id)||uses(&p.content,id)){
             return Err("This style is in use. Apply another style and change dependent base styles before deleting it.".into());}
         let before=self.document.styles.clone();let mut after=before.clone();after.styles.remove(id).ok_or("Style not found")?;
+        if after.default_paragraph_style.as_ref()==Some(id){after.default_paragraph_style=None;}
         self.document.styles=after.clone();self.commit("Delete style",vec![Mutation::StylesChanged{before,after}],self.selection.clone(),None)
     }
     pub fn apply_named_style(&mut self,id:&StyleId,clear_direct:bool)->Result<(),String>{

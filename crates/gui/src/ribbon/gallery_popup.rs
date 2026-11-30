@@ -43,7 +43,7 @@ pub(super) fn sample_colour(card: &Card) -> Colour {
 pub(super) fn cards(ribbon: &Ribbon) -> (Vec<Card>, Option<model::StyleId>) {
     let state = ribbon.state.borrow();
     let sheet = &state.editor.document.styles;
-    let selected = state.formatting_summary().style;
+    let selected = if ribbon.graphical_editing() {state.formatting_summary().style} else {None};
     let mut cards = sheet.styles.values()
         .filter(|style| style.kind == model::StyleKind::Paragraph)
         .map(|style| {

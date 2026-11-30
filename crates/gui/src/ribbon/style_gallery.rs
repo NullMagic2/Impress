@@ -93,7 +93,7 @@ impl Gallery {
     }
 
     fn enabled(&self, ribbon: &Ribbon) -> bool {
-        ribbon.mode.get() != ViewMode::Typst
+        ribbon.graphical_editing()
     }
 
     fn count(&self) -> usize { self.ribbon.upgrade().map_or(0, |r| gallery_popup::cards(&r).0.len()) }

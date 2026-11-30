@@ -66,6 +66,9 @@ mod layout_dialog;
 mod doc_switcher;
 mod hyphenation;
 mod typst_highlight;
+mod source_workspace;
+mod source_find;
+mod source_format;
 mod search_ui;
 mod styles;
 mod format_dialogs;
@@ -143,7 +146,8 @@ enum Action {
     Direction(ParagraphDirection), Symbol, PageBreak, ColumnBreak, SectionBreak, Landscape(bool),
     Bullets, Numbering, InsertTable, InsertImage, PageNumber, HeaderFooter(bool), Columns,
     ShowNavigation, Find, WordCount, View(ViewMode), FitWidth, FitPage, Zoom100, ZoomDialog,
-    ToggleNavigation, RefreshSource, CopySource, SearchNavigation, ZoomStep(f32),
+    SourceFind(bool), SourceFindClose, SourceSearch(find_dialog::Operation),
+    ToggleNavigation, CompileSource, AutoCompileSource, RegenerateSource, CopySource, SearchNavigation, ZoomStep(f32),
 }
 
 struct ButtonSpec {
@@ -259,8 +263,9 @@ pub struct Ribbon {
     search_job: RefCell<Option<Receiver<search_ui::ResultSet>>>,
     search_due: Cell<Instant>,
     search_cursor: Cell<Option<usize>>,
-    source_revision: Cell<Option<u64>>,
-    source_job: RefCell<Option<Receiver<(u64, String)>>>,
+    source_find: RefCell<source_find::State>,
+    source_workspace: RefCell<source_workspace::Workspace>,
+    source_reader: Rc<output_dialogs::PagePreview>,
     source_copy_pending: Cell<bool>,
     last_context: RefCell<Option<(bool, bool, bool, bool)>>,
     /// Editor state that the contextual tools were last derived from.
@@ -316,6 +321,7 @@ impl Ribbon {
     pub fn new(ui: Rc<MainUi>, state: Rc<RefCell<CanvasState>>) -> Rc<Self> {
         let buttons = generated::buttons(&ui);
         let count = buttons.len();
+        let source_reader = output_dialogs::PagePreview::install(ui.typst_preview_surface, Arc::new(VectorDocument::default()));
         let original_reader = output_dialogs::PagePreview::install(ui.original_surface, Arc::new(VectorDocument::default()));
         let this = Rc::new_cyclic(|owner| Self {
             owner: owner.clone(), find_dialog: RefCell::new(None), pending_search: RefCell::new(None),
@@ -328,7 +334,7 @@ impl Ribbon {
             word_count: RefCell::default(), last_scroll: Cell::new(None), navigation: RefCell::new(Vec::new()), navigation_revision: Cell::new(None),
             search_options: Cell::new(Default::default()), search_report: RefCell::new(None), search_job: RefCell::new(None), search_due: Cell::new(Instant::now()), search_cursor: Cell::new(None),
             last_context: RefCell::new(None), context_key: RefCell::new(None), label_text: RefCell::new(HashMap::new()), equation: RefCell::new(None), comments: RefCell::new(None), style_gallery: RefCell::new(None), style_context: RefCell::new(None), tab_strip: RefCell::new(None), tab_ruler: RefCell::new(None), recent_paths: RefCell::new(Vec::new()), recent_settings_open: Rc::new(Cell::new(false)), table_bar: RefCell::new(None), picture_bar: RefCell::new(None), spell_job: RefCell::new(None), review_pane: RefCell::default(), original_preview: RefCell::default(), original_reader, spelling_languages: RefCell::new(Vec::new()), output_progress: RefCell::new(None), dictionary_install: RefCell::new(None), dictionary_manager: RefCell::new(None), spelling_context: RefCell::new(None), table_context_menu: RefCell::new(None),
-            source_revision: Cell::new(None), source_job: RefCell::new(None), source_copy_pending: Cell::new(false),
+            source_find: RefCell::default(), source_workspace: RefCell::new(source_workspace::Workspace::new()), source_reader, source_copy_pending: Cell::new(false),
         });
         generated::install_group_relief(&this.ui);
         let close = Rc::downgrade(&this);
@@ -338,6 +344,8 @@ impl Ribbon {
         )));
         this.comments.replace(Some(comment_notes::CommentNotes::install(&this)));
         this.bind();
+        this.bind_source();
+        this.bind_source_find();
         content_controls::bind(&this);
         revision_tools::bind(&this);
         this.style_gallery.replace(Some(style_gallery::install(&this)));
@@ -497,7 +505,7 @@ impl Ribbon {
             if !r.syncing.get(){r.sync_find_from_navigation();}
         }});
         // Text controls retain Ctrl+A/C/V/etc. Only Find/Replace is intercepted.
-        for text in [self.ui.navigation_search,self.ui.navigation_replace,self.ui.typst_editor] {
+        for text in [self.ui.navigation_search,self.ui.navigation_replace] {
             let weak=Rc::downgrade(self);
             text.on_key_down(move |event| { if let Some(r)=weak.upgrade(){
                 if r.handle_find_shortcut(&event){return;}
@@ -619,6 +627,7 @@ impl Ribbon {
             Action::ShowNotes => self.edit(EditorState::toggle_note_view)?,
             Action::RemoveHeaderFooter => { self.edit(EditorState::remove_header_footer)?; self.state.borrow_mut().caret_page_hint = None; }
             Action::ExitHeaderFooter => { self.edit(EditorState::exit_header_footer)?; self.state.borrow_mut().caret_page_hint = None; }
+            Action::Editor(command @ (AppCommand::Cut | AppCommand::Copy | AppCommand::Paste | AppCommand::SelectAll)) if !self.graphical_editing() => self.source_clipboard(command),
             Action::Editor(command) => {
                 let result = execute_editor_app_command(&mut self.state.borrow_mut(), command);
                 self.focus_document(); result?;
@@ -740,7 +749,12 @@ impl Ribbon {
                 let stats = navigation::count_body(&self.state.borrow().editor.document);
                 document_info::word_count(&self.ui.main_frame, stats);
             }
-            Action::RefreshSource => { self.source_revision.set(None); self.request_source(); }
+            Action::SourceFind(replace) => self.open_source_find(replace),
+            Action::SourceFindClose => self.close_source_find(),
+            Action::SourceSearch(operation) => self.search_source(operation),
+            Action::CompileSource => self.compile_source(),
+            Action::AutoCompileSource => self.toggle_auto_source(),
+            Action::RegenerateSource => self.regenerate_source()?,
             Action::CopySource => { self.source_copy_pending.set(true); self.request_source(); }
             Action::Help => document_info::about(&self.ui.main_frame),
             Action::Contents => contents_menu::show(self),
@@ -972,16 +986,32 @@ impl Ribbon {
 
     /// Another document is shown: views that follow one document start again.
     fn document_shown(&self) {
-        self.source_revision.set(None); self.navigation_revision.set(None); self.styles_revision.set(None);
+        self.source_workspace.borrow_mut().document_changed();
+        self.ui.source_find_panel.hide();
+        *self.source_find.borrow_mut() = Default::default();
+        self.ui.typst_editor.change_value("");
+        self.ui.typst_diagnostics.hide();
+        self.source_reader.clear_output();
+        self.navigation_revision.set(None); self.styles_revision.set(None);
         self.pending_search.borrow_mut().take(); self.search_cursor.set(None); self.search_report.borrow_mut().take();
         self.context_key.replace(None);
         self.word_count.replace(Default::default());
+        if self.source_is_edited() { self.set_view(ViewMode::Split); }
         self.focus_document();
     }
 
     /// Closes an open document, asking first when it has unsaved changes,
     /// as Word does. The document is shown while it is asked about.
     pub(crate) fn close_document(&self, id: u64) -> Result<(), String> {
+        {
+            let mut s = self.state.borrow_mut();
+            // A save owns a frozen revision until its completion is polled.
+            // Do not mistake that pending checkpoint for unsaved changes.
+            if id == s.documents.active_id() && background_io::saving(&s) {
+                documents::close_when_saved(&mut s);
+                return Ok(());
+            }
+        }
         let dirty = documents::rows(&self.state.borrow()).iter().any(|row| row.id == id && row.dirty);
         if !dirty { return documents::close(&mut self.state.borrow_mut(), id); }
         documents::switch_to(&mut self.state.borrow_mut(), id)?;
@@ -1163,9 +1193,10 @@ impl Ribbon {
     }
 
     fn focus_document(&self) {
-        if self.find_has_focus() { return; }
+        if self.find_has_focus() || self.source_find_has_focus() { return; }
         if self.ui.original_panel.is_shown() { self.ui.original_surface.set_focus(); }
-        else if self.mode.get() == ViewMode::Typst { self.ui.typst_editor.set_focus(); }
+        else if self.ui.typst_preview_panel.is_shown() && !self.ui.source_panel.is_shown() {self.ui.typst_preview_surface.set_focus();}
+        else if self.mode.get() == ViewMode::Typst || self.ui.typst_preview_panel.is_shown() { self.ui.typst_editor.set_focus(); }
         else { focus_canvas(&self.ui.paper_canvas); self.ui.paper_canvas.refresh(false, None); }
     }
 
@@ -1174,14 +1205,15 @@ impl Ribbon {
             self.close_original();
         }
         self.mode.set(mode);
-        self.ui.workspace_panel.freeze();
+        // Keep the native source buffer attached while rearranging the panes.
         self.ui.source_panel.show(mode != ViewMode::Graphical);
-        if mode != ViewMode::Graphical { self.install_face(&self.ui.source_close_button); }
+        if mode != ViewMode::Graphical { self.install_face(&self.ui.source_close_button); self.install_face(&self.ui.source_find_button); }
         self.ui.canvas_container.show(mode != ViewMode::Typst && !self.ui.original_panel.is_shown());
         self.ui.split_handle.show(mode == ViewMode::Split);
         self.apply_split();
         self.ui.workspace_panel.layout();
-        self.ui.body_panel.layout(); self.ui.workspace_panel.thaw();
+        self.update_source_visibility();
+        self.ui.body_panel.layout();
         self.last_key.borrow_mut().take();
         if mode != ViewMode::Graphical { self.request_source(); }
         self.state.borrow_mut().needs_present = true;
@@ -1191,7 +1223,8 @@ impl Ribbon {
     /// Shares the width between the document and its source as the handle
     /// last left it; outside Split view each side takes what it needs.
     fn apply_split(&self) {
-        let (canvas, source) = (self.ui.canvas_container, self.ui.source_panel);
+        let canvas = if self.ui.typst_preview_panel.is_shown(){self.ui.typst_preview_panel}else{self.ui.canvas_container};
+        let source = self.ui.source_panel;
         if self.mode.get() != ViewMode::Split {
             canvas.set_min_size(Size::new(-1, -1)); source.set_min_size(Size::new(-1, -1));
             return;
@@ -1352,51 +1385,10 @@ impl Ribbon {
         self.last_key.borrow_mut().take(); self.focus_document();
     }
 
-    fn request_source(&self) {
-        let revision = self.state.borrow().editor.revision;
-        if self.source_revision.get() == Some(revision) {
-            if self.source_copy_pending.replace(false) {
-                Clipboard::get().set_text(&self.ui.typst_editor.get_value());
-                self.state.borrow_mut().action_status = Some("Generated Typst source copied.".into());
-            }
-            return;
-        }
-        if self.source_job.borrow().is_some() { return; }
-        let document = crate::document_snapshot(&mut self.state.borrow_mut());
-        let (sender, receiver) = mpsc::channel();
-        self.source_job.replace(Some(receiver));
-        self.ui.source_caption.set_label(&crate::i18n::text(&("Generating Typst · read-only")));
-        std::thread::spawn(move || {
-            let source = format_typst::export_structured(&document);
-            let _ = sender.send((revision, source));
-        });
-    }
-
-    fn poll_source(&self) {
-        let message = self.source_job.borrow().as_ref().map(|rx| rx.try_recv());
-        match message {
-            Some(Ok((revision, source))) => {
-                self.source_job.borrow_mut().take();
-                if revision == self.state.borrow().editor.revision {
-                    typst_highlight::show(self.ui.typst_editor, &source);
-                    self.ui.source_caption.set_label(&crate::i18n::text(&("Generated Typst · read-only")));
-                    self.source_revision.set(Some(revision));
-                }
-            }
-            Some(Err(TryRecvError::Disconnected)) => {
-                self.source_job.borrow_mut().take();
-                self.state.borrow_mut().action_status = Some("Typst source worker stopped unexpectedly.".into());
-            }
-            _ => {}
-        }
-        if self.mode.get() != ViewMode::Graphical || self.source_copy_pending.get() { self.request_source(); }
-    }
-
     fn refresh_art(&self) {
         let dpi = self.ui.main_frame.from_dip_int(96).max(72);
         if self.dpi.replace(dpi) == dpi { return; }
         self.prepared_pages.borrow_mut().clear();
-        self.ui.root_panel.freeze();
         generated::scale_controls(&self.ui);
         font_preview::align_with_size(self.ui.font_family_combo, self.ui.font_size_combo);
         // The wxDragon face already paints its own icon. Building a second
@@ -1422,7 +1414,6 @@ impl Ribbon {
         self.last_key.borrow_mut().take();
         self.ui.root_panel.layout();
         self.ui.main_frame.layout();
-        self.ui.root_panel.thaw();
     }
 
     /// Paints the face of one button outside the Ribbon pages, such as the
@@ -1556,7 +1547,7 @@ impl Ribbon {
         self.sync_context();
         if self.last_poll.get().elapsed() < Duration::from_millis(80) { return; }
         self.last_poll.set(Instant::now());
-        self.refresh_art(); self.poll_source(); self.poll_spelling(); self.poll_dictionary_install(); self.poll_dictionary_manager(); self.sync_spelling_status();
+        self.refresh_art(); self.poll_source(); self.poll_source_find(); self.poll_spelling(); self.poll_dictionary_install(); self.poll_dictionary_manager(); self.sync_spelling_status();
         if let Some(notes) = self.comments.borrow().as_ref() { notes.sync_view(); }
         if let Some(ruler) = self.tab_ruler.borrow().as_ref() { ruler.refresh(); }
         let (key, title, status, zoom, metrics, can_undo, can_redo, page, pages, section, editing_header_footer) = {
@@ -1581,7 +1572,7 @@ impl Ribbon {
                     || visible.iter().any(|&index| !state.vector_document.pages[index].has_paint)) { crate::i18n::text("Laying out document…") }
                 else if let Some(message) = &state.action_status { message.clone() }
                 else {
-                    (if self.mode.get() == ViewMode::Typst { "Read-only source" } else if state.editor.document.review.track_text { "Tracking paragraph text" } else { "Ready" }).to_string()
+                    (if self.mode.get() == ViewMode::Typst { "Typst source" } else if state.editor.document.review.track_text { "Tracking paragraph text" } else { "Ready" }).to_string()
                 };
             let canvas = state.viewport.canvas_size_px(&state.vector_document);
             let metrics = (
@@ -1651,7 +1642,7 @@ impl Ribbon {
             if let Some(gallery) = self.style_gallery.borrow().as_ref() { gallery.refresh(); }
             self.sync_style_caption();
             self.refresh_styles_pane();
-            let (format, section) = { let state = self.state.borrow(); (state.formatting_summary(), state.editor.section_properties_at_caret()) };
+            let (format, section) = if let Some(format)=self.source_format() {(format,None)} else { let state = self.state.borrow(); (state.formatting_summary(), state.editor.section_properties_at_caret()) };
             self.sync_format(&format, section.as_ref());
             self.sync_buttons(&format, section.as_ref(), can_undo, can_redo, key.cells.is_some() || key.selection.as_ref().is_some_and(|s| !s.is_collapsed()));
             self.last_key.replace(Some(key.clone()));
@@ -1663,13 +1654,15 @@ impl Ribbon {
     }
 
     fn sync_format(&self, format: &FormattingSummary, section: Option<&SectionProperties>) {
-        let enabled = self.mode.get() != ViewMode::Typst;
+        let enabled = self.graphical_editing();
         let rgb = |value:Option<&str>|value.and_then(styles::hex_colour).map(|c|[c.r,c.g,c.b]);
-        skin::colour(&self.ui.font_color_button, art::ColourIndicator::Colour(rgb(format.character.color.as_deref()).unwrap_or([0,0,0])));
+        let text_colour=rgb(format.character.color.as_deref()).map(art::ColourIndicator::Colour)
+            .unwrap_or(if enabled {art::ColourIndicator::Colour([0,0,0])} else {art::ColourIndicator::NoColour});
+        skin::colour(&self.ui.font_color_button, text_colour);
         skin::colour(&self.ui.highlight_button, rgb(format.character.highlight.as_deref()).map(art::ColourIndicator::Colour).unwrap_or(art::ColourIndicator::NoColour));
         self.ui.font_family_combo.enable(enabled);
         self.ui.font_family_input.enable(enabled);
-        for combo in [self.ui.font_size_combo, self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo] { combo.enable(enabled); }
+        for combo in [self.ui.font_size_combo, self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(enabled); }
         let family = format.character.font_family.clone().unwrap_or_default();
         if !self.ui.font_family_input.has_focus() && self.ui.font_family_input.get_value() != family {
             self.ui.font_family_input.change_value(&family);
@@ -1681,13 +1674,15 @@ impl Ribbon {
         if let Some(props) = section {
             sync_combo(self.ui.paper_size_combo, crate::i18n::text(paper_label(props)));
             sync_combo(self.ui.margins_combo, crate::i18n::text(margins_label(props)));
+        } else {
+            sync_combo(self.ui.paper_size_combo,String::new());sync_combo(self.ui.margins_combo,String::new());
         }
     }
 
     fn sync_buttons(&self, format: &FormattingSummary, section: Option<&SectionProperties>, undo: bool, redo: bool, selection: bool) {
         let mut states = self.button_states.borrow_mut();
         for (index, spec) in self.buttons.iter().enumerate() {
-            if matches!(spec.action, Action::ReviewPane | Action::RevisionResolve(_) | Action::RevisionStep(_)) {
+            if matches!(spec.action, Action::ReviewPane | Action::RevisionResolve(_) | Action::RevisionStep(_) | Action::SourceSearch(_)) {
                 continue;
             }
             let selected = match spec.action {
@@ -1705,6 +1700,7 @@ impl Ribbon {
                 Action::ToggleNavigation | Action::ShowNavigation => self.ui.navigator_panel.is_shown(),
                 Action::Comments => self.comments.borrow().as_ref().is_some_and(|notes| notes.shown()),
                 Action::TrackChanges => self.state.borrow().editor.document.review.tracking_enabled(),
+                Action::AutoCompileSource => self.source_workspace.borrow().auto,
                 _ => false,
             };
             let enabled = !spec.disabled && match spec.action {
@@ -1718,12 +1714,15 @@ impl Ribbon {
                 }
                 Action::CommentStep(_) => !self.state.borrow().editor.document.review.comments.is_empty(),
                 Action::Editor(AppCommand::Redo) => redo,
-                Action::Editor(AppCommand::Cut | AppCommand::Copy) => selection,
-                Action::Contents | Action::ContentsLevel => self.mode.get() != ViewMode::Typst,
-                Action::ContentsUpdate => self.mode.get() != ViewMode::Typst
+                Action::Editor(AppCommand::Cut | AppCommand::Copy) => !self.graphical_editing() || selection,
+                Action::Editor(AppCommand::Paste | AppCommand::SelectAll) => true,
+                Action::Contents | Action::ContentsLevel => self.graphical_editing(),
+                Action::ContentsUpdate => self.graphical_editing()
                     && !self.state.borrow().editor.document.review.contents_paragraphs.is_empty(),
-                Action::Editor(_) | Action::GrowFont | Action::ShrinkFont | Action::FontColor | Action::Typography |
-                    Action::Align(_) | Action::Direction(_) | Action::Indent(_) | Action::Symbol | Action::PageBreak | Action::SectionBreak => self.mode.get() != ViewMode::Typst,
+                Action::Editor(_) | Action::GrowFont | Action::ShrinkFont | Action::FontColor | Action::Highlight | Action::Typography |
+                    Action::Align(_) | Action::Direction(_) | Action::Indent(_) | Action::Symbol | Action::PageBreak | Action::SectionBreak
+                    | Action::ClearDirect | Action::TextLanguage | Action::Hyphenation | Action::Bullets | Action::Numbering
+                    | Action::Landscape(_) | Action::Columns => self.graphical_editing(),
                 _ => true,
             };
             if states[index] != Some((selected, enabled)) {

@@ -804,8 +804,8 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         if code==WXK_ESCAPE && key_state.borrow().clipboard_job.is_some(){
             clipboard_jobs::cancel(&mut key_state.borrow_mut());event.skip(false);return;
         }
-        if code==WXK_ESCAPE && key_state.borrow().pending_close{
-            let mut s=key_state.borrow_mut();s.pending_close=false;s.action_status=Some("Close cancelled; the background save may finish normally.".into());event.skip(false);return;
+        if code==WXK_ESCAPE && background_io::cancel_close(&mut key_state.borrow_mut()) {
+            event.skip(false);return;
         }
         if code == WXK_ESCAPE && table_ui::cancel_drag(&mut key_state.borrow_mut()) {
             if key_canvas.has_capture() { key_canvas.release_mouse(); }
@@ -1581,6 +1581,12 @@ fn bind_close(ui: &MainUi, shared: Rc<RefCell<CanvasState>>, timer: &'static Tim
             let state = shared.borrow();
             let _ = state.recovery.emergency_snapshot(&state.editor, state.current_path.as_deref(), &state.formats);
             documents::emergency_snapshots(&state);
+        } else if background_io::saving(&shared.borrow()) && shared.borrow().output_job.is_none() && shared.borrow().clipboard_job.is_none() {
+            let mut s = shared.borrow_mut();
+            s.pending_close = true;
+            documents::cancel_close_when_saved(&mut s);
+            s.action_status = Some("Saving before close… Escape cancels closing; newer edits keep the window open.".into());
+            close = false;
         } else if shared.borrow().file_job.is_some() || shared.borrow().output_job.is_some() || shared.borrow().clipboard_job.is_some() {
             shared.borrow_mut().action_status=Some("A file/output/clipboard operation is still running. Finish it or cancel it before closing.".into()); close=false;
         } else {
@@ -1645,7 +1651,10 @@ fn apply_key(state: &mut CanvasState, code: i32, shift: bool, cmd: bool) -> (boo
     let result = match code {
         WXK_BACK => state.editor.backspace(),
         WXK_DELETE => state.editor.delete_forward(),
-        WXK_RETURN | WXK_NUMPAD_ENTER => state.editor.split_paragraph(),
+        WXK_RETURN | WXK_NUMPAD_ENTER => {
+            let language = crate::proofing::selection_language(&state.editor, &state.inline_spelling.language);
+            state.editor.split_paragraph_with_language(language.as_deref())
+        },
         WXK_TAB if cmd => state.editor.insert_text("\t"),
         WXK_TAB => match state.editor.move_table_cell(!shift) {
             Ok(true) => Ok(()),

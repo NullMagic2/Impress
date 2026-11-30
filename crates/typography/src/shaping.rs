@@ -50,6 +50,8 @@ pub struct ShapedGlyph {
     /// UTF-8 byte cluster in the input run. Multiple characters may share a
     /// cluster when they form a ligature.
     pub cluster: usize,
+    /// The shaper marks boundaries that must retain contextual positioning.
+    pub unsafe_to_break: bool,
     pub x_advance_pt: f32,
     pub y_advance_pt: f32,
     pub x_offset_pt: f32,
@@ -120,6 +122,7 @@ pub fn shape_with_face(face: &Face<'_>, text: &str, options: &ShapeOptions) -> R
             ShapedGlyph {
                 glyph_id: info.glyph_id,
                 cluster: info.cluster as usize,
+                unsafe_to_break: info.unsafe_to_break(),
                 x_advance_pt: x_advance,
                 y_advance_pt: pos.y_advance as f32 * scale,
                 x_offset_pt: pos.x_offset as f32 * scale,
@@ -129,7 +132,7 @@ pub fn shape_with_face(face: &Face<'_>, text: &str, options: &ShapeOptions) -> R
         })
         .collect();
 
-    if options.direction == TextDirection::LeftToRight && options.typography.kerning
+    if options.typography.kerning
         && options.typography.kerning_mode == KerningMode::Optical {
         super::optical_kerning::apply(&mut glyphs, face, text, options.size_pt, upem as u16);
         advance = glyphs.iter().map(|glyph| glyph.x_advance_pt).sum();

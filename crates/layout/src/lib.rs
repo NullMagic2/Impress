@@ -3161,8 +3161,8 @@ fn reshape_line_text(tokens:&[InlineToken],fonts:&FontCatalog)->Result<Vec<Inlin
     Ok(out)
 }
 
-/// A format change inside a word creates two shaping runs. Optical kerning
-/// still needs to inspect the two outlines meeting at that boundary.
+/// A format change inside a word creates two shaping runs. Restore metrics
+/// kerning across compatible boundaries, then apply optical corrections if chosen.
 fn kern_cross_run_boundaries(tokens:&mut [InlineToken],fonts:&FontCatalog)->Result<(),LayoutError> {
     for index in 0..tokens.len().saturating_sub(1) {
         let (left_tokens,right_tokens)=tokens.split_at_mut(index+1);
@@ -3172,9 +3172,10 @@ fn kern_cross_run_boundaries(tokens:&mut [InlineToken],fonts:&FontCatalog)->Resu
         let (InlineTokenKind::Text{text:left_text,properties:left_props,shaped:left_shape},
             InlineTokenKind::Text{text:right_text,properties:right_props,shaped:right_shape})=
             (&mut left.kind,&right.kind) else {continue;};
-        let optical=|p:&CharacterProperties|p.typography.as_ref().is_some_and(|t|
-            t.kerning && t.kerning_mode==model::KerningMode::Optical);
-        if !optical(left_props)||!optical(right_props){continue;}
+        let mode = |p: &CharacterProperties| p.typography.as_ref()
+            .filter(|t| t.kerning).map(|t| t.kerning_mode).unwrap_or(model::KerningMode::Off);
+        let kerning_mode = mode(left_props);
+        if kerning_mode == model::KerningMode::Off || mode(right_props) != kerning_mode { continue; }
         let (Some(left_char),Some(right_char),Some(left_glyph),Some(right_glyph))=
             (left_text.chars().last(),right_text.chars().next(),left_shape.glyphs.last(),right_shape.glyphs.first())
             else {continue;};
@@ -3189,8 +3190,10 @@ fn kern_cross_run_boundaries(tokens:&mut [InlineToken],fonts:&FontCatalog)->Resu
                 let font_kern=if same_font {left_props.typography.as_ref().and_then(|typography|
                     typography::font_pair_kerning(left_face,left_char,right_char,
                         left_size,typography))} else {None};
-                typography::optical_pair_adjustment(left_face,left_glyph,left_size,
-                    right_face,right_glyph,right_size,left_char,right_char,font_kern)
+                if kerning_mode == model::KerningMode::Optical {
+                    typography::optical_pair_adjustment(left_face,left_glyph,left_size,
+                        right_face,right_glyph,right_size,left_char,right_char,font_kern)
+                } else { font_kern }
             }))
             .flatten().flatten();
         if let Some(delta)=delta {

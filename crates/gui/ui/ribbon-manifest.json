@@ -1166,7 +1166,7 @@
       "name": "source_refresh_button",
       "label": "Refresh",
       "icon": "redo",
-      "action": "RefreshSource",
+      "action": "CompileSource",
       "kind": "wide",
       "tip": "Refresh",
       "disabled": false,
@@ -1429,6 +1429,20 @@
       "segment": "single"
     },
     {
+      "name": "source_find_button",
+      "label": "",
+      "icon": "search",
+      "action": "SourceFind(false)",
+      "kind": "icon",
+      "tip": "Find and replace in Typst source",
+      "disabled": false,
+      "width_dip": 28,
+      "height_dip": 28,
+      "art_width_dip": 20,
+      "art_height_dip": 20,
+      "segment": "single"
+    },
+    {
       "name": "source_close_button",
       "label": "",
       "icon": "x",
@@ -1440,6 +1454,76 @@
       "height_dip": 28,
       "art_width_dip": 20,
       "art_height_dip": 20,
+      "segment": "single"
+    },
+    {
+      "name": "source_find_previous",
+      "label": "Previous",
+      "icon": "arrow-up",
+      "action": "SourceSearch(super::find_dialog::Operation::Previous)",
+      "kind": "pane",
+      "tip": "Previous",
+      "disabled": false,
+      "width_dip": 76,
+      "height_dip": 28,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
+      "segment": "single"
+    },
+    {
+      "name": "source_find_next",
+      "label": "Next",
+      "icon": "arrow-down",
+      "action": "SourceSearch(super::find_dialog::Operation::Next)",
+      "kind": "pane",
+      "tip": "Next",
+      "disabled": false,
+      "width_dip": 76,
+      "height_dip": 28,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
+      "segment": "single"
+    },
+    {
+      "name": "source_find_close",
+      "label": "",
+      "icon": "x",
+      "action": "SourceFindClose",
+      "kind": "icon",
+      "tip": "Close search",
+      "disabled": false,
+      "width_dip": 28,
+      "height_dip": 28,
+      "art_width_dip": 20,
+      "art_height_dip": 20,
+      "segment": "single"
+    },
+    {
+      "name": "source_replace_one",
+      "label": "Replace",
+      "icon": "",
+      "action": "SourceSearch(super::find_dialog::Operation::Replace)",
+      "kind": "pane",
+      "tip": "Replace",
+      "disabled": false,
+      "width_dip": 76,
+      "height_dip": 28,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
+      "segment": "single"
+    },
+    {
+      "name": "source_replace_all",
+      "label": "Replace all",
+      "icon": "",
+      "action": "SourceSearch(super::find_dialog::Operation::ReplaceAll)",
+      "kind": "pane",
+      "tip": "Replace all",
+      "disabled": false,
+      "width_dip": 76,
+      "height_dip": 28,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
       "segment": "single"
     },
     {
@@ -2762,7 +2846,7 @@
       "name": "compile_button",
       "label": "Compile",
       "icon": "compile",
-      "action": "RefreshSource",
+      "action": "CompileSource",
       "kind": "large",
       "tip": "Compile now (Ctrl+Shift+B)",
       "disabled": false,
@@ -2776,10 +2860,10 @@
       "name": "auto_compile_button",
       "label": "Auto-compile",
       "icon": "bolt",
-      "action": "Unavailable",
+      "action": "AutoCompileSource",
       "kind": "small",
-      "tip": "Auto-compile — Not available in this alpha",
-      "disabled": true,
+      "tip": "Auto-compile",
+      "disabled": false,
       "width_dip": 68,
       "height_dip": 24,
       "art_width_dip": 16,
@@ -2788,12 +2872,12 @@
     },
     {
       "name": "clear_cache_button",
-      "label": "Clear cache",
+      "label": "Regenerate source",
       "icon": "refresh",
-      "action": "Unavailable",
+      "action": "RegenerateSource",
       "kind": "small",
-      "tip": "Clear cache — Not available in this alpha",
-      "disabled": true,
+      "tip": "Regenerate source from the graphical document",
+      "disabled": false,
       "width_dip": 68,
       "height_dip": 24,
       "art_width_dip": 16,
@@ -3671,9 +3755,54 @@
       -1
     ],
     [
+      "source_find_button",
+      28,
+      28
+    ],
+    [
       "source_close_button",
       28,
       28
+    ],
+    [
+      "source_find_query",
+      80,
+      28
+    ],
+    [
+      "source_find_previous",
+      76,
+      28
+    ],
+    [
+      "source_find_next",
+      76,
+      28
+    ],
+    [
+      "source_find_close",
+      28,
+      28
+    ],
+    [
+      "source_replace_text",
+      80,
+      28
+    ],
+    [
+      "source_replace_one",
+      76,
+      28
+    ],
+    [
+      "source_replace_all",
+      76,
+      28
+    ],
+    [
+      "typst_diagnostics",
+      -1,
+      100
     ],
     [
       "equation_panel",

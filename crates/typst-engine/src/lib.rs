@@ -1,4 +1,6 @@
 //! Compile equations into vector fragments with their mathematical baseline.
+mod source_inspection;
+pub use source_inspection::SourceText;
 use model::Equation;
 use format_typst::equation_to_typst;
 use render::{
@@ -52,8 +54,14 @@ fn readable_inline(equation: &Equation) -> std::borrow::Cow<'_, Equation> {
     std::borrow::Cow::Owned(readable)
 }
 
-/// The rendering backend for both first-class equations and full-document
-/// Typst previews. It lives outside every file-format adapter.
+/// One fully rendered source page, with physical dimensions in points.
+pub struct SourcePreviewPage {
+    pub size: Size,
+    pub svg: String,
+    pub text: Vec<SourceText>,
+}
+
+/// The rendering backend for equations and full-document Typst previews.
 pub struct TypstTypesetter {
     include_system_fonts: bool,
 }
@@ -89,6 +97,26 @@ impl TypstTypesetter {
         Ok(document.pages().iter().map(|page| typst_svg::svg(page, &Default::default())).collect())
     }
 
+    /// Source previews preserve Typst colours, images and all page geometry.
+    /// The UI rasterizes only the page currently visible in its preview.
+    pub fn compile_source_preview(&self, source: &str, root: Option<&std::path::Path>) -> Result<Vec<SourcePreviewPage>, TypesetError> {
+        let engine = self.engine_with_root(source.to_owned(), root);
+        let compiled = engine.compile::<PagedDocument>();
+        let document = compiled.output.map_err(|errors| TypesetError::Compilation(match errors {
+            typst_as_lib::TypstAsLibError::TypstSource(diagnostics) => diagnostics.iter().map(|diagnostic| {
+                let mut message=diagnostic.message.to_string();
+                for hint in &diagnostic.hints { message.push_str("\n  "); message.push_str(&hint.v); }
+                message
+            }).collect::<Vec<_>>().join("\n"),
+            error => error.to_string(),
+        }))?;
+        engine.with_world(|world| document.pages().iter().map(|page| SourcePreviewPage {
+            size: Size::new(page.frame.size().x.to_pt() as f32, page.frame.size().y.to_pt() as f32),
+            svg: typst_svg::svg(page, &Default::default()),
+            text: source_inspection::inspect(&page.frame, world),
+        }).collect()).map_err(|error|TypesetError::Compilation(error.to_string()))
+    }
+
     fn compile_equation(&self, equation: &Equation, font_size_pt: f32) -> Result<PagedDocument, TypesetError> {
         let math = equation_to_typst(&readable_inline(equation));
         // A hard box preserves the inline math baseline when Typst flattens
@@ -107,14 +135,19 @@ impl TypstTypesetter {
     }
 
     fn engine(&self, source: String) -> TypstEngine<typst_as_lib::TypstTemplateMainFile> {
-        TypstEngine::builder()
+        self.engine_with_root(source, None)
+    }
+
+    fn engine_with_root(&self, source: String, root: Option<&std::path::Path>) -> TypstEngine<typst_as_lib::TypstTemplateMainFile> {
+        let mut builder = TypstEngine::builder()
             .main_file(source)
             .search_fonts_with(
                 TypstKitFontOptions::default()
                     .include_system_fonts(self.include_system_fonts)
                     .include_embedded_fonts(true),
-            )
-            .build()
+            );
+        if let Some(root) = root { builder = builder.with_file_system_resolver(root); }
+        builder.build()
     }
 }
 

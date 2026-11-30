@@ -257,7 +257,8 @@ fn generated_style(
         model::StyleKind::Paragraph => "paragraph",
         model::StyleKind::Character => "character",
     };
-    let mut result=old.as_ref().map(opening).unwrap_or_else(||format!("<w:style xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" w:type=\"{kind}\" w:styleId=\"{}\">",xml_escape(&style.id.0)));
+    let default=if document.styles.default_paragraph_style.as_ref()==Some(&style.id){ " w:default=\"1\"" }else{""};
+    let mut result=old.as_ref().map(opening).unwrap_or_else(||format!("<w:style xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" w:type=\"{kind}\" w:styleId=\"{}\"{default}>",xml_escape(&style.id.0)));
     // Word identifies styles by name as well as styleId. Imported Normal and
     // the native fallback can coexist internally, but must not share a name
     // in an exported stylesheet or Word replaces the imported definition.

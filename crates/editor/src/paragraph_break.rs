@@ -3,7 +3,7 @@
 use super::*;
 
 impl EditorState {
-    pub(super) fn split_paragraph_pair(&self, before: &Paragraph, at: usize) -> Result<(Paragraph, Paragraph), String> {
+    pub(super) fn split_paragraph_pair(&self, before: &Paragraph, at: usize, language: Option<&str>) -> Result<(Paragraph, Paragraph), String> {
         let (left, right) = split_content(&before.content, at)?;
         // A split inside existing text continues the same paragraph style.
         // The configured following style applies when starting a new one at
@@ -13,22 +13,23 @@ impl EditorState {
         } else { before.style.clone() };
         let same_style = style == before.style;
         let mut head = before.clone();
-        head.content = self.split_content_with_mark(left, true).into();
+        head.content = self.split_content_with_mark(left, true, language).into();
         let tail = Paragraph {
             id: NodeId::new(), style,
             properties: if same_style { before.properties.clone() } else { Default::default() },
-            content: self.split_content_with_mark(right, same_style).into(),
+            content: self.split_content_with_mark(right, same_style, language).into(),
         };
         Ok((head, tail))
     }
 
-    fn split_content_with_mark(&self, content: Vec<Inline>, inherit: bool) -> Vec<Inline> {
+    pub(super) fn split_content_with_mark(&self, content: Vec<Inline>, inherit: bool, language: Option<&str>) -> Vec<Inline> {
         if flat_content_len(&content) != 0 { return normalized_content(content); }
         let mut mark = TextRun::plain("");
         if inherit {
             mark.style = self.typing_style.clone();
             mark.properties = self.typing_properties.clone();
         }
+        if let Some(language) = language { mark.properties.language = Some(language.to_owned()); }
         vec![Inline::Text(mark)]
     }
 }

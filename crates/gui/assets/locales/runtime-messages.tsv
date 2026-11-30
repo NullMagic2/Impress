@@ -37,7 +37,7 @@ First page header	Κεφαλίδα πρώτης σελίδας	Encabezado de pri
 Heading {level}	Επικεφαλίδα {level}	Título {level}	Título {level}	Título {level}
 Level {level}	Επίπεδο {level}	Nivel {level}	Nível {level}	Nível {level}
 Could not decode Word document: {error}	Δεν ήταν δυνατή η αποκωδικοποίηση του εγγράφου Word: {error}	No se pudo decodificar el documento de Word: {error}	Não foi possível decodificar o documento do Word: {error}	Não foi possível descodificar o documento do Word: {error}
-Cannot embed {family}: {e}. Save without embedding to continue.	Δεν είναι δυνατή η ενσωμάτωση της {family}: {e}. Αποθηκεύστε χωρίς ενσωμάτωση για να συνεχίσετε.	No se puede incrustar {family}: {e}. Guarde sin incrustar para continuar.	Não é possível incorporar {family}: {e}. Salve sem incorporar para continuar.	Não é possível incorporar {family}: {e}. Guarde sem incorporar para continuar.
+Cannot embed {family}: {e}. Save without embedding to continue.	Δεν είναι δυνατή η ενσωμάτωση της {family}: {e}. Αποθηκεύστε χωρίς ενσωμάτωση για να συνεχίσετε.	No se puede incrustar {family}: {e}. Guarde sin incrustar para continuar.	Não é possível incorporar {family}: {e}. Grave sem incorporar para continuar.	Não é possível incorporar {family}: {e}. Guarde sem incorporar para continuar.
 Could not read font {family}	Δεν ήταν δυνατή η ανάγνωση της γραμματοσειράς {family}	No se pudo leer la fuente {family}	Não foi possível ler a fonte {family}	Não foi possível ler o tipo de letra {family}
 No font is available for {family}	Δεν υπάρχει διαθέσιμη γραμματοσειρά για την οικογένεια {family}	No hay ninguna fuente disponible para {family}	Nenhuma fonte está disponível para {family}	Não está disponível nenhum tipo de letra para {family}
 PDF document	Έγγραφο PDF	Documento PDF	Documento PDF	Documento PDF
@@ -244,3 +244,29 @@ Destination	Προορισμός	Destino	Destino	Destino
 
 Paragraph settings	Ρυθμίσεις παραγράφου	Configuración de párrafo	Configurações de parágrafo	Definições de parágrafo
 Default indent step:	Προεπιλεγμένο βήμα εσοχής:	Incremento de sangría predeterminado:	Incremento padrão do recuo:	Incremento predefinido do avanço:
+
+Save edited Typst source as .typ or .impress.	Αποθηκεύστε τον επεξεργασμένο κώδικα Typst ως .typ ή .impress.	Guarde el código Typst editado como .typ o .impress.	Grave o código Typst editado como .typ ou .impress.	Guarde o código Typst editado como .typ ou .impress.
+Generating Typst source…	Δημιουργία κώδικα Typst…	Generando código Typst…	Gerando código Typst…	A gerar código Typst…
+Replace edited Typst source with source generated from the graphical document?	Να αντικατασταθεί ο επεξεργασμένος κώδικας Typst με κώδικα που δημιουργείται από το γραφικό έγγραφο;	¿Reemplazar el código Typst editado por código generado a partir del documento gráfico?	Substituir o código Typst editado pelo código gerado a partir do documento gráfico?	Substituir o código Typst editado pelo código gerado a partir do documento gráfico?
+Regenerate source	Αναδημιουργία κώδικα	Regenerar código	Gerar código novamente	Gerar código novamente
+Typst preview	Προεπισκόπηση Typst	Vista previa de Typst	Visualização do Typst	Pré-visualização do Typst
+Typst source has errors	Ο κώδικας Typst περιέχει σφάλματα	El código Typst contiene errores	O código Typst contém erros	O código Typst contém erros
+Compiling Typst source…	Μεταγλώττιση κώδικα Typst…	Compilando código Typst…	Compilando código Typst…	A compilar código Typst…
+Regenerate source from the graphical document	Αναδημιουργία κώδικα από το γραφικό έγγραφο	Regenerar código a partir del documento gráfico	Gerar o código novamente a partir do documento gráfico	Gerar novamente o código a partir do documento gráfico
+Find and replace in Typst source	Εύρεση και αντικατάσταση στον κώδικα Typst	Buscar y reemplazar en el código Typst	Localizar e substituir no código Typst	Localizar e substituir no código Typst
+Find:	Εύρεση:	Buscar:	Localizar:	Localizar:
+Replace:	Αντικατάσταση:	Reemplazar:	Substituir:	Substituir:
+Whole words	Ολόκληρες λέξεις	Palabras completas	Palavras inteiras	Palavras inteiras
+Close search	Κλείσιμο αναζήτησης	Cerrar búsqueda	Fechar pesquisa	Fechar pesquisa
+{} matches	{} αντιστοιχίες	{} coincidencias	{} correspondências	{} correspondências
+Match {} of {}	Αντιστοιχία {} από {}	Coincidencia {} de {}	Correspondência {} de {}	Correspondência {} de {}
+Replaced {} matches.	Αντικαταστάθηκαν {} αντιστοιχίες.	Se reemplazaron {} coincidencias.	{} correspondências substituídas.	{} correspondências substituídas.
+Too many matches. Refine your search.	Πάρα πολλές αντιστοιχίες. Περιορίστε την αναζήτηση.	Demasiadas coincidencias. Precise la búsqueda.	Muitas correspondências. Refine a pesquisa.	Demasiadas correspondências. Restrinja a pesquisa.
+Saved {}	Αποθηκεύτηκε το {}	Guardado {}	Gravado em {}	Guardado em {}
+Saved	Αποθηκεύτηκε	Guardado	Gravado	Guardado
+Saved just now	Αποθηκεύτηκε μόλις τώρα	Guardado ahora mismo	Gravado agora mesmo	Guardado agora mesmo
+Saved {d} day{} ago	Αποθηκεύτηκε πριν από {d} ημέρες{}	Guardado {d} día{} hace	Gravado há {d} dia{}	Guardado há {d} dia{}
+Saved {h} hour{} ago	Αποθηκεύτηκε πριν από {h} ώρες{}	Guardado {h} hora{} hace	Gravado há {h} hora{}	Guardado há {h} hora{}
+Saved {m} minute{} ago	Αποθηκεύτηκε πριν από {m} λεπτά{}	Guardado {m} minuto{} hace	Gravado há {m} minuto{}	Guardado há {m} minuto{}
+Saved revision {} to {}; newer edits remain unsaved	Η αναθεώρηση {} αποθηκεύτηκε στο {}· οι νεότερες αλλαγές παραμένουν μη αποθηκευμένες	Revisión guardada {} a {}; las ediciones más recientes permanecen sin salvar	Revisão {} gravada em {}; as alterações mais recentes ainda não foram gravadas	Revisão {} guardada em {}; as alterações mais recentes ainda não foram guardadas
+Saved, but could not start Open: {error}	Αποθηκεύτηκε, αλλά δεν ήταν δυνατή η έναρξη ανοίγματος: {error}	Guardado, pero no se pudo iniciar Abrir: {error}	Gravado, mas não foi possível iniciar a abertura: {error}	Guardado, mas não foi possível iniciar a abertura: {error}

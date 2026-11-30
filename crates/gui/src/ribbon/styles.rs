@@ -642,7 +642,7 @@ impl Ribbon{
     }
     Ok(())
  }
- pub(crate)fn sync_style_caption(&self){let s=self.state.borrow();let label=s.editor.focus_position().and_then(|pos|model::document_paragraphs(&s.editor.document).into_iter().find(|p|p.id==pos.node_id)).map(|p|{let name=p.style.as_ref().and_then(|id|s.editor.document.styles.get(id)).map(|s|s.name.as_str()).unwrap_or("Normal");let direct=p.properties!=ParagraphProperties::default()||p.content.iter().any(|i|matches!(i,model::Inline::Text(t)if t.properties!=CharacterProperties::default()));format!("{}{}",name,if direct{" + direct"}else{""})}).unwrap_or_default();drop(s);if self.label_changed("style",&label){self.ui.style_context_label.set_label(&crate::i18n::text(&(&label)));}}
+ pub(crate)fn sync_style_caption(&self){if !self.graphical_editing(){if self.label_changed("style", ""){self.ui.style_context_label.set_label("");}return;}let s=self.state.borrow();let label=s.editor.focus_position().and_then(|pos|model::document_paragraphs(&s.editor.document).into_iter().find(|p|p.id==pos.node_id)).map(|p|{let name=p.style.as_ref().and_then(|id|s.editor.document.styles.get(id)).map(|s|s.name.as_str()).unwrap_or("Normal");let direct=p.properties!=ParagraphProperties::default()||p.content.iter().any(|i|matches!(i,model::Inline::Text(t)if t.properties!=CharacterProperties::default()));format!("{}{}",name,if direct{" + direct"}else{""})}).unwrap_or_default();drop(s);if self.label_changed("style",&label){self.ui.style_context_label.set_label(&crate::i18n::text(&(&label)));}}
 }
 }
 

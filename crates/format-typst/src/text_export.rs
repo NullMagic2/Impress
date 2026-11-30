@@ -37,7 +37,7 @@ fn paragraph_role(styles: &StyleSheet, id: &StyleId) -> Role {
 }
 
 /// What a document's paragraphs inherit unless they say otherwise.
-pub(crate) struct Defaults { text: Args, paragraph: Args, align: &'static str, block: (f32, f32) }
+pub(crate) struct Defaults { text: Args, paragraph: Args, align: &'static str, block: (f32, f32), line_spacing: f32 }
 
 impl Defaults {
     /// What most of the document's paragraphs look like, so that the most
@@ -49,7 +49,7 @@ impl Defaults {
     /// What most of `paragraphs` look like.
     pub(crate) fn for_paragraphs(paragraphs: &[&Paragraph], styles: &StyleSheet) -> Self {
         if paragraphs.is_empty() { return Self::of(styles); }
-        let mut text = Vec::new(); let mut paragraph = Vec::new(); let mut align = Vec::new(); let mut block = Vec::new();
+        let mut text = Vec::new(); let mut paragraph = Vec::new(); let mut align = Vec::new(); let mut block = Vec::new(); let mut lines = Vec::new();
         for p in paragraphs {
             let normal = StyleId::from(STYLE_NORMAL);
             let id = p.style.as_ref().unwrap_or(&normal);
@@ -59,17 +59,18 @@ impl Defaults {
             paragraph.push(paragraph_text_args(&resolved));
             align.push(alignment(&resolved));
             block.push(block_spacing(&resolved));
+            lines.push(line_spacing(&resolved));
         }
         if text.is_empty() { return Self::of(styles); }
         Defaults { text: most_common(&text), paragraph: most_common(&paragraph), align: most_common(&align),
-            block: most_common(&block) }
+            block: most_common(&block), line_spacing: most_common(&lines) }
     }
 
     pub(crate) fn of(styles: &StyleSheet) -> Self {
         let normal = StyleId::from(STYLE_NORMAL);
         let p = styles.resolve_paragraph(Some(&normal));
         Defaults { text: text_args(&styles.resolve_character(Some(&normal))), paragraph: paragraph_text_args(&p),
-            align: alignment(&p), block: block_spacing(&p) }
+            align: alignment(&p), block: block_spacing(&p), line_spacing: line_spacing(&p) }
     }
 
     /// The settings these defaults add to `outer`'s, as `#set` lines.
@@ -79,6 +80,7 @@ impl Defaults {
         text.extend(differences(&self.paragraph, &outer.paragraph));
         if !text.is_empty() { rules.push(call("#set text", &text)); }
         if self.align != outer.align { rules.push(format!("#set align({})", self.align)); }
+        if self.line_spacing != outer.line_spacing { rules.push(call("#set par", &[("leading", leading(self.line_spacing))])); }
         if self.block != outer.block { rules.push(call("#set block", &[("above", points(self.block.0)), ("below", points(self.block.1))])); }
         rules
     }
@@ -87,8 +89,13 @@ impl Defaults {
     pub(crate) fn preamble(&self) -> String {
         let mut text = self.text.clone();
         text.extend(self.paragraph.iter().cloned());
+        // Typst defaults to a font's cap-height and baseline as the line box.
+        // Use a font-independent em box so changing just the family cannot
+        // change paragraph gaps or the document's baseline spacing.
+        text.extend([("top-edge", "0.8em".into()), ("bottom-edge", "-0.2em".into())]);
         let mut out = vec![call("#set text", &text)];
-        out.push(call("#set par", &[("justify", "false".into()), ("first-line-indent", indent_value(0.0))]));
+        out.push(call("#set par", &[("justify", "false".into()), ("first-line-indent", indent_value(0.0)),
+            ("leading", leading(self.line_spacing)), ("spacing", "0pt".into())]));
         if self.align != "left" { out.push(format!("#set align({})", self.align)); }
         out.push(call("#set block", &[("above", points(self.block.0)), ("below", points(self.block.1))]));
         out.join("\n")
@@ -108,6 +115,11 @@ fn most_common<T: Clone + PartialEq>(values: &[T]) -> T {
 /// A paragraph's text settings: those of all its text when it is formatted
 /// alike throughout, else its style's.
 fn effective_text(paragraph: &Paragraph, styles: &StyleSheet, id: &StyleId) -> CharacterProperties {
+    if paragraph.content.iter().all(|item| model::inline_flat_len(item) == 0) {
+        if let Some(Inline::Text(mark)) = paragraph.content.iter().find(|item| matches!(item, Inline::Text(_))) {
+            return styles.resolve_run(Some(id), mark.style.as_ref(), &mark.properties);
+        }
+    }
     let mut runs = Vec::new();
     collect_runs(&paragraph.content, &mut runs);
     let resolved: Vec<CharacterProperties> = runs.iter().map(|r| styles.resolve_run(Some(id), r.style.as_ref(), &r.properties)).collect();
@@ -159,6 +171,25 @@ fn alignment(p: &ParagraphProperties) -> &'static str {
 fn block_spacing(p: &ParagraphProperties) -> (f32, f32) {
     (finite(p.space_before_pt, 0.0).max(0.0), finite(p.space_after_pt, 0.0).max(0.0))
 }
+
+fn line_spacing(p: &ParagraphProperties) -> f32 { finite(p.line_spacing, 1.2).clamp(0.1, 10.0) }
+pub(crate) fn default_line_spacing(document: &model::Document) -> f32 {
+    // Restoring a source draft needs only spacing, not text export or a
+    // quadratic comparison of all paragraph formatting in a long document.
+    let normal = StyleId::from(STYLE_NORMAL);
+    let mut counts = std::collections::BTreeMap::<u32, (usize, usize)>::new();
+    for (index, paragraph) in model::document_paragraphs(document).into_iter().enumerate() {
+        let style = paragraph.style.as_ref().unwrap_or(&normal);
+        if paragraph_role(&document.styles, style) != Role::Body { continue; }
+        let properties = document.styles.resolve_paragraph_with_direct(Some(style), &paragraph.properties);
+        let count = counts.entry(line_spacing(&properties).to_bits()).or_insert((0, index));
+        count.0 += 1;
+    }
+    counts.into_iter().max_by_key(|(_, (count, index))| (*count, std::cmp::Reverse(*index)))
+        .map(|(bits, _)| f32::from_bits(bits)).unwrap_or_else(|| line_spacing(&document.styles.resolve_paragraph(Some(&normal))))
+}
+fn em(value: f32) -> String { format!("{}em", (value * 1000.0).round() / 1000.0) }
+fn leading(spacing: f32) -> String { em(spacing - 1.0) }
 
 /// Paragraph settings that Typst keeps on `text`: hyphenation and direction.
 fn paragraph_text_args(p: &ParagraphProperties) -> Args {
@@ -224,6 +255,16 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
     let align = alignment(&p);
     if align != defaults.align { body.push(format!("#set align({align})")); }
     let mut par = Args::new();
+    let lines = line_spacing(&p);
+    let format = styles.resolve_formatting(paragraph.style.as_ref());
+    let fixed_height = format.get("par_line_rule").filter(|rule| matches!(rule.as_str(), "Exactly" | "At least"))
+        .and_then(|_| format.get("par_line_at_pt"))
+        .and_then(|value| value.parse::<f32>().ok()).filter(|value| value.is_finite() && *value > 0.0)
+        .map(|height| if format.get("par_line_rule").is_some_and(|rule| rule == "At least") {
+            height.max(finite(base.font_size_pt, 11.0).clamp(1.0, 400.0) * lines)
+        } else { height });
+    if let Some(height) = fixed_height { par.push(("leading", format!("({} - 1em)", points(height)))); }
+    else if lines != defaults.line_spacing { par.push(("leading", leading(lines))); }
     if p.alignment == Some(ParagraphAlignment::Justify) { par.push(("justify", "true".into())); }
     let first_line = finite(p.first_line_indent_mm, 0.0);
     if first_line != 0.0 { par.push(("first-line-indent", indent_value(first_line))); }
@@ -256,7 +297,17 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
                 _ => content,
             };
             // An empty paragraph has no text for settings to apply to.
-            if content.is_empty() { body.clear(); }
+            if content.is_empty() {
+                body.clear();
+                // Empty blocks have zero height in Typst; an empty paragraph
+                // still occupies a line in Impress and must survive export.
+                let local_size = base_args.iter().find(|(key, _)| *key == "size")
+                    != defaults.text.iter().find(|(key, _)| *key == "size");
+                let height = fixed_height.map(points).unwrap_or_else(|| if local_size {
+                    points(finite(base.font_size_pt, 11.0).clamp(1.0, 400.0) * lines)
+                } else { em(lines) });
+                block.push(("height", height));
+            }
             else {
                 if !text.is_empty() { body.push(call("#set text", &text)); }
                 body.push(content);

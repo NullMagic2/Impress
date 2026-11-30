@@ -136,9 +136,9 @@ pub(super) fn colour_raster(name:&str,width:u32,height:u32,disabled:bool,indicat
     let key=(name.to_owned(),width,height,disabled,indicator);
     if let Some(image)=COLOUR_RASTERS.with(|cache|cache.borrow().get(&key).cloned()){return Some(image);}
     let (source,sw,sh)=asset(name)?;
-    let tinted=tint_indicator(source,sw,sh,indicator);
+    let tinted=tint_indicator(source,sw,sh,indicator,disabled);
     let pixels=fitted_rgba(&tinted,sw,sh,width,height,0);
-    let image=std::rc::Rc::<[u8]>::from(if disabled{disabled_rgba(&pixels)}else{pixels});
+    let image=std::rc::Rc::<[u8]>::from(pixels);
     COLOUR_RASTERS.with(|cache|{
         let mut cache=cache.borrow_mut();
         // Imported documents can contain arbitrarily many colors.
@@ -147,7 +147,7 @@ pub(super) fn colour_raster(name:&str,width:u32,height:u32,disabled:bool,indicat
     });
     Some(image)
 }
-fn tint_indicator(source:&[u8],width:u32,height:u32,indicator:ColourIndicator)->Vec<u8>{
+fn tint_indicator(source:&[u8],width:u32,height:u32,indicator:ColourIndicator,disabled:bool)->Vec<u8>{
     let accent=|p:&[u8]|p[3]>0 && p[..3].iter().max().unwrap()-p[..3].iter().min().unwrap()>20;
     let mut bounds:Option<(u32,u32,u32,u32)>=None;
     let mut strongest=1u8;
@@ -162,7 +162,9 @@ fn tint_indicator(source:&[u8],width:u32,height:u32,indicator:ColourIndicator)->
             });}
         }
     }}
-    let mut out=source.to_vec();
+    // The command may be unavailable in a read-only preview; its swatch still
+    // reports the actual colour. Only the icon body is muted.
+    let mut out=if disabled {disabled_rgba(source)} else {source.to_vec()};
     for y in 0..height {for x in 0..width {
         let i=((y*width+x)*4) as usize;let p=&source[i..i+4];if !accent(p){continue;}
         let shade=*p[..3].iter().max().unwrap() as f32/strongest as f32;

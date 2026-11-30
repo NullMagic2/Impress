@@ -256,7 +256,11 @@ pub(crate) fn close(s: &mut CanvasState, id: u64) -> Result<(), String> {
 
 /// Close the document shown once the save just started has finished.
 pub(crate) fn close_when_saved(s: &mut CanvasState) {
-    s.documents.close_after_save = s.file_job.is_some().then(|| s.documents.active_id());
+    s.documents.close_after_save = crate::background_io::saving(s).then(|| s.documents.active_id());
+}
+
+pub(crate) fn cancel_close_when_saved(s: &mut CanvasState) -> bool {
+    s.documents.close_after_save.take().is_some()
 }
 
 /// A save finished: close its document if that was asked and nothing was
@@ -264,7 +268,8 @@ pub(crate) fn close_when_saved(s: &mut CanvasState) {
 pub(crate) fn saved(s: &mut CanvasState, revision: u64) {
     let Some(id) = s.documents.close_after_save.take() else { return; };
     if id != s.documents.active_id() { return; }
-    if s.editor.revision == revision && !s.editor.dirty {
+    if crate::background_io::close_after_save(revision, s.editor.revision, s.editor.dirty,
+        crate::equation_ui::previewing(s), s.input.active() || s.object_drag.is_some()) {
         if let Err(error) = close(s, id) { s.action_status = Some(error); }
     } else {
         s.action_status = Some("The document changed while it was saved, so it stays open".into());

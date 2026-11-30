@@ -11,6 +11,10 @@ pub const DOCUMENT_SCHEMA_VERSION: u32 = 6;
 pub struct Document {
     pub schema_version: u32,
     pub metadata: DocumentMetadata,
+    /// An explicitly edited Typst source draft, saved verbatim alongside the
+    /// graphical document. None means the source is generated from that document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typst_source: Option<String>,
     #[serde(default)] pub review: crate::ReviewState,
     #[serde(default)] pub compatibility: Vec<crate::CompatibilityIssue>,
     #[serde(default)] pub content_controls: BTreeMap<NodeId, crate::ContentControl>,
@@ -33,6 +37,7 @@ impl Default for Document {
         Self {
             schema_version: DOCUMENT_SCHEMA_VERSION,
             metadata: DocumentMetadata::default(),
+            typst_source: None,
             review: crate::ReviewState::default(),
             compatibility: Vec::new(),
             content_controls: BTreeMap::new(),
@@ -51,7 +56,7 @@ impl Document {
     /// object, table or field, in the body or in a header or footer. Empty
     /// paragraphs, breaks and whitespace do not count.
     pub fn has_content(&self) -> bool {
-        self.sections.iter().any(|section| {
+        self.typst_source.as_ref().is_some_and(|source| !source.trim().is_empty()) || self.sections.iter().any(|section| {
             blocks_have_content(&section.blocks)
                 || section.header_footers().any(|stream| blocks_have_content(&stream.stream.blocks))
         })

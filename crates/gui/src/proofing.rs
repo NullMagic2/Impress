@@ -192,7 +192,7 @@ fn style_language<'a>(styles: &'a StyleSheet, id: Option<&model::StyleId>) -> Op
     let mut current=id.cloned();
     for _ in 0..styles.styles.len() {
         let id=current?;
-        if id.0==model::STYLE_NORMAL {return None;}
+        if id.0==model::STYLE_NORMAL || styles.default_paragraph_style.as_ref()==Some(&id) {return None;}
         let style=styles.get(&id)?;
         if let Some(language)=style.character.language.as_deref(){return Some(language);}
         current=style.based_on.clone();

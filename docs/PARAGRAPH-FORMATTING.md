@@ -10,7 +10,13 @@ are not copied into fixed direct font-size overrides.
 Splitting inside existing text retains the paragraph's current style and
 paragraph properties. At the end, an explicitly configured following paragraph
 style still applies (for example Heading 1 -> Normal); the new paragraph then
-uses that style's formatting instead of stale heading typing overrides.
+uses that style's formatting instead of stale heading typing overrides. The
+active proofing language is retained independently of this style transition,
+including a language inferred from Greek text. Blank paragraphs keep it for
+subsequent typing and consecutive Enter presses. Imported DOCX default styles
+are recognized by their role, even with localized names or custom style IDs;
+their inherited English default does not suppress Greek detection. Direct
+language choices and language-specific named styles remain authoritative.
 Without a different following style, the current style and direct formatting
 continue. The same split implementation is used in body text, tables,
 headers/footers, text boxes and notes.
@@ -35,3 +41,10 @@ indented paragraph, preserving the spacing between its nesting levels.
 
 For exact paragraph indents, use the left/right fields in **Layout → Paragraph**
 or the ruler markers. Style defaults are under **Modify Style → Format → Paragraph**.
+
+Optical kerning uses outline spacing only at safe shaped-cluster boundaries,
+without a script whitelist. Font shaping retains connected forms, combining
+marks, ligatures and emoji clusters. The same safeguards apply in horizontal
+right-to-left text. Metrics uses the font's GPOS/kern data, including compatible
+adjacent runs separated by a formatting change; fonts can legitimately supply
+no adjustment for a particular pair.

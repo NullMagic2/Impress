@@ -1,9 +1,8 @@
-//! Conservative outline-based spacing for Latin text. Font kerning remains the
+//! Conservative outline-based spacing at safe shaped-cluster boundaries. Font kerning remains the
 //! baseline; outline corrections address conspicuously loose or tight pairs.
 use crate::shaping::ShapedGlyph;
 use std::collections::HashMap;
 use ttf_parser::{Face, GlyphId, OutlineBuilder};
-use unicode_script::{Script, UnicodeScript};
 
 type Segment = (f32, f32, f32, f32);
 
@@ -60,9 +59,8 @@ fn edge_at(outline: &Outline, y: f32, right: bool) -> Option<f32> {
     }).reduce(|a, b| if right { a.max(b) } else { a.min(b) })
 }
 
-fn latin_or_punctuation(ch: char) -> bool {
+fn optically_spaced(ch: char) -> bool {
     !ch.is_whitespace() && !ch.is_control()
-        && matches!(ch.script(), Script::Latin | Script::Common)
 }
 
 fn pair_adjustment(left: &Outline, right: &Outline, advance: f32,
@@ -123,18 +121,34 @@ pub fn font_pair_kerning(face:&rustybuzz::Face<'_>,left:char,right:char,
     Some(pair.advance_pt-a.advance_pt-b.advance_pt)
 }
 
+/// Contextual substitutions must not be undone at a run boundary. Shape the
+/// pair with the same font and compare it with its isolated members.
+fn independent_pair(face: &rustybuzz::Face<'_>, left: char, right: char) -> bool {
+    use crate::shaping::{shape_with_face, ShapeOptions};
+    let mut options = ShapeOptions::default();
+    options.typography.kerning = false;
+    let shape = |text: &str| shape_with_face(face, text, &options).ok();
+    let (Some(pair), Some(a), Some(b)) = (shape(&format!("{left}{right}")), shape(&left.to_string()), shape(&right.to_string())) else { return false; };
+    pair.glyphs.len() == 2 && a.glyphs.len() == 1 && b.glyphs.len() == 1
+        && a.glyphs[0].glyph_id != 0 && b.glyphs[0].glyph_id != 0
+        && pair.glyphs[0].glyph_id == a.glyphs[0].glyph_id
+        && pair.glyphs[1].glyph_id == b.glyphs[0].glyph_id
+}
+
 /// Optical adjustment for the boundary between two separately styled runs.
 /// The caller adds this to the final advance of the left run, before line fitting.
 #[allow(clippy::too_many_arguments)]
 pub fn optical_pair_adjustment(
-    left_face: &Face<'_>, left_glyph: &ShapedGlyph, left_size_pt: f32,
-    right_face: &Face<'_>, right_glyph: &ShapedGlyph, right_size_pt: f32,
+    left_face: &rustybuzz::Face<'_>, left_glyph: &ShapedGlyph, left_size_pt: f32,
+    right_face: &rustybuzz::Face<'_>, right_glyph: &ShapedGlyph, right_size_pt: f32,
     left_char: char, right_char: char, font_kern_delta: Option<f32>,
 ) -> Option<f32> {
     if !left_size_pt.is_finite() || !right_size_pt.is_finite()
         || left_size_pt <= 0.0 || right_size_pt <= 0.0
-        || !latin_or_punctuation(left_char) || !latin_or_punctuation(right_char)
+        || !optically_spaced(left_char) || !optically_spaced(right_char)
         || left_glyph.x_advance_pt <= 0.0 || right_glyph.x_advance_pt <= 0.0 { return None; }
+    if !independent_pair(left_face,left_char,right_char)
+        || !independent_pair(right_face,left_char,right_char) { return None; }
     let baseline=font_kern_delta.unwrap_or(0.0);
     let optical=(|| {
         let mut left=Outline::default();
@@ -158,11 +172,14 @@ pub(super) fn apply(glyphs: &mut [ShapedGlyph], face: &Face<'_>,
     for index in 0..glyphs.len()-1 {
         let left = &glyphs[index];
         let right = &glyphs[index+1];
-        if left.cluster == right.cluster || left.glyph_id == 0 || right.glyph_id == 0
+        // Shaper safety is script-independent: it protects joining letters,
+        // Indic syllables, mark attachment, ligatures and reordered clusters.
+        let unsafe_boundary = if left.cluster < right.cluster { right.unsafe_to_break } else { left.unsafe_to_break };
+        if unsafe_boundary || left.cluster == right.cluster || left.glyph_id == 0 || right.glyph_id == 0
             || left.x_advance_pt <= 0.0 || right.x_advance_pt <= 0.0 { continue; }
         let Some(a) = text.get(left.cluster..).and_then(|s|s.chars().next()) else { continue; };
         let Some(b) = text.get(right.cluster..).and_then(|s|s.chars().next()) else { continue; };
-        if !latin_or_punctuation(a) || !latin_or_punctuation(b) { continue; }
+        if !optically_spaced(a) || !optically_spaced(b) { continue; }
         for id in [left.glyph_id, right.glyph_id] {
             cache.entry(id).or_insert_with(|| {
                 let mut outline = Outline::default();

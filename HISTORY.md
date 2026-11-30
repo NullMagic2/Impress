@@ -1,5 +1,17 @@
 ## 0.8.7
 
+- Wait for an in-progress save before closing a document or window; keep newer edits and failed saves open, and clear failed deferred-close requests before retries.
+- Preserve paragraph and blank-line spacing in generated Typst source when changing fonts, including explicit line-spacing rules.
+- Restore missing paragraph spacing automatically in existing generated drafts and when editing source; keep authored content, custom spacing and caret positions without regenerating the document.
+- Standardize Brazilian Portuguese save commands as “Gravar” / “Gravado em …”, and European Portuguese as “Guardar” / “Guardado em …”.
+
+- Add inline Typst code Find/Replace, with a header magnifier, Unicode literal search, case/whole-word options, keyboard shortcuts and one-step Replace All Undo/Redo.
+- Read font family, size, colors and emphasis from compiled Typst text for the ribbon inspector; clicking preview text selects its formatting, and source-driven visual views retain the compiled rendition. Clear unavailable/mixed graphical settings rather than displaying stale values.
+- Apply optical spacing using shaped-cluster safety across scripts and both horizontal directions; preserve joining, accents, ligatures and emoji. Restore font-metric kerning across compatible formatting boundaries.
+
+- Preserve the active spelling language across Enter, including inferred Greek and following-style transitions; recognize imported DOCX default styles independently of their localized names.
+- Make Typst source editable, with debounced compilation, a paged preview, inline diagnostics, Undo/Redo and exact `.typ`/native source persistence.
+
 - The indent controls use a remembered, configurable step under Layout → Paragraph settings and preserve relative nesting in mixed selections.
 
 - Render pending deleted text inline with strikethrough in All Markup, with normal paragraph and table-cell wrapping; remove the deletion sidebar and its code entirely.

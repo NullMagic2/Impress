@@ -4151,8 +4151,7 @@
                                                     <label></label>
                                                     <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                     <minsize>68,24</minsize>
-                                                    <enabled>0</enabled>
-                                                    <tooltip>Auto-compile — Not available in this alpha</tooltip>
+                                                    <tooltip>Auto-compile</tooltip>
                                                   </object>
                                                 </object>
                                                 <object class="sizeritem">
@@ -4162,8 +4161,7 @@
                                                     <label></label>
                                                     <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                     <minsize>68,24</minsize>
-                                                    <enabled>0</enabled>
-                                                    <tooltip>Clear cache — Not available in this alpha</tooltip>
+                                                    <tooltip>Regenerate source from the graphical document</tooltip>
                                                   </object>
                                                 </object>
                                               </object>
@@ -5418,6 +5416,33 @@
                         <object class="sizeritem">
                           <option>1</option>
                           <flag>wxEXPAND</flag>
+                          <object class="wxPanel" name="typst_preview_panel">
+                            <bg>#e3e7ed</bg>
+                            <style>wxTAB_TRAVERSAL</style>
+                            <object class="wxBoxSizer">
+                              <orient>wxVERTICAL</orient>
+                              <object class="sizeritem">
+                                <option>0</option>
+                                <flag>wxALL</flag>
+                                <border>8</border>
+                                <object class="wxStaticText" name="typst_preview_caption">
+                                  <label>Typst preview</label>
+                                </object>
+                              </object>
+                              <object class="sizeritem">
+                                <option>1</option>
+                                <flag>wxEXPAND</flag>
+                                <object class="wxPanel" name="typst_preview_surface">
+                                  <style>wxWANTS_CHARS</style>
+                                </object>
+                              </object>
+                            </object>
+                            <hidden>1</hidden>
+                          </object>
+                        </object>
+                        <object class="sizeritem">
+                          <option>1</option>
+                          <flag>wxEXPAND</flag>
                           <object class="wxPanel" name="original_panel">
                             <bg>#e3e7ed</bg>
                             <style>wxTAB_TRAVERSAL</style>
@@ -5487,7 +5512,17 @@
                                     <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                     <border>8</border>
                                     <object class="wxStaticText" name="source_caption">
-                                      <label>Generated Typst · read-only</label>
+                                      <label>Typst source</label>
+                                    </object>
+                                  </object>
+                                  <object class="sizeritem">
+                                    <option>0</option>
+                                    <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                    <object class="wxButton" name="source_find_button">
+                                      <label></label>
+                                      <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                      <minsize>28,28</minsize>
+                                      <tooltip>Find and replace in Typst source</tooltip>
                                     </object>
                                   </object>
                                   <object class="sizeritem">
@@ -5503,15 +5538,173 @@
                                 </object>
                               </object>
                               <object class="sizeritem">
+                                <option>0</option>
+                                <flag>wxEXPAND</flag>
+                                <object class="wxPanel" name="source_find_panel">
+                                  <bg>#f7f9fb</bg>
+                                  <style>wxTAB_TRAVERSAL</style>
+                                  <object class="wxBoxSizer">
+                                    <orient>wxVERTICAL</orient>
+                                    <object class="sizeritem">
+                                      <option>0</option>
+                                      <flag>wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM</flag>
+                                      <border>6</border>
+                                      <object class="wxBoxSizer">
+                                        <orient>wxHORIZONTAL</orient>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>6</border>
+                                          <object class="wxStaticText" name="source_find_label">
+                                            <label>Find:</label>
+                                            <minsize>60,-1</minsize>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>1</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>6</border>
+                                          <object class="wxTextCtrl" name="source_find_query">
+                                            <style>wxTE_PROCESS_ENTER</style>
+                                            <minsize>80,28</minsize>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxButton" name="source_find_previous">
+                                            <label></label>
+                                            <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                            <minsize>76,28</minsize>
+                                            <tooltip>Previous</tooltip>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxButton" name="source_find_next">
+                                            <label></label>
+                                            <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                            <minsize>76,28</minsize>
+                                            <tooltip>Next</tooltip>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxButton" name="source_find_close">
+                                            <label></label>
+                                            <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                            <minsize>28,28</minsize>
+                                            <tooltip>Close search</tooltip>
+                                          </object>
+                                        </object>
+                                      </object>
+                                    </object>
+                                    <object class="sizeritem">
+                                      <option>0</option>
+                                      <flag>wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM</flag>
+                                      <border>6</border>
+                                      <object class="wxBoxSizer">
+                                        <orient>wxHORIZONTAL</orient>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>6</border>
+                                          <object class="wxStaticText" name="source_replace_label">
+                                            <label>Replace:</label>
+                                            <minsize>60,-1</minsize>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>1</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>6</border>
+                                          <object class="wxTextCtrl" name="source_replace_text">
+                                            <style>wxTE_PROCESS_ENTER</style>
+                                            <minsize>80,28</minsize>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxButton" name="source_replace_one">
+                                            <label></label>
+                                            <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                            <minsize>76,28</minsize>
+                                            <tooltip>Replace</tooltip>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxButton" name="source_replace_all">
+                                            <label></label>
+                                            <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                            <minsize>76,28</minsize>
+                                            <tooltip>Replace all</tooltip>
+                                          </object>
+                                        </object>
+                                        <object class="spacer">
+                                          <size>28,0</size>
+                                          <option>0</option>
+                                        </object>
+                                      </object>
+                                    </object>
+                                    <object class="sizeritem">
+                                      <option>0</option>
+                                      <flag>wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM</flag>
+                                      <border>6</border>
+                                      <object class="wxBoxSizer">
+                                        <orient>wxHORIZONTAL</orient>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>12</border>
+                                          <object class="wxCheckBox" name="source_find_case">
+                                            <label>Match case</label>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>0</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL|wxRIGHT</flag>
+                                          <border>12</border>
+                                          <object class="wxCheckBox" name="source_find_word">
+                                            <label>Whole words</label>
+                                          </object>
+                                        </object>
+                                        <object class="sizeritem">
+                                          <option>1</option>
+                                          <flag>wxALIGN_CENTER_VERTICAL</flag>
+                                          <object class="wxStaticText" name="source_find_status">
+                                            <label></label>
+                                          </object>
+                                        </object>
+                                      </object>
+                                    </object>
+                                  </object>
+                                  <hidden>1</hidden>
+                                </object>
+                              </object>
+                              <object class="sizeritem">
                                 <option>1</option>
                                 <flag>wxEXPAND</flag>
                                 <object class="wxTextCtrl" name="typst_editor">
-                                  <style>wxTE_MULTILINE|wxTE_READONLY|wxHSCROLL|wxTE_RICH2</style>
+                                  <style>wxTE_MULTILINE|wxHSCROLL|wxTE_RICH2|wxTE_PROCESS_TAB</style>
                                   <bg>#ffffff</bg>
                                   <font>
                                     <face>Consolas</face>
                                     <size>10</size>
                                   </font>
+                                </object>
+                              </object>
+                              <object class="sizeritem">
+                                <option>0</option>
+                                <flag>wxEXPAND</flag>
+                                <object class="wxTextCtrl" name="typst_diagnostics">
+                                  <style>wxTE_MULTILINE|wxTE_READONLY</style>
+                                  <hidden>1</hidden>
+                                  <minsize>-1,100</minsize>
                                 </object>
                               </object>
                             </object>

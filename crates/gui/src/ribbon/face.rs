@@ -12,7 +12,10 @@ pub struct State { pub selected: bool, pub hot: bool, pub pressed: bool, pub dis
 #[derive(Clone, Copy, Debug)]
 pub struct Palette { pub outside: [u8;3], pub top: [u8;3], pub bottom: [u8;3], pub border: [u8;3], pub text: [u8;3] }
 pub fn palette(state: State, outside: [u8;3]) -> Palette {
-    let (top, bottom, border, text) = if state.disabled {
+    let (top, bottom, border, text) = if state.disabled && state.selected {
+        // A read-only inspector still reports toggled formatting.
+        ([237,241,249],[237,241,249],[188,202,224],[143,150,160])
+    } else if state.disabled {
         (outside,outside,outside,[143,150,160])
     } else if state.pressed {
         ([225,232,242],[225,232,242],[202,211,223],[36,48,66])

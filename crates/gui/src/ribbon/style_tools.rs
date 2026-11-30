@@ -330,6 +330,7 @@ fn portable_sheet(document: &model::Document) -> StyleSheet {
             .map(|style| style.id.clone());
         if let Some(preferred) = preferred {
             let fallback = sheet.styles.remove(&builtin).unwrap();
+            if sheet.default_paragraph_style.as_ref()==Some(&builtin){sheet.default_paragraph_style=Some(preferred.clone());}
             if sheet.styles[&preferred].based_on.as_ref() == Some(&builtin) {
                 sheet.styles.get_mut(&preferred).unwrap().based_on =
                     fallback.based_on.filter(|id| id != &preferred);

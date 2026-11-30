@@ -26,6 +26,7 @@ layout = { path = "../layout" }
 render = { path = "../render" }
 wxdragon.workspace = true
 tiny-skia = "0.11.4"
+resvg = { version = "0.45.1", default-features = false, features = ["raster-images"] }
 image.workspace = true
 rayon.workspace = true
 ttf-parser.workspace = true

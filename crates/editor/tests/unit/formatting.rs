@@ -362,3 +362,54 @@ fn outdent_at_margin_preserves_relative_indentation() {
     assert_eq!(e.paragraph(&aid).unwrap().properties.left_indent_mm, Some(0.0));
     assert_eq!(e.paragraph(&bid).unwrap().properties.left_indent_mm, Some(5.0));
 }
+
+#[test]
+fn edited_typst_source_is_undoable_without_altering_graphical_text_or_revisions() {
+    let mut e=editor("Graphical text"); let blocks=e.document.sections.clone();
+    e.set_track_changes(true, "Writer").unwrap();
+    e.set_typst_source(Some("#set text(fill: red)\nEdited source".into())).unwrap();
+    assert!(e.dirty);assert_eq!(e.document.sections,blocks);
+    assert!(e.document.review.tracked_changes.is_empty());
+    assert!(e.undo()); assert_eq!(e.document.typst_source,None);
+    assert!(e.redo()); assert!(e.document.typst_source.as_ref().unwrap().contains("Edited source"));
+    e.set_typst_source(None).unwrap(); assert!(e.undo());assert!(e.document.typst_source.is_some());
+}
+#[test]
+fn typst_source_typing_after_save_has_its_own_undo_record() {
+    let mut e=editor("Body");e.set_typst_source(Some("Saved".into())).unwrap();
+    e.mark_snapshot_saved(e.revision);
+    e.set_typst_source(Some("Saved plus new".into())).unwrap();
+    assert!(e.undo());assert_eq!(e.document.typst_source.as_deref(),Some("Saved"));
+    assert!(e.redo());assert_eq!(e.document.typst_source.as_deref(),Some("Saved plus new"));
+}
+
+#[test]
+fn typst_replace_is_atomic_separate_from_typing_and_graphical_content() {
+    let mut e=editor("Graphical text"); let original=e.document.sections.clone();
+    e.set_typst_source(Some("word word".into())).unwrap();
+    e.replace_typst_source("quote quote".into()).unwrap();
+    e.set_typst_source(Some("quote quote!".into())).unwrap();
+    assert!(e.undo()); assert_eq!(e.document.typst_source.as_deref(),Some("quote quote"));
+    assert!(e.undo()); assert_eq!(e.document.typst_source.as_deref(),Some("word word"));
+    assert!(e.redo()); assert_eq!(e.document.typst_source.as_deref(),Some("quote quote"));
+    assert_eq!(e.document.sections,original);
+}
+
+#[test]
+fn kerning_selection_updates_every_paragraph_without_changing_other_properties() {
+    let mut document=Document::default();
+    let mut paragraphs:Vec<_>=["Ας υποθέσουμε","Έτσι είναι","Όλο αυτό το διάστημα"].into_iter().map(Paragraph::plain).collect();
+    let first=paragraphs[0].id.clone();let last=paragraphs[2].id.clone();
+    for p in &mut paragraphs {if let Inline::Text(r)=&mut p.content[0] {r.properties.font_family=Some("Arial".into());r.properties.color=Some("#123456".into());r.properties.language=Some("el-GR".into());}}
+    document.sections[0].blocks=paragraphs.into_iter().map(Block::Paragraph).collect();
+    let mut e=EditorState::new(document);e.set_caret(first,0);e.extend_selection(last,"Όλο αυτό το διάστημα".len());
+    let before=e.document.clone();
+    for mode in [model::KerningMode::Optical,model::KerningMode::Metrics,model::KerningMode::Off] {
+        e.set_kerning_mode(mode).unwrap();
+        for block in &e.document.sections[0].blocks {if let Block::Paragraph(p)=block {for inline in p.content.iter() {if let Inline::Text(r)=inline {
+            assert_eq!(r.properties.typography.as_ref().unwrap().kerning_mode,mode);
+            assert_eq!(r.properties.color.as_deref(),Some("#123456"));assert_eq!(r.properties.language.as_deref(),Some("el-GR"));
+        }}}}
+    }
+    assert!(e.undo());assert!(e.undo());assert!(e.undo());assert_eq!(e.document,before);
+}

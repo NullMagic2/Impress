@@ -50,12 +50,20 @@ pub fn load_document(path: &Path, formats: &FormatRegistry) -> Result<Document, 
     }
     let mut file = OpenOptions::new().read(true).open(path)
         .map_err(|e| format!("Could not open {}: {e}", path.display()))?;
-    format.import(&mut file).map_err(|e| e.to_string())
+    let mut document = format.import(&mut file).map_err(|e| e.to_string())?;
+    if let Some(update) = document.typst_source.as_deref().and_then(|source|
+        format_typst::preserve_generated_spacing(source, &document)) {
+        document.typst_source = Some(update.source);
+    }
+    Ok(document)
 }
 
 pub fn save_document(path: &Path, document: &Document, formats: &FormatRegistry) -> Result<(), String> {
     let format = formats.for_path(path)
         .ok_or_else(|| format!("No exporter is registered for {}", path.display()))?;
+    if document.typst_source.is_some() && !matches!(format.id(), "impress" | "typst") {
+        return Err("Save edited Typst source as .typ or .impress.".into());
+    }
     if !format.capabilities().export {
         return Err(format!("{} cannot be exported", format.display_name()));
     }

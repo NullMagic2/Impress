@@ -1509,6 +1509,7 @@ fn import_styles(tree:&XmlNode,document:&mut Document,context:&ImportContext) {
     }
     let default=root.children_named("w:style").find(|s|s.attr("w:type")==Some("paragraph")&&s.attr("w:default").is_some_and(|v|matches!(v,"1"|"true"|"on")))
         .and_then(|s|s.attr("w:styleId")).map(|v|model::StyleId(v.into())).unwrap_or_else(||model::StyleId::from(model::STYLE_NORMAL));
+    base.default_paragraph_style=Some(default.clone());
     fn apply(blocks:&mut[Block],id:&model::StyleId){for b in blocks{match b{Block::Paragraph(p)=>{if p.style.is_none(){p.style=Some(id.clone());}},Block::Table(t)=>for r in &mut t.rows{for c in &mut r.cells{apply(&mut c.blocks,id);}},_=>{}}}}
     for s in &mut document.sections{apply(&mut s.blocks,&default);for hf in [s.headers.default.as_mut(),s.headers.first.as_mut(),s.headers.even.as_mut(),s.footers.default.as_mut(),s.footers.first.as_mut(),s.footers.even.as_mut()].into_iter().flatten(){apply(&mut hf.blocks,&default);}}
     for note in document.review.footnotes.values_mut(){apply(&mut note.blocks,&default);}

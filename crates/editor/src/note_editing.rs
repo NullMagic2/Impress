@@ -6,11 +6,11 @@ impl EditorState {
     pub fn note_for_paragraph(&self,id:&NodeId)->Option<NodeId>{self.document.review.footnotes.values().find(|n|find_paragraph_in_blocks(&n.blocks,id).is_some()).map(|n|n.id.clone())}
     pub fn enter_footnote(&mut self,id:&NodeId)->Result<(),String>{let note=self.document.review.footnotes.get(id).ok_or("Footnote not found")?;let mut ps=Vec::new();collect_paragraph_refs(&note.blocks,&mut ps);let p=ps.first().ok_or("This note has no editable paragraph")?.id.clone();self.set_caret(p,0);Ok(())}
     pub fn leave_footnote(&mut self)->Result<(),String>{let pos=self.focus_position().ok_or("No active caret")?;let note=self.note_for_paragraph(&pos.node_id).ok_or("The caret is not in a footnote")?;let(a,_)=model::footnote_references(&self.document).into_iter().find(|(_,id)|id==&note).ok_or("Footnote has no body reference")?;self.set_caret(a.paragraph,a.offset);Ok(())}
-    pub(super) fn split_note_paragraph(&mut self)->Result<(),String>{
+    pub(super) fn split_note_paragraph(&mut self, language: Option<&str>)->Result<(),String>{
         let mut staged=self.clone();let selection=staged.selection.clone();let mut changes=Vec::new();staged.delete_selection_into(&mut changes)?;
         let pos=staged.focus_position().ok_or("No caret")?;let id=staged.note_for_paragraph(&pos.node_id).ok_or("Footnote stream not found")?;
         let before=staged.document.review.footnotes[&id].clone();let mut after=before.clone();let p=staged.paragraph(&pos.node_id).cloned().ok_or("Note paragraph not found")?;
-        let(head,tail)=staged.split_paragraph_pair(&p,pos.byte_offset)?;
+        let(head,tail)=staged.split_paragraph_pair(&p,pos.byte_offset,language)?;
         if !replace_paragraph_in_blocks(&mut after.blocks,&head)||!insert_paragraph_after_in_blocks(&mut after.blocks,&head.id,tail.clone()){return Err("Note paragraph container not found".into());}
         changes.push(Mutation::AnchorsTransformed{mapping:anchor_maps::AnchorMapping::Split{left:head.id,right:tail.id.clone(),at:pos.byte_offset},suppress:1});
         staged.document.review.footnotes.insert(id.clone(),after.clone());changes.push(Mutation::FootnoteChanged{id,before,after});staged.set_caret(tail.id,0);staged.commit("New note paragraph",changes,selection,None)?;*self=staged;Ok(())

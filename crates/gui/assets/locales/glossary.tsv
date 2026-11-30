@@ -11,8 +11,8 @@ Review	Αναθεώρηση	Revisar	Revisão
 View	Προβολή	Vista	Exibir	Ver
 New	Δημιουργία	Nuevo	Novo
 Open	Άνοιγμα	Abrir	Abrir
-Save	Αποθήκευση	Guardar	Salvar	Guardar
-Save as	Αποθήκευση ως	Guardar como	Salvar como	Guardar como
+Save	Αποθήκευση	Guardar	Gravar	Guardar
+Save as	Αποθήκευση ως	Guardar como	Gravar como	Guardar como
 Close	Κλείσιμο	Cerrar	Fechar
 Cancel	Ακύρωση	Cancelar	Cancelar
 OK	OK	Aceptar	OK
@@ -243,7 +243,7 @@ Choose a preset for all four margins in the current section	Επιλέξτε π�
 Choose a source and citation style.	Επιλέξτε πηγή και στυλ παραπομπής.	Elija una fuente y un estilo de cita.	Escolha uma fonte e um estilo de citação.
 Choose hyphenation for the selected paragraphs or the whole document	Επιλέξτε συλλαβισμό για τις επιλεγμένες παραγράφους ή όλο το έγγραφο	Elija los guiones para los párrafos seleccionados o todo el documento	Escolha a hifenização para os parágrafos selecionados ou todo o documento	Escolha a translineação para os parágrafos selecionados ou todo o documento
 Choose kerning and ligatures	Επιλέξτε πύκνωση και συμπλέγματα	Elija interletraje y ligaduras	Escolha kerning e ligaturas	Escolha ajuste entre letras e ligaduras
-Choose one to restore. It opens as a new, unsaved document and never replaces the original file.	Επιλέξτε ένα για επαναφορά. Ανοίγει ως νέο, μη αποθηκευμένο έγγραφο και δεν αντικαθιστά το αρχικό αρχείο.	Elija uno para restaurar. Se abre como un documento nuevo sin guardar y nunca reemplaza el archivo original.	Escolha um para restaurar. Ele abre como um novo documento não salvo e nunca substitui o arquivo original.	Escolha um para restaurar. Abre como um novo documento não guardado e nunca substitui o ficheiro original.
+Choose one to restore. It opens as a new, unsaved document and never replaces the original file.	Επιλέξτε ένα για επαναφορά. Ανοίγει ως νέο, μη αποθηκευμένο έγγραφο και δεν αντικαθιστά το αρχικό αρχείο.	Elija uno para restaurar. Se abre como un documento nuevo sin guardar y nunca reemplaza el archivo original.	Escolha um para restaurar. Ele abre como um novo documento não gravado e nunca substitui o arquivo original.	Escolha um para restaurar. Abre como um novo documento não guardado e nunca substitui o ficheiro original.
 Choose	Επιλογή	Elegir	Escolher
 Circle	Κύκλος	Círculo	Círculo
 Citation Manager	Διαχείριση παραπομπών	Administrador de citas	Gerenciador de Citações	Gestor de Citações
@@ -392,7 +392,7 @@ Horizontal	Οριζόντια	Horizontal	Horizontal
 Horizontal Line	Οριζόντια γραμμή	Línea horizontal	Linha Horizontal
 Illustrations	Απεικονίσεις	Ilustraciones	Ilustrações
 Import	Εισαγωγή	Importar	Importar
-Impress kept copies of documents that were not saved.	Το Impress διατήρησε αντίγραφα μη αποθηκευμένων εγγράφων.	Impress conservó copias de los documentos que no se guardaron.	O Impress manteve cópias dos documentos que não foram salvos.	O Impress manteve cópias dos documentos que não foram guardados.
+Impress kept copies of documents that were not saved.	Το Impress διατήρησε αντίγραφα μη αποθηκευμένων εγγράφων.	Impress conservó copias de los documentos que no se guardaron.	O Impress manteve cópias dos documentos que não foram gravados.	O Impress manteve cópias dos documentos que não foram guardados.
 Impress — Untitled	Impress — Χωρίς τίτλο	Impress — Sin título	Impress — Sem título
 Untitled · Impress	Χωρίς τίτλο · Impress	Sin título · Impress	Sem título · Impress
 In this document	Σε αυτό το έγγραφο	En este documento	Neste documento
@@ -581,11 +581,11 @@ Rotate	Περιστροφή	Girar	Girar	Rodar
 Round	Στρογγυλό	Redondo	Redondo
 Round dot	Στρογγυλή τελεία	Punto redondo	Ponto redondo
 Ruler	Χάρακας	Regla	Régua
-Save changes in	Αποθήκευση αλλαγών σε	Guardar cambios en	Salvar alterações em	Guardar alterações em
-Save document	Αποθήκευση εγγράφου	Guardar documento	Salvar documento	Guardar documento
-Save document as	Αποθήκευση εγγράφου ως	Guardar documento como	Salvar documento como	Guardar documento como
-Save source	Αποθήκευση πηγής	Guardar código fuente	Salvar código-fonte	Guardar código-fonte
-Save to	Αποθήκευση σε	Guardar en	Salvar em	Guardar em
+Save changes in	Αποθήκευση αλλαγών σε	Guardar cambios en	Gravar alterações em	Guardar alterações em
+Save document	Αποθήκευση εγγράφου	Guardar documento	Gravar documento	Guardar documento
+Save document as	Αποθήκευση εγγράφου ως	Guardar documento como	Gravar documento como	Guardar documento como
+Save source	Αποθήκευση πηγής	Guardar código fuente	Gravar código-fonte	Guardar código-fonte
+Save to	Αποθήκευση σε	Guardar en	Gravar em	Guardar em
 Scale	Κλίμακα	Escala	Escala
 Scripting	Δέσμες ενεργειών	Scripts	Scripts
 Search in	Αναζήτηση σε	Buscar en	Pesquisar em
@@ -811,13 +811,13 @@ Page {page} of {pages}	Σελίδα {page} από {pages}	Página {page} de {pag
 The dictionary operation did not finish ({}). {}	Η ενέργεια λεξικού δεν ολοκληρώθηκε ({}). {}	La operación del diccionario no terminó ({}). {}	A operação do dicionário não foi concluída ({}). {}
 Picture: {:.1} × {:.1} mm — {hint}Escape cancels	Εικόνα: {:.1} × {:.1} mm — {hint}Escape για ακύρωση	Imagen: {:.1} × {:.1} mm — {hint}Escape cancela	Imagem: {:.1} × {:.1} mm — {hint}Escape cancela
 Rotate: {:.0}° — Shift snaps to {:.0}°; Escape cancels	Περιστροφή: {:.0}° — Shift για βήματα {:.0}°· Escape για ακύρωση	Girar: {:.0}° — Mayús ajusta a {:.0}°; Escape cancela	Girar: {:.0}° — Shift ajusta para {:.0}°; Escape cancela	Rodar: {:.0}° — Shift ajusta para {:.0}°; Escape cancela
-“{name}” has unsaved changes. What would you like to do?	Το «{name}» έχει μη αποθηκευμένες αλλαγές. Τι θέλετε να κάνετε;	«{name}» tiene cambios sin guardar. ¿Qué desea hacer?	“{name}” tem alterações não salvas. O que você deseja fazer?	«{name}» tem alterações não guardadas. O que pretende fazer?
-Imported {} — Save to keep it as an editable document.{notes}	Εισήχθη {} — Αποθηκεύστε το ως επεξεργάσιμο έγγραφο.{notes}	Se importó {} — Guárdelo para conservarlo como documento editable.{notes}	{} importado — Salve para mantê-lo como documento editável.{notes}	{} importado — Guarde para o manter como documento editável.{notes}
+“{name}” has unsaved changes. What would you like to do?	Το «{name}» έχει μη αποθηκευμένες αλλαγές. Τι θέλετε να κάνετε;	«{name}» tiene cambios sin guardar. ¿Qué desea hacer?	“{name}” tem alterações não gravadas. O que você deseja fazer?	«{name}» tem alterações não guardadas. O que pretende fazer?
+Imported {} — Save to keep it as an editable document.{notes}	Εισήχθη {} — Αποθηκεύστε το ως επεξεργάσιμο έγγραφο.{notes}	Se importó {} — Guárdelo para conservarlo como documento editable.{notes}	{} importado — Grave para mantê-lo como documento editável.{notes}	{} importado — Guarde para o manter como documento editável.{notes}
 Rows {}–{} selected — × deletes them; Delete clears their text	Επιλεγμένες γραμμές {}–{} — το × τις διαγράφει· το Delete απαλείφει το κείμενό τους	Filas {}–{} seleccionadas — × las elimina; Supr borra su texto	Linhas {}–{} selecionadas — × as exclui; Delete limpa o texto	Linhas {}–{} selecionadas — × elimina-as; Delete limpa o texto
 Automatic dictionary installation currently supports Ubuntu and Debian-based Linux systems.	Η αυτόματη εγκατάσταση λεξικών υποστηρίζει προς το παρόν συστήματα Linux που βασίζονται στο Ubuntu και στο Debian.	La instalación automática de diccionarios admite actualmente sistemas Linux basados en Ubuntu y Debian.	A instalação automática de dicionários oferece suporte a sistemas Linux baseados no Ubuntu e Debian.	A instalação automática de dicionários suporta atualmente sistemas Linux baseados em Ubuntu e Debian.
 The selection does not include internal link target ‘{name}’. Use Text only or include the target.	Η επιλογή δεν περιλαμβάνει τον εσωτερικό προορισμό «{name}». Χρησιμοποιήστε Μόνο κείμενο ή συμπεριλάβετε τον προορισμό.	La selección no incluye el destino interno «{name}». Use Solo texto o incluya el destino.	A seleção não inclui o destino interno ‘{name}’. Use Somente texto ou inclua o destino.	A seleção não inclui o destino interno «{name}». Utilize Apenas texto ou inclua o destino.
-Converted {} into an editable document. It may not look exactly like the original; save it to keep it.{notes}	Το {} μετατράπηκε σε επεξεργάσιμο έγγραφο. Η εμφάνιση μπορεί να διαφέρει από το πρωτότυπο· αποθηκεύστε το για να το διατηρήσετε.{notes}	Se convirtió {} en un documento editable. Su aspecto puede diferir del original; guárdelo para conservarlo.{notes}	{} foi convertido em documento editável. A aparência pode diferir do original; salve para mantê-lo.{notes}	{} foi convertido num documento editável. O aspeto pode diferir do original; guarde para o manter.{notes}
-The dictionary was installed, but its ownership record could not be saved. Deletion remains protected: {error}	Το λεξικό εγκαταστάθηκε, αλλά δεν αποθηκεύτηκε η εγγραφή εγκατάστασης. Η διαγραφή παραμένει απενεργοποιημένη: {error}	Se instaló el diccionario, pero no se pudo guardar su registro. La eliminación sigue protegida: {error}	O dicionário foi instalado, mas não foi possível salvar seu registro. A exclusão permanece protegida: {error}	O dicionário foi instalado, mas não foi possível guardar o respetivo registo. A eliminação continua protegida: {error}
+Converted {} into an editable document. It may not look exactly like the original; save it to keep it.{notes}	Το {} μετατράπηκε σε επεξεργάσιμο έγγραφο. Η εμφάνιση μπορεί να διαφέρει από το πρωτότυπο· αποθηκεύστε το για να το διατηρήσετε.{notes}	Se convirtió {} en un documento editable. Su aspecto puede diferir del original; guárdelo para conservarlo.{notes}	{} foi convertido em documento editável. A aparência pode diferir do original; grave para mantê-lo.{notes}	{} foi convertido num documento editável. O aspeto pode diferir do original; guarde para o manter.{notes}
+The dictionary was installed, but its ownership record could not be saved. Deletion remains protected: {error}	Το λεξικό εγκαταστάθηκε, αλλά δεν αποθηκεύτηκε η εγγραφή εγκατάστασης. Η διαγραφή παραμένει απενεργοποιημένη: {error}	Se instaló el diccionario, pero no se pudo guardar su registro. La eliminación sigue protegida: {error}	O dicionário foi instalado, mas não foi possível gravar seu registro. A exclusão permanece protegida: {error}	O dicionário foi instalado, mas não foi possível guardar o respetivo registo. A eliminação continua protegida: {error}
 Include the target of bookmark ‘{bookmark}’ in the selection, or use Text only. No source content has been removed.	Συμπεριλάβετε τον προορισμό του σελιδοδείκτη «{bookmark}» στην επιλογή ή χρησιμοποιήστε Μόνο κείμενο. Δεν καταργήθηκε περιεχόμενο προέλευσης.	Incluya el destino del marcador «{bookmark}» en la selección o use Solo texto. No se eliminó contenido de origen.	Inclua o destino do indicador ‘{bookmark}’ na seleção ou use Somente texto. Nenhum conteúdo de origem foi removido.	Inclua o destino do indicador «{bookmark}» na seleção ou utilize Apenas texto. Nenhum conteúdo de origem foi removido.
 Contents entries and page-reference fields are exported, but Impress contents settings are native-only. Reconfigure heading depth after DOCX import.	Εξάγονται οι καταχωρίσεις περιεχομένων και οι αναφορές σελίδων, αλλά οι ρυθμίσεις περιεχομένων του Impress διατηρούνται μόνο στην εγγενή μορφή. Ρυθμίστε ξανά το βάθος επικεφαλίδων μετά την εισαγωγή DOCX.	Se exportan las entradas del índice y las referencias de página, pero los ajustes de contenido de Impress solo se conservan en el formato nativo. Reconfigure la profundidad de títulos tras importar DOCX.	As entradas do sumário e as referências de página são exportadas, mas as configurações do sumário do Impress são exclusivas do formato nativo. Reconfigure a profundidade de títulos após importar DOCX.	As entradas do índice e as referências de página são exportadas, mas as definições do índice do Impress são exclusivas do formato nativo. Reconfigure a profundidade dos títulos após importar DOCX.
 Windows has no installed spelling provider for {language}. Install that language's typing features in Windows Settings, or choose another language tag.	Δεν υπάρχει εγκατεστημένος πάροχος ορθογραφίας Windows για {language}. Εγκαταστήστε τις δυνατότητες πληκτρολόγησης της γλώσσας στις Ρυθμίσεις Windows ή επιλέξτε άλλη ετικέτα γλώσσας.	Windows no tiene un proveedor ortográfico instalado para {language}. Instale las funciones de escritura del idioma en Configuración de Windows o elija otra etiqueta de idioma.	O Windows não tem um provedor ortográfico instalado para {language}. Instale os recursos de digitação do idioma nas Configurações do Windows ou escolha outra etiqueta de idioma.	O Windows não tem um fornecedor ortográfico instalado para {language}. Instale as funcionalidades de escrita do idioma nas Definições do Windows ou escolha outra etiqueta de idioma.
@@ -896,7 +896,7 @@ Relations	Σχέσεις	Relaciones	Relações
 Rightarrow	Δεξί βέλος	Flecha derecha	Seta para a direita
 Root	Ρίζα	Raíz	Raiz
 Sample	Δείγμα	Ejemplo	Exemplo
-Saved	Αποθηκεύτηκε	Guardado	Salvo	Guardado
+Saved	Αποθηκεύτηκε	Guardado	Gravado	Guardado
 Select	Επιλογή	Seleccionar	Selecionar
 Selection	Επιλογή	Selección	Seleção
 Sigma	Σίγμα	Sigma	Sigma
@@ -1001,8 +1001,8 @@ Some Word metafile images may not display	Ορισμένες εικόνες με
 Some Word auxiliary stories may be imported as ordinary text	Ορισμένες βοηθητικές ενότητες Word ενδέχεται να εισαχθούν ως απλό κείμενο	Algunas secciones auxiliares de Word pueden importarse como texto normal	Algumas seções auxiliares do Word podem ser importadas como texto comum	Algumas secções auxiliares do Word podem ser importadas como texto normal
 Word document streams exceed the size limit	Οι ροές του εγγράφου Word υπερβαίνουν το όριο μεγέθους	Los flujos del documento de Word superan el límite de tamaño	Os fluxos do documento do Word excedem o limite de tamanho	Os fluxos do documento do Word excedem o limite de tamanho
 This Word binary format is not supported	Αυτή η δυαδική μορφή Word δεν υποστηρίζεται	Este formato binario de Word no es compatible	Este formato binário do Word não é compatível	Este formato binário do Word não é suportado
-Word 6/95 documents are not supported. Save a Word 97–2003 or DOCX copy first.	Τα έγγραφα Word 6/95 δεν υποστηρίζονται. Αποθηκεύστε πρώτα ένα αντίγραφο Word 97–2003 ή DOCX.	Los documentos de Word 6/95 no son compatibles. Guarde primero una copia de Word 97–2003 o DOCX.	Documentos do Word 6/95 não são compatíveis. Salve primeiro uma cópia do Word 97–2003 ou DOCX.	Os documentos do Word 6/95 não são suportados. Guarde primeiro uma cópia do Word 97–2003 ou DOCX.
-Password-protected Word documents cannot be opened. Remove the password, then save a copy.	Δεν είναι δυνατό το άνοιγμα εγγράφων Word που προστατεύονται με κωδικό πρόσβασης. Αφαιρέστε τον κωδικό και αποθηκεύστε ένα αντίγραφο.	No se pueden abrir documentos de Word protegidos con contraseña. Quite la contraseña y guarde una copia.	Não é possível abrir documentos do Word protegidos por senha. Remova a senha e salve uma cópia.	Não é possível abrir documentos do Word protegidos por palavra-passe. Remova a palavra-passe e guarde uma cópia.
+Word 6/95 documents are not supported. Save a Word 97–2003 or DOCX copy first.	Τα έγγραφα Word 6/95 δεν υποστηρίζονται. Αποθηκεύστε πρώτα ένα αντίγραφο Word 97–2003 ή DOCX.	Los documentos de Word 6/95 no son compatibles. Guarde primero una copia de Word 97–2003 o DOCX.	Documentos do Word 6/95 não são compatíveis. Grave primeiro uma cópia do Word 97–2003 ou DOCX.	Os documentos do Word 6/95 não são suportados. Guarde primeiro uma cópia do Word 97–2003 ou DOCX.
+Password-protected Word documents cannot be opened. Remove the password, then save a copy.	Δεν είναι δυνατό το άνοιγμα εγγράφων Word που προστατεύονται με κωδικό πρόσβασης. Αφαιρέστε τον κωδικό και αποθηκεύστε ένα αντίγραφο.	No se pueden abrir documentos de Word protegidos con contraseña. Quite la contraseña y guarde una copia.	Não é possível abrir documentos do Word protegidos por senha. Remova a senha e grave uma cópia.	Não é possível abrir documentos do Word protegidos por palavra-passe. Remova a palavra-passe e guarde uma cópia.
 Word document exceeds the supported character limit	Το έγγραφο Word υπερβαίνει το υποστηριζόμενο όριο χαρακτήρων	El documento de Word supera el límite de caracteres admitido	O documento do Word excede o limite de caracteres permitido	O documento do Word excede o limite de carateres permitido
 A font name is too long for native DOC export	Ένα όνομα γραμματοσειράς είναι υπερβολικά μεγάλο για εγγενή εξαγωγή DOC	Un nombre de fuente es demasiado largo para la exportación DOC nativa	Um nome de fonte é longo demais para a exportação DOC nativa	Um nome de tipo de letra é demasiado longo para a exportação DOC nativa
 A paragraph or table row exceeds the native DOC formatting limit. Use DOCX for this document.	Μια παράγραφος ή γραμμή πίνακα υπερβαίνει το εγγενές όριο μορφοποίησης DOC. Χρησιμοποιήστε DOCX για αυτό το έγγραφο.	Un párrafo o una fila de tabla supera el límite de formato DOC nativo. Use DOCX para este documento.	Um parágrafo ou uma linha de tabela excede o limite de formatação DOC nativa. Use DOCX para este documento.	Um parágrafo ou uma linha de tabela excede o limite de formatação DOC nativa. Utilize DOCX para este documento.
@@ -1352,7 +1352,7 @@ Show page numbers on:	Αριθμοί σελίδων στα επίπεδα:	Mostr
 All levels	Όλα τα επίπεδα	Todos los niveles	Todos os níveis	Todos os níveis
 Contents templates…	Πρότυπα περιεχομένων…	Plantillas de índice…	Modelos de sumário…	Modelos de índice…
 Contents templates	Πρότυπα περιεχομένων	Plantillas de índice	Modelos de sumário	Modelos de índice
-Save as template…	Αποθήκευση ως πρότυπο…	Guardar como plantilla…	Salvar como modelo…	Guardar como modelo…
+Save as template…	Αποθήκευση ως πρότυπο…	Guardar como plantilla…	Gravar como modelo…	Guardar como modelo…
 Delete template	Διαγραφή προτύπου	Eliminar plantilla	Excluir modelo	Eliminar modelo
 Template name:	Όνομα προτύπου:	Nombre de la plantilla:	Nome do modelo:	Nome do modelo:
 Example	Παράδειγμα	Ejemplo	Exemplo	Exemplo
@@ -1418,9 +1418,9 @@ Replace with Style	Αντικατάσταση με στυλ	Reemplazar por un es
 Replaced matches	Αποτελέσματα που αντικαταστάθηκαν	Coincidencias reemplazadas	Ocorrências substituídas	Ocorrências substituídas
 Restore built-in styles for new documents	Επαναφορά ενσωματωμένων στυλ για νέα έγγραφα	Restaurar los estilos integrados para documentos nuevos	Restaurar os estilos internos para novos documentos	Restaurar os estilos incorporados para novos documentos
 Restore the built-in styles for future documents?	Να επανέλθουν τα ενσωματωμένα στυλ για μελλοντικά έγγραφα;	¿Restaurar los estilos integrados para documentos futuros?	Restaurar os estilos internos para documentos futuros?	Restaurar os estilos incorporados para documentos futuros?
-Save Style Set	Αποθήκευση συνόλου στυλ	Guardar conjunto de estilos	Salvar conjunto de estilos	Guardar conjunto de estilos
-Save document styles as a set…	Αποθήκευση των στυλ εγγράφου ως σύνολο…	Guardar los estilos del documento como conjunto…	Salvar os estilos do documento como conjunto…	Guardar os estilos do documento como conjunto…
-Save selected style…	Αποθήκευση επιλεγμένου στυλ…	Guardar el estilo seleccionado…	Salvar o estilo selecionado…	Guardar o estilo selecionado…
+Save Style Set	Αποθήκευση συνόλου στυλ	Guardar conjunto de estilos	Gravar conjunto de estilos	Guardar conjunto de estilos
+Save document styles as a set…	Αποθήκευση των στυλ εγγράφου ως σύνολο…	Guardar los estilos del documento como conjunto…	Gravar os estilos do documento como conjunto…	Guardar os estilos do documento como conjunto…
+Save selected style…	Αποθήκευση επιλεγμένου στυλ…	Guardar el estilo seleccionado…	Gravar o estilo selecionado…	Guardar o estilo selecionado…
 Select a style first.	Επιλέξτε πρώτα ένα στυλ.	Selecciona primero un estilo.	Selecione primeiro um estilo.	Selecione primeiro um estilo.
 Style Inspector	Επιθεώρηση στυλ	Inspector de estilos	Inspetor de estilos	Inspetor de estilos
 Style Set	Σύνολο στυλ	Conjunto de estilos	Conjunto de estilos	Conjunto de estilos

@@ -36,3 +36,23 @@ fn unicode_quotes_and_accents_have_individual_carets_and_selection_rectangles() 
         }
     }
 }
+
+#[test]
+fn metrics_kerning_survives_colour_boundaries_in_latin_and_greek() {
+    let fonts=FontCatalog::from_font_data(include_bytes!("../../../../typography/tests/fixtures/neo-aegean/NeoAegean-Regular.otf").to_vec());
+    let properties=normalized_shaping_properties(CharacterProperties {font_family:Some(fonts.family_names()[0].clone()),..Default::default()});
+    for (a,b) in [("A","V"),("T","o"),("Α","Υ")] {
+        let mut offset=0;
+        let mut tokens=Vec::new();
+        for (text,color) in [(a,"#000000"),(b,"#ff0000")] {
+            let mut properties=properties.clone();properties.color=Some(color.into());
+            let shaped=shape_token(text,&properties,&fonts).unwrap();
+            tokens.push(InlineToken {start:offset,end:offset+text.len(),whitespace:false,width:shaped.advance_pt,
+                ascent:11.0,descent:2.2,bidi_level:0,kind:InlineTokenKind::Text{text:text.into(),properties,shaped}});
+            offset+=text.len();
+        }
+        kern_cross_run_boundaries(&mut tokens,&fonts).unwrap();
+        let whole=shape_token(&format!("{a}{b}"),&properties,&fonts).unwrap();
+        assert!((tokens.iter().map(|t|t.width).sum::<f32>()-whole.advance_pt).abs()<0.001,"{a}{b}");
+    }
+}

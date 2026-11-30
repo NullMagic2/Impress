@@ -1,6 +1,6 @@
 //! Syntax highlighting for the Typst source view: a small tokenizer for the
 //! code Impress generates (and ordinary Typst), and its colours applied to the
-//! read-only text control as styled ranges.
+//! editable text control as styled ranges.
 use wxdragon::{widgets::textctrl::{TextAttr, TextCtrl}, window::WxWidget, Colour};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,8 +141,25 @@ pub(super) fn use_code_font(control: TextCtrl) {
 /// Shows `source` in the control at once; its colours follow on the next ticks.
 pub(super) fn show(control: TextCtrl, source: &str) {
     control.change_value(source);
-    PENDING.with(|pending| pending.replace(Some((tokens(source), 0))));
-    poll(control);
+    highlight(control, source);
+}
+
+fn native_tokens(source:&str,utf16:bool)->Vec<(usize,usize,Kind)> {
+    let mut spans=tokens(source);
+    if utf16 {
+        let mut offsets=vec![0usize];
+        for ch in source.chars(){offsets.push(offsets.last().unwrap()+ch.len_utf16());}
+        for (start,end,_) in &mut spans {*start=offsets[*start];*end=offsets[*end];}
+    }
+    spans
+}
+
+/// Update colours without changing text, selection or the native caret.
+pub(super) fn highlight(control: TextCtrl, source: &str) {
+    let spans=native_tokens(source,cfg!(any(target_os="windows",target_os="macos")));
+    PENDING.with(|pending| pending.replace(Some((spans, 0))));
+    let mut plain=TextAttr::new(); plain.set_text_colour(Colour::rgb(35,35,35));
+    control.set_style(0,control.get_last_position(),&plain);
 }
 
 /// Colours the next batch of spans.
@@ -153,13 +170,28 @@ pub(super) fn poll(control: TextCtrl) {
         let styles: Vec<(Kind, TextAttr)> = [Kind::Comment, Kind::Text, Kind::Number, Kind::Keyword, Kind::Function, Kind::Argument, Kind::Constant]
             .into_iter().map(|kind| { let mut attr = TextAttr::new(); attr.set_text_colour(colour(kind)); (kind, attr) }).collect();
         let end = (*next + BATCH).min(spans.len());
-        control.freeze();
+        // Freeze swaps GTK text buffers and invalidates tagged layouts.
+        // Apply the bounded batch directly, preserving the editable buffer.
         for &(start, stop, kind) in &spans[*next..end] {
             if let Some((_, attr)) = styles.iter().find(|(k, _)| *k == kind) { control.set_style(start as i64, stop as i64, attr); }
         }
-        control.thaw();
         *next = end;
         if *next >= spans.len() { *pending = None; }
     });
 }
 
+
+#[cfg(test)]
+mod native_offset_tests {
+    use super::*;
+    #[test]
+    fn syntax_ranges_after_emoji_use_native_utf16_offsets() {
+        let source="😀\n#set text(size: 20pt)";
+        let scalar=tokens(source);let native=native_tokens(source,true);
+        assert_eq!(scalar.len(),native.len());
+        for ((a,b,k),(x,y,l)) in scalar.into_iter().zip(native) {
+            assert_eq!(k,l);assert_eq!((x,y),(a+1,b+1));
+        }
+        assert_eq!(native_tokens(source,false),tokens(source));
+    }
+}

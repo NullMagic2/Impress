@@ -107,6 +107,7 @@ pub enum CommandId {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 enum Mutation {
+    TypstSourceChanged { before: Option<String>, after: Option<String> },
     /// Anchor-only mapping; the resulting ReviewChanged mutation owns undo data.
     ContentControlsChanged { before: content_controls::ControlState, after: content_controls::ControlState },
     StylesChanged { before: model::StyleSheet, after: model::StyleSheet },
@@ -126,6 +127,7 @@ enum Mutation {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum CoalesceKey {
+    TypstSource,
     Typing(NodeId),
     Backspace(NodeId),
     Delete(NodeId),
@@ -445,7 +447,17 @@ impl EditorState {
     }
 
     pub fn split_paragraph(&mut self) -> Result<(), String> {
-        if self.focus_position().is_some_and(|p|self.note_for_paragraph(&p.node_id).is_some()){return self.split_note_paragraph();}
+        self.split_paragraph_with_language(None)
+    }
+
+    /// Carry the active proofing language across Enter, independently of the
+    /// following paragraph's font/style. A front end can supply script inference.
+    pub fn split_paragraph_with_language(&mut self, language: Option<&str>) -> Result<(), String> {
+        let language = language.map(str::to_owned)
+            .or_else(|| self.typing_properties.language.clone())
+            .or_else(|| self.effective_caret_properties().language)
+            .or_else(|| self.document.metadata.language.clone());
+        if self.focus_position().is_some_and(|p|self.note_for_paragraph(&p.node_id).is_some()){return self.split_note_paragraph(language.as_deref());}
         let before_selection = self.selection.clone();
         let mut mutations = Vec::new();
         self.delete_selection_into(&mut mutations)?;
@@ -462,6 +474,7 @@ impl EditorState {
                 let mut after = before.clone();
                 after.properties.list_id = None;
                 after.properties.list_level = None;
+                after.content = self.split_content_with_mark(after.content.to_vec(), true, language.as_deref()).into();
                 self.replace_paragraph(&after)?;
                 mutations.push(Mutation::ParagraphChanged { id: after.id.clone(), before, after });
                 self.selection = Some(Selection::collapsed(DocumentPosition::new(position.node_id, 0)));
@@ -476,7 +489,7 @@ impl EditorState {
             let section_index = self.section_index_for_paragraph(&position.node_id).ok_or("paragraph not found")?;
             let section_before = self.document.sections[section_index].clone();
             let before = self.paragraph(&position.node_id).cloned().ok_or("paragraph not found")?;
-            let (current, new_paragraph) = self.split_paragraph_pair(&before, position.byte_offset)?;
+            let (current, new_paragraph) = self.split_paragraph_pair(&before, position.byte_offset, language.as_deref())?;
             let changed_style = new_paragraph.style != before.style;
             self.replace_paragraph(&current)?;
             let inserted = insert_paragraph_after_in_section(
@@ -492,6 +505,7 @@ impl EditorState {
             mutations.push(Mutation::SectionChanged { section_id: section_after.id.clone(), before: section_before, after: section_after });
             self.commit("New paragraph", mutations, before_selection, None)?;
             if changed_style { self.reset_typing_properties_from_caret(); }
+            else if let Some(language) = language { self.typing_properties.language = Some(language); }
             return Ok(());
         }
         let (section_index, block_index) = self.locate_paragraph(&position.node_id).ok_or("paragraph not found")?;
@@ -499,7 +513,7 @@ impl EditorState {
             Block::Paragraph(p) => p.clone(),
             _ => return Err("paragraph not found".into()),
         };
-        let (current, new_paragraph) = self.split_paragraph_pair(&before, position.byte_offset)?;
+        let (current, new_paragraph) = self.split_paragraph_pair(&before, position.byte_offset, language.as_deref())?;
         let changed_style = new_paragraph.style != before.style;
         self.document.sections[section_index].blocks[block_index] = Block::Paragraph(current.clone());
         self.document.sections[section_index].blocks.insert(block_index + 1, Block::Paragraph(new_paragraph.clone()));
@@ -513,6 +527,7 @@ impl EditorState {
         self.selection = Some(Selection::collapsed(DocumentPosition::new(new_paragraph.id, 0)));
         self.commit("New paragraph", mutations, before_selection, None)?;
         if changed_style { self.reset_typing_properties_from_caret(); }
+        else if let Some(language) = language { self.typing_properties.language = Some(language); }
         Ok(())
     }
 
@@ -1282,15 +1297,19 @@ impl EditorState {
     ) -> Result<(), String> {
         if mutations.is_empty() { return Ok(()); }
         let mut mutations = mutations;
-        if let Err(error)=self.synchronize_content_controls(&mut mutations) {
-            for mutation in mutations.iter().rev(){apply_mutation(&mut self.document,mutation,false)?;}
-            self.selection=before_selection.clone();self.reset_typing_properties_from_caret();return Err(error);
-        }
-        self.prepare_review_transaction(label, &mut mutations, &before_selection)?;
-        if let Err(error)=self.synchronize_picture_anchors(&mut mutations).and_then(|_|self.synchronize_contents_transaction(label,&mut mutations)).and_then(|_|self.record_document_revision(label,&mut mutations)) {
-            for m in mutations.iter().rev(){apply_mutation(&mut self.document,m,false)?;}
-            self.selection=before_selection.clone(); self.reset_typing_properties_from_caret();
-            return Err(error);
+        // Source code has its own preview. Editing it must not synchronize or
+        // create revisions in the separate graphical document.
+        if !matches!(mutations.as_slice(), [Mutation::TypstSourceChanged { .. }]) {
+            if let Err(error)=self.synchronize_content_controls(&mut mutations) {
+                for mutation in mutations.iter().rev(){apply_mutation(&mut self.document,mutation,false)?;}
+                self.selection=before_selection.clone();self.reset_typing_properties_from_caret();return Err(error);
+            }
+            self.prepare_review_transaction(label, &mut mutations, &before_selection)?;
+            if let Err(error)=self.synchronize_picture_anchors(&mut mutations).and_then(|_|self.synchronize_contents_transaction(label,&mut mutations)).and_then(|_|self.record_document_revision(label,&mut mutations)) {
+                for m in mutations.iter().rev(){apply_mutation(&mut self.document,m,false)?;}
+                self.selection=before_selection.clone(); self.reset_typing_properties_from_caret();
+                return Err(error);
+            }
         }
         let now = Instant::now();
         let after_selection = self.selection.clone();
@@ -1311,6 +1330,9 @@ impl EditorState {
             if let (Some(last), Some(new_mutation)) = (self.undo.last_mut(), mutations.into_iter().next()) {
                 let last=std::sync::Arc::make_mut(last);
                 match (&mut last.mutations[0], new_mutation) {
+                    (Mutation::TypstSourceChanged { after, .. }, Mutation::TypstSourceChanged { after: new_after, .. }) => {
+                        *after = new_after; last.after_selection = after_selection; last.timestamp = now;
+                    }
                     (Mutation::ParagraphChanged { after, .. }, Mutation::ParagraphChanged { after: new_after, .. }) => {
                         *after = new_after;
                         last.after_selection = after_selection;
@@ -1906,6 +1928,9 @@ fn ensure_editable_document(document: &mut Document) {
 
 fn apply_mutation(document: &mut Document, mutation: &Mutation, forward: bool) -> Result<(), String> {
     match mutation {
+        Mutation::TypstSourceChanged { before, after } => {
+            document.typst_source = if forward { after } else { before }.clone(); Ok(())
+        }
         Mutation::ContentControlsChanged{before,after}=>{if forward{after}else{before}.apply(document);Ok(())},
         Mutation::StylesChanged { before, after } => { document.styles = if forward {after.clone()} else {before.clone()}; Ok(()) },
         Mutation::AnchorsTransformed { .. } => Ok(()),

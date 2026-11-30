@@ -53,6 +53,8 @@ pub(super) struct PagePreview {
     index: Cell<usize>,
     cache: RefCell<Option<((usize, i32, i32), Pixmap)>>,
     loader: RefCell<Option<PreviewLoader>>,
+    svg_pages: RefCell<Option<Vec<String>>>,
+    text_pick: RefCell<Option<Box<dyn Fn(usize, render::Point)>>>,
 }
 
 struct PreviewLoader {
@@ -66,7 +68,7 @@ struct PreviewLoader {
 
 impl PagePreview {
     pub(super) fn install(panel: Panel, document: Arc<VectorDocument>) -> Rc<Self> {
-        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None) });
+        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None), svg_pages: RefCell::new(None), text_pick: RefCell::new(None) });
         panel.set_background_style(BackgroundStyle::Paint);
         panel.on_erase_background(|_| {});
         let p = Rc::downgrade(&preview);
@@ -77,11 +79,34 @@ impl PagePreview {
             let (Some(p), WindowEventData::MouseButton(m)) = (p.upgrade(), &event) else { return; };
             let Some(pos) = m.event.get_position() else { return; };
             let size = p.panel.get_client_size();
-            if pos.y < size.height - d(&p.panel, 30) { return; }
+            if pos.y < size.height - d(&p.panel, 30) {
+                if let Some(callback)=p.text_pick.borrow().as_ref() {
+                    if let Some((page,point))=p.page_point(pos.x,pos.y) { p.panel.set_focus(); callback(page,point); }
+                }
+                return;
+            }
             if pos.x < size.width / 3 { p.step(false); }
             else if pos.x > size.width * 2 / 3 { p.step(true); }
         });
         preview
+    }
+
+    pub(super) fn on_text_pick(&self, callback: impl Fn(usize,render::Point)+'static) {
+        *self.text_pick.borrow_mut()=Some(Box::new(callback));
+    }
+    fn page_point(&self, px:i32, py:i32)->Option<(usize,render::Point)> {
+        let size=self.panel.get_client_size();
+        let index=*self.pages.borrow().get(self.index.get())?;
+        let document=self.document.borrow();let page=document.pages.get(index)?;
+        let padding=d(&self.panel,16);let navigation=d(&self.panel,30);
+        let scale=((size.width-2*padding) as f32/page.size.width)
+            .min((size.height-2*padding-navigation) as f32/page.size.height).max(0.01);
+        let width=(page.size.width*scale).round() as i32;
+        let height=(page.size.height*scale).round() as i32;
+        let x=(size.width-width)/2;
+        let y=padding+(size.height-2*padding-navigation-height)/2;
+        let point=render::Point::new((px-x) as f32/scale,(py-y) as f32/scale);
+        (point.x>=0.0 && point.y>=0.0 && point.x<=page.size.width && point.y<=page.size.height).then_some((index,point))
     }
 
     pub(super) fn step(&self, forward: bool) {
@@ -159,11 +184,21 @@ impl PagePreview {
 
     /// Shows another laid-out document, from its first page.
     pub(super) fn show_document(&self, document: Arc<VectorDocument>) {
+        self.svg_pages.borrow_mut().take();
         let count = document.pages.len();
         *self.document.borrow_mut() = document;
         self.cache.borrow_mut().take();
         *self.pages.borrow_mut() = (0..count).collect();
         self.index.set(0);
+        self.panel.refresh(false, None);
+    }
+
+    pub(super) fn show_svg_document(&self, scene: Arc<VectorDocument>, svg: Vec<String>) {
+        let current=self.index.get();
+        self.clear_output();
+        self.show_document(scene);
+        self.index.set(current.min(svg.len().saturating_sub(1)));
+        *self.svg_pages.borrow_mut() = Some(svg);
         self.panel.refresh(false, None);
     }
 
@@ -201,8 +236,17 @@ impl PagePreview {
             let mut cache = self.cache.borrow_mut();
             if painted.is_some() && cache.as_ref().is_none_or(|(k, _)| *k != key) {
                 let matrix = render::Affine2D { sx: s, sy: s, ..render::Affine2D::IDENTITY };
-                let thumb = output::raster::BandRenderer::default().render(page, tw as u32, th as u32, matrix, &AtomicBool::new(false)).ok()
-                    .and_then(|mut data| { for p in data.chunks_exact_mut(4) { p.swap(0, 2); } Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(tw as u32, th as u32)?) });
+                let thumb = if let Some(svg) = self.svg_pages.borrow().as_ref().and_then(|pages| pages.get(index)) {
+                    resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).ok().and_then(|tree| {
+                        let mut pixmap = Pixmap::new(tw as u32, th as u32)?;
+                        let scale = tw as f32 / tree.size().width();
+                        resvg::render(&tree, Transform::from_scale(scale, scale), &mut pixmap.as_mut());
+                        Some(pixmap)
+                    })
+                } else {
+                    output::raster::BandRenderer::default().render(page, tw as u32, th as u32, matrix, &AtomicBool::new(false)).ok()
+                        .and_then(|mut data| { for p in data.chunks_exact_mut(4) { p.swap(0, 2); } Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(tw as u32, th as u32)?) })
+                };
                 *cache = thumb.map(|t| (key, t));
             }
             // Soft shadow, then the page.

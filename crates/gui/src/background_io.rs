@@ -3,13 +3,32 @@
 use super::*;
 use std::sync::mpsc::{self,Receiver,TryRecvError};
 enum Completed{Saved(PathBuf,Option<String>),Opened(PathBuf,Document)}
-pub struct Job{revision:u64,receiver:Receiver<Result<Completed,String>>}
+#[derive(Clone, Copy, PartialEq)]
+enum Kind { Save, Open }
+pub struct Job{revision:u64,kind:Kind,receiver:Receiver<Result<Completed,String>>}
+
+pub(crate) fn saving(s: &CanvasState) -> bool {
+ s.file_job.as_ref().is_some_and(|job| job.kind == Kind::Save)
+}
+
+pub(crate) fn cancel_close(s: &mut CanvasState) -> bool {
+ let window = std::mem::take(&mut s.pending_close);
+ let document = crate::documents::cancel_close_when_saved(s);
+ if window || document {
+  s.action_status = Some("Close cancelled; the background save may finish normally.".into());
+ }
+ window || document
+}
 pub fn queue_save(parent:&impl WxWidget,state:&Rc<RefCell<CanvasState>>,force:bool)->Result<(),String>{
  let(revision,current)={let s=state.borrow();if s.file_job.is_some()||s.clipboard_job.is_some(){return Err("A file or clipboard operation is already running".into());}(s.editor.revision,s.current_path.clone())};
  let settings=crate::save_options::settings_path()?;
  let previous=crate::save_options::load(&settings);
- let(path,embed)=if force||current.is_none(){
-  let Some(choice)=choose_save_path(parent,current.as_deref(),previous)? else{return Ok(());};choice
+ let source_target={let s=state.borrow();
+  s.editor.document.typst_source.as_ref().and_then(|_|current.as_ref())
+    .filter(|path|!matches!(path.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("typ"|"impress")))
+    .map(|path|path.with_extension("typ"))};
+ let(path,embed)=if force||current.is_none()||source_target.is_some(){
+  let Some(choice)=choose_save_path(parent,source_target.as_deref().or(current.as_deref()),previous)? else{return Ok(());};choice
  }else{(current.expect("known path"),previous)};
  let font_options=if state.borrow().formats.for_path(&path).is_some_and(|f|matches!(f.id(),"impress"|"docx")) {
   Some((settings,embed))
@@ -33,7 +52,7 @@ pub fn queue_save(parent:&impl WxWidget,state:&Rc<RefCell<CanvasState>>,force:bo
   }));
   Completed::Saved(path,warning)
  });let _=tx.send(result);}).map_err(|e|e.to_string())?;
- s.file_job=Some(Job{revision,receiver});s.action_status=Some("Saving a frozen revision… You may continue typing.".into());Ok(())
+ s.file_job=Some(Job{revision,kind:Kind::Save,receiver});s.action_status=Some("Saving a frozen revision… You may continue typing.".into());Ok(())
 }
 pub fn queue_open(path:PathBuf,state:&Rc<RefCell<CanvasState>>)->Result<(),String>{
  start_open(&mut state.borrow_mut(),path)
@@ -42,7 +61,7 @@ pub fn queue_open(path:PathBuf,state:&Rc<RefCell<CanvasState>>)->Result<(),Strin
 pub fn start_open(s:&mut CanvasState,path:PathBuf)->Result<(),String>{
  if s.file_job.is_some()||s.clipboard_job.is_some()||s.pending_close{return Err("Finish the current file operation before opening another document".into());}
  let revision=s.editor.revision;let formats=s.formats.clone();let(tx,receiver)=mpsc::channel();std::thread::Builder::new().name("impress-open".into()).spawn(move||{let result=load_document(&path,&formats).map_err(|error| format!("{}: {error}", path.display())).map(|d|Completed::Opened(path,d));let _=tx.send(result);}).map_err(|e|e.to_string())?;
- s.file_job=Some(Job{revision,receiver});s.action_status=Some("Reading and validating document…".into());Ok(())
+ s.file_job=Some(Job{revision,kind:Kind::Open,receiver});s.action_status=Some("Reading and validating document…".into());Ok(())
 }
 pub fn poll(s:&mut CanvasState){let result=s.file_job.as_ref().map(|j|j.receiver.try_recv());
  match result{Some(Ok(result))=>{let job=s.file_job.take().expect("completed job");match result{
@@ -65,12 +84,12 @@ pub fn poll(s:&mut CanvasState){let result=s.file_job.as_ref().map(|j|j.receiver
    if let Err(error)=crate::documents::add(s,document,(!converted).then(||path.clone())){s.action_status=Some(format!("Could not show {}: {error}",path.display()));return;}
    s.action_status=Some(if converted{format!("Converted {} into an editable document. It may not look exactly like the original; save it to keep it.{notes}",path.file_name().map(|n|n.to_string_lossy().to_string()).unwrap_or_default())}else{format!("Opened {}",path.display())});
    remember_recent(s,&path);},
-  Err(e)=>{s.pending_open=None;s.pending_close=false;s.close_ready=false;s.action_status=Some(format!("File operation failed: {e}; the window remains open"));},
- }},Some(Err(TryRecvError::Disconnected))=>{s.file_job=None;s.pending_open=None;s.pending_close=false;s.close_ready=false;s.action_status=Some("File worker stopped without a completion result; existing files were not marked saved".into());},_=>{}}
+  Err(e)=>{s.pending_open=None;s.pending_close=false;s.close_ready=false;crate::documents::cancel_close_when_saved(s);s.action_status=Some(format!("File operation failed: {e}; the window remains open"));},
+ }},Some(Err(TryRecvError::Disconnected))=>{s.file_job=None;s.pending_open=None;s.pending_close=false;s.close_ready=false;crate::documents::cancel_close_when_saved(s);s.action_status=Some("File worker stopped without a completion result; existing files were not marked saved".into());},_=>{}}
 }
 
 /// Closing is allowed only after the exact frozen revision was durably saved.
-fn close_after_save(saved:u64,current:u64,dirty:bool,draft:bool,active_input:bool)->bool{
+pub(crate) fn close_after_save(saved:u64,current:u64,dirty:bool,draft:bool,active_input:bool)->bool{
  saved==current&&!dirty&&!draft&&!active_input
 }
 #[cfg(test)] #[path = "../tests/unit/background_io.rs"] mod tests;

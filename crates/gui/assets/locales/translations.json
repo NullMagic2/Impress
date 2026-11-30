@@ -980,8 +980,8 @@
   "A pending revision belongs to a deleted paragraph and cannot be placed in DOCX. Save a native copy or resolve it first.": [
     "Μια εκκρεμής αναθεώρηση ανήκει σε διαγραμμένη παράγραφο και δεν μπορεί να τοποθετηθεί στο DOCX. Αποθηκεύστε ένα εγγενές αντίγραφο ή επιλύστε την πρώτα.",
     "Una revisión pendiente pertenece a un párrafo eliminado y no se puede colocar en DOCX. Guardar una copia nativa o resolverla primero.",
-    "Uma revisão pendente pertence a um parágrafo excluído e não pode ser colocada em DOCX. Salvar uma cópia nativa ou resolvê-la primeiro.",
-    "Uma revisão pendente pertence a um parágrafo excluído e não pode ser colocada em DOCX. Salvar uma cópia nativa ou resolvê-la primeiro."
+    "Uma revisão pendente pertence a um parágrafo excluído e não pode ser colocada em DOCX. Gravar uma cópia nativa ou resolvê-la primeiro.",
+    "Uma revisão pendente pertence a um parágrafo excluído e não pode ser colocada em DOCX. Guardar uma cópia nativa ou resolvê-la primeiro."
   ],
   "A picture content control must contain exactly one picture": [
     "Ένα στοιχείο ελέγχου εικόνας πρέπει να περιέχει ακριβώς μία εικόνα",
@@ -2414,8 +2414,8 @@
   "Cannot create save file beside {}: {e}": [
     "Δεν ήταν δυνατή η δημιουργία αρχείου αποθήκευσης δίπλα στο {}: {e}",
     "No se pudo crear el archivo de guardado junto a {}: {e}",
-    "Não foi possível criar o arquivo de salvamento ao lado de {}: {e}",
-    "Não foi possível criar o ficheiro de gravação ao lado de {}: {e}"
+    "Não foi possível criar o arquivo temporário ao lado de {}: {e}",
+    "Não foi possível criar o ficheiro temporário junto de {}: {e}"
   ],
   "Cannot create template directory: {error}": [
     "Αδυναμία δημιουργίας καταλόγου προτύπων: {error}",
@@ -2426,7 +2426,7 @@
   "Cannot embed {family}: {e}. Save without embedding to continue.": [
     "Δεν είναι δυνατή η ενσωμάτωση της {family}: {e}. Αποθηκεύστε χωρίς ενσωμάτωση για να συνεχίσετε.",
     "No se puede incrustar {family}: {e}. Guarde sin incrustar para continuar.",
-    "Não é possível incorporar {family}: {e}. Salve sem incorporar para continuar.",
+    "Não é possível incorporar {family}: {e}. Grave sem incorporar para continuar.",
     "Não é possível incorporar {family}: {e}. Guarde sem incorporar para continuar."
   ],
   "Cannot evaluate content-control XPath: {error}": [
@@ -2462,8 +2462,8 @@
   "Cannot save the Normal template: {error}": [
     "Δεν ήταν δυνατή η αποθήκευση του προτύπου Normal: {error}",
     "No se puede guardar la plantilla normal: {error}",
-    "Não foi possível salvar o modelo Normal: {error}",
-    "Não foi possível salvar o modelo Normal: {error}"
+    "Não foi possível gravar o modelo Normal: {error}",
+    "Não foi possível guardar o modelo Normal: {error}"
   ],
   "Cannot start inline spelling: {e}": [
     "Δεν ήταν δυνατή η έναρξη του ορθογραφικού ελέγχου κατά την πληκτρολόγηση: {e}",
@@ -2984,7 +2984,7 @@
   "Choose one to restore. It opens as a new, unsaved document and never replaces the original file.": [
     "Επιλέξτε ένα για επαναφορά. Ανοίγει ως νέο, μη αποθηκευμένο έγγραφο και δεν αντικαθιστά το αρχικό αρχείο.",
     "Elija uno para restaurar. Se abre como un documento nuevo sin guardar y nunca reemplaza el archivo original.",
-    "Escolha um para restaurar. Ele abre como um novo documento não salvo e nunca substitui o arquivo original.",
+    "Escolha um para restaurar. Ele abre como um novo documento não gravado e nunca substitui o arquivo original.",
     "Escolha um para restaurar. Abre como um novo documento não guardado e nunca substitui o ficheiro original."
   ],
   "Choose pages that exist in the document.": [
@@ -3458,8 +3458,8 @@
   "Close cancelled; the background save may finish normally.": [
     "Το κλείσιμο ακυρώθηκε· η αποθήκευση στο παρασκήνιο μπορεί να ολοκληρωθεί κανονικά.",
     "Cerrar cancelado; el archivo de fondo puede terminar normalmente.",
-    "Fechar cancelado; a gravação de fundo pode terminar normalmente.",
-    "Fechar cancelado; a gravação de fundo pode terminar normalmente."
+    "Fechamento cancelado; a gravação em segundo plano pode terminar normalmente.",
+    "Fecho cancelado; a operação de guardar em segundo plano pode terminar normalmente."
   ],
   "Close document": [
     "Κλείσιμο εγγράφου",
@@ -3472,6 +3472,12 @@
     "Cerrar vista original",
     "Fechar exibição original",
     "Fechar vista original"
+  ],
+  "Close search": [
+    "Κλείσιμο αναζήτησης",
+    "Cerrar búsqueda",
+    "Fechar pesquisa",
+    "Fechar pesquisa"
   ],
   "Close the Picture tools (Esc)": [
     "Κλείσιμο των εργαλείων εικόνας (Esc)",
@@ -3767,6 +3773,12 @@
     "Compilar agora (Ctrl+Shift+B)",
     "Compilar agora (Ctrl+Shift+B)"
   ],
+  "Compiling Typst source…": [
+    "Μεταγλώττιση κώδικα Typst…",
+    "Compilando código Typst…",
+    "Compilando código Typst…",
+    "A compilar código Typst…"
+  ],
   "Compressed or unsupported clipboard bitmap; copy it as PNG instead": [
     "Συμπιεσμένη ή μη υποστηριζόμενη εικόνα bitmap στο πρόχειρο· αντιγράψτε την ως PNG",
     "Mapa de bits del portapapeles comprimido o no soportado; copiarlo como PNG en su lugar",
@@ -3968,7 +3980,7 @@
   "Converted {} into an editable document. It may not look exactly like the original; save it to keep it.{notes}": [
     "Το {} μετατράπηκε σε επεξεργάσιμο έγγραφο. Η εμφάνιση μπορεί να διαφέρει από το πρωτότυπο· αποθηκεύστε το για να το διατηρήσετε.{notes}",
     "Se convirtió {} en un documento editable. Su aspecto puede diferir del original; guárdelo para conservarlo.{notes}",
-    "{} foi convertido em documento editável. A aparência pode diferir do original; salve para mantê-lo.{notes}",
+    "{} foi convertido em documento editável. A aparência pode diferir do original; grave para mantê-lo.{notes}",
     "{} foi convertido num documento editável. O aspeto pode diferir do original; guarde para o manter.{notes}"
   ],
   "Convex": [
@@ -4058,8 +4070,8 @@
   "Could not allocate a unique save file": [
     "Αδύνατη η κατανομή ενός μοναδικού αρχείου αποθήκευσης",
     "No se pudo asignar un archivo único de almacenamiento",
-    "Não foi possível alocar um arquivo de salvamento único",
-    "Não foi possível alocar um ficheiro de salvamento único"
+    "Não foi possível criar um arquivo temporário com nome único",
+    "Não foi possível criar um ficheiro temporário com um nome único"
   ],
   "Could not allocate clipping mask": [
     "Δεν ήταν δυνατή η δέσμευση μνήμης για τη μάσκα αποκοπής",
@@ -4244,8 +4256,8 @@
   "Could not save the dictionary: {error}": [
     "Αδυναμία αποθήκευσης του λεξικού: {error}",
     "No se pudo guardar el diccionario: {error}",
-    "Não foi possível salvar o dicionário: {error}",
-    "Não foi possível salvar o dicionário: {error}"
+    "Não foi possível gravar o dicionário: {error}",
+    "Não foi possível guardar o dicionário: {error}"
   ],
   "Could not show {}: {error}": [
     "Αδυναμία εμφάνισης {}: {error}",
@@ -5432,8 +5444,8 @@
   "Document changed while the save dialog was open; save again": [
     "Το έγγραφο άλλαξε ενώ ο διάλογος αποθήκευσης ήταν ανοιχτός; αποθηκεύστε ξανά",
     "El documento cambió mientras el diálogo de grabación estaba abierto; guarda de nuevo",
-    "O documento mudou enquanto a janela de salvação estava aberta; salva novamente",
-    "O documento mudou enquanto a janela de gravação estava aberta; salva novamente"
+    "O documento mudou enquanto a janela de gravação estava aberta; grave novamente",
+    "O documento foi alterado enquanto a janela de guardar estava aberta; guarde novamente"
   ],
   "Document properties": [
     "Ιδιότητες εγγράφου",
@@ -5468,8 +5480,8 @@
   "Don't save": [
     "Να μην αποθηκευτεί",
     "No ahorres.",
-    "Não salvar",
-    "Não salves."
+    "Não gravar",
+    "Não guardar"
   ],
   "Donut": [
     "Δακτύλιος",
@@ -6332,8 +6344,8 @@
   "File worker stopped without a completion result; existing files were not marked saved": [
     "Η διεργασία αρχείου σταμάτησε χωρίς αποτέλεσμα ολοκλήρωσης· τα υπάρχοντα αρχεία δεν επισημάνθηκαν ως αποθηκευμένα",
     "El trabajador de archivos se detuvo sin un resultado de finalización; los archivos existentes no fueron marcados guardados",
-    "O trabalhador do arquivo parou sem um resultado de conclusão; os arquivos existentes não foram marcados salvos",
-    "O trabalhador dos arquivos parou sem um resultado de conclusão; os arquivos existentes não foram marcados salvos"
+    "A operação de arquivo terminou sem um resultado; os arquivos existentes não foram marcados como gravados",
+    "A operação de ficheiro terminou sem um resultado; os ficheiros existentes não foram marcados como guardados"
   ],
   "Fill": [
     "Γέμισμα",
@@ -6389,6 +6401,12 @@
     "Localizar e substituir…",
     "Localizar e substituir…"
   ],
+  "Find and replace in Typst source": [
+    "Εύρεση και αντικατάσταση στον κώδικα Typst",
+    "Buscar y reemplazar en el código Typst",
+    "Localizar e substituir no código Typst",
+    "Localizar e substituir no código Typst"
+  ],
   "Find text first": [
     "Βρείτε πρώτα το κείμενο",
     "Buscar texto primero",
@@ -6412,6 +6430,12 @@
     "Buscar solo palabras completas",
     "Localizar apenas palavras inteiras",
     "Localizar apenas palavras inteiras"
+  ],
+  "Find:": [
+    "Εύρεση:",
+    "Buscar:",
+    "Localizar:",
+    "Localizar:"
   ],
   "Find…": [
     "Εύρεση…",
@@ -7163,6 +7187,12 @@
     "Typst gerado · somente leitura",
     "Typst gerado · só de leitura"
   ],
+  "Generating Typst source…": [
+    "Δημιουργία κώδικα Typst…",
+    "Generando código Typst…",
+    "Gerando código Typst…",
+    "A gerar código Typst…"
+  ],
   "Generating Typst · read-only": [
     "Δημιουργία Typst · μόνο ανάγνωσης",
     "Generación de Typst · sólo lectura",
@@ -7850,7 +7880,7 @@
   "Imported {} — Save to keep it as an editable document.{notes}": [
     "Εισήχθη {} — Αποθηκεύστε το ως επεξεργάσιμο έγγραφο.{notes}",
     "Se importó {} — Guárdelo para conservarlo como documento editable.{notes}",
-    "{} importado — Salve para mantê-lo como documento editável.{notes}",
+    "{} importado — Grave para mantê-lo como documento editável.{notes}",
     "{} importado — Guarde para o manter como documento editável.{notes}"
   ],
   "Impress": [
@@ -7892,7 +7922,7 @@
   "Impress kept copies of documents that were not saved.": [
     "Το Impress διατήρησε αντίγραφα μη αποθηκευμένων εγγράφων.",
     "Impress conservó copias de los documentos que no se guardaron.",
-    "O Impress manteve cópias dos documentos que não foram salvos.",
+    "O Impress manteve cópias dos documentos que não foram gravados.",
     "O Impress manteve cópias dos documentos que não foram guardados."
   ],
   "Impress style sets": [
@@ -10103,6 +10133,12 @@
     "Diferenciar maiúsculas de minúsculas",
     "Diferenciar maiúsculas de minúsculas"
   ],
+  "Match {} of {}": [
+    "Αντιστοιχία {} από {}",
+    "Coincidencia {} de {}",
+    "Correspondência {} de {}",
+    "Correspondência {} de {}"
+  ],
   "Match/heading {} of {}": [
     "Αντιστοιχία/επικεφαλίδα {} από {}",
     "Coincidencia/encabezado {} de {}",
@@ -10712,8 +10748,8 @@
   "Native journal has 2000 events; save an archival copy before starting a fresh document": [
     "Το εγγενές ιστορικό έχει 2000 συμβάντα· αποθηκεύστε ένα αρχειακό αντίγραφο πριν ξεκινήσετε νέο έγγραφο",
     "La revista nativa tiene 2000 eventos; guarda una copia de archivo antes de comenzar un nuevo documento",
-    "O diário nativo tem 2000 eventos; salvar uma cópia de arquivo antes de iniciar um documento novo",
-    "Native journal tem 2000 eventos; salvar uma cópia de arquivo antes de começar um documento novo"
+    "O diário nativo tem 2000 eventos; gravar uma cópia de arquivo antes de iniciar um documento novo",
+    "Native journal tem 2000 eventos; guardar uma cópia de arquivo antes de começar um documento novo"
   ],
   "Native revision journal exceeds its 32 MiB limit; the edit was not committed": [
     "Το εγγενές ιστορικό αναθεωρήσεων υπερβαίνει το όριο των 32 MiB· η αλλαγή δεν εφαρμόστηκε",
@@ -10814,8 +10850,8 @@
   "Never saved": [
     "Δεν έχει αποθηκευτεί ποτέ",
     "Nunca salvado",
-    "Nunca salvo",
-    "Nunca salvo"
+    "Nunca gravado",
+    "Nunca guardado"
   ],
   "New": [
     "Δημιουργία",
@@ -11354,8 +11390,8 @@
   "Not saved yet": [
     "Δεν αποθηκεύτηκε ακόμα",
     "Aún no se ha guardado",
-    "Ainda não salvo",
-    "Ainda não salvo"
+    "Ainda não gravado",
+    "Ainda não guardado"
   ],
   "Notched right arrow": [
     "Δεξί βέλος με εγκοπή",
@@ -12290,7 +12326,7 @@
   "Password-protected Word documents cannot be opened. Remove the password, then save a copy.": [
     "Δεν είναι δυνατό το άνοιγμα εγγράφων Word που προστατεύονται με κωδικό πρόσβασης. Αφαιρέστε τον κωδικό και αποθηκεύστε ένα αντίγραφο.",
     "No se pueden abrir documentos de Word protegidos con contraseña. Quite la contraseña y guarde una copia.",
-    "Não é possível abrir documentos do Word protegidos por senha. Remova a senha e salve uma cópia.",
+    "Não é possível abrir documentos do Word protegidos por senha. Remova a senha e grave uma cópia.",
     "Não é possível abrir documentos do Word protegidos por palavra-passe. Remova a palavra-passe e guarde uma cópia."
   ],
   "Paste": [
@@ -13256,8 +13292,8 @@
   "Recovered document — use Save As to choose a destination": [
     "Ανακτημένο έγγραφο — επιλέξτε «Αποθήκευση ως» για να ορίσετε προορισμό",
     "Documento recuperado — utilice Guardar como para elegir un destino",
-    "Documento recuperado — use Salvar como para escolher um destino",
-    "Documento recuperado — use Salvar como para escolher um destino"
+    "Documento recuperado — use Gravar como para escolher um destino",
+    "Documento recuperado — use Guardar como para escolher um destino"
   ],
   "Recovery": [
     "Ανάκτηση",
@@ -13354,6 +13390,18 @@
     "Actualizar",
     "Atualizar",
     "Atualizar"
+  ],
+  "Regenerate source": [
+    "Αναδημιουργία κώδικα",
+    "Regenerar código",
+    "Gerar código novamente",
+    "Gerar código novamente"
+  ],
+  "Regenerate source from the graphical document": [
+    "Αναδημιουργία κώδικα από το γραφικό έγγραφο",
+    "Regenerar código a partir del documento gráfico",
+    "Gerar o código novamente a partir do documento gráfico",
+    "Gerar novamente o código a partir do documento gráfico"
   ],
   "Regular": [
     "Κανονικό",
@@ -13655,6 +13703,12 @@
     "Substituir as definições com o mesmo nome e adicionar os novos estilos?",
     "Substituir as definições com o mesmo nome e adicionar os novos estilos?"
   ],
+  "Replace edited Typst source with source generated from the graphical document?": [
+    "Να αντικατασταθεί ο επεξεργασμένος κώδικας Typst με κώδικα που δημιουργείται από το γραφικό έγγραφο;",
+    "¿Reemplazar el código Typst editado por código generado a partir del documento gráfico?",
+    "Substituir o código Typst editado pelo código gerado a partir do documento gráfico?",
+    "Substituir o código Typst editado pelo código gerado a partir do documento gráfico?"
+  ],
   "Replace footer": [
     "Αντικατάσταση υποσέλιδου",
     "Reemplazar pie de página",
@@ -13733,6 +13787,12 @@
     "Substituir {} correspondências",
     "Substituir {} correspondências"
   ],
+  "Replace:": [
+    "Αντικατάσταση:",
+    "Reemplazar:",
+    "Substituir:",
+    "Substituir:"
+  ],
   "Replaced matches": [
     "Αποτελέσματα που αντικαταστάθηκαν",
     "Coincidencias reemplazadas",
@@ -13744,6 +13804,12 @@
     "Se reemplazaron {count} coincidencias",
     "{count} correspondências substituídas",
     "{count} correspondências substituídas"
+  ],
+  "Replaced {} matches.": [
+    "Αντικαταστάθηκαν {} αντιστοιχίες.",
+    "Se reemplazaron {} coincidencias.",
+    "{} correspondências substituídas.",
+    "{} correspondências substituídas."
   ],
   "Replacement": [
     "Αντικατάσταση",
@@ -14300,152 +14366,158 @@
   "Save": [
     "Αποθήκευση",
     "Guardar",
-    "Salvar",
+    "Gravar",
     "Guardar"
   ],
   "Save Style Set": [
     "Αποθήκευση συνόλου στυλ",
     "Guardar conjunto de estilos",
-    "Salvar conjunto de estilos",
+    "Gravar conjunto de estilos",
     "Guardar conjunto de estilos"
   ],
   "Save and close": [
     "Αποθήκευση και κλείσιμο",
     "Guardar y cerrar",
-    "Salvar e fechar",
-    "Salvar e fechar"
+    "Gravar e fechar",
+    "Guardar e fechar"
   ],
   "Save as": [
     "Αποθήκευση ως",
     "Guardar como",
-    "Salvar como",
+    "Gravar como",
     "Guardar como"
   ],
   "Save as template…": [
     "Αποθήκευση ως πρότυπο…",
     "Guardar como plantilla…",
-    "Salvar como modelo…",
+    "Gravar como modelo…",
     "Guardar como modelo…"
   ],
   "Save changes in": [
     "Αποθήκευση αλλαγών σε",
     "Guardar cambios en",
-    "Salvar alterações em",
+    "Gravar alterações em",
     "Guardar alterações em"
   ],
   "Save changes in:": [
     "Αποθήκευση αλλαγών σε:",
     "Guardar cambios en:",
-    "Salvar alterações em:",
+    "Gravar alterações em:",
     "Guardar alterações em:"
   ],
   "Save document": [
     "Αποθήκευση εγγράφου",
     "Guardar documento",
-    "Salvar documento",
+    "Gravar documento",
     "Guardar documento"
   ],
   "Save document as": [
     "Αποθήκευση εγγράφου ως",
     "Guardar documento como",
-    "Salvar documento como",
+    "Gravar documento como",
     "Guardar documento como"
   ],
   "Save document styles as a set…": [
     "Αποθήκευση των στυλ εγγράφου ως σύνολο…",
     "Guardar los estilos del documento como conjunto…",
-    "Salvar os estilos do documento como conjunto…",
+    "Gravar os estilos do documento como conjunto…",
     "Guardar os estilos do documento como conjunto…"
+  ],
+  "Save edited Typst source as .typ or .impress.": [
+    "Αποθηκεύστε τον επεξεργασμένο κώδικα Typst ως .typ ή .impress.",
+    "Guarde el código Typst editado como .typ o .impress.",
+    "Grave o código Typst editado como .typ ou .impress.",
+    "Guarde o código Typst editado como .typ ou .impress."
   ],
   "Save selected style…": [
     "Αποθήκευση επιλεγμένου στυλ…",
     "Guardar el estilo seleccionado…",
-    "Salvar o estilo selecionado…",
+    "Gravar o estilo selecionado…",
     "Guardar o estilo selecionado…"
   ],
   "Save source": [
     "Αποθήκευση πηγής",
     "Guardar código fuente",
-    "Salvar código-fonte",
+    "Gravar código-fonte",
     "Guardar código-fonte"
   ],
   "Save the changes to “{name}” before closing it?": [
     "Να αποθηκευτούν οι αλλαγές στο «{name}» πριν κλείσει;",
     "¿Guardar los cambios a ‡{name} ї antes de cerrarlo?",
-    "Salvar as alterações para o  ça{name}ň antes de fechá-lo?",
-    "Salvar as alterações para ‡{name} ї antes de fechá-lo?"
+    "Gravar as alterações de “{name}” antes de fechar?",
+    "Guardar as alterações de «{name}» antes de fechar?"
   ],
   "Save to": [
     "Αποθήκευση σε",
     "Guardar en",
-    "Salvar em",
+    "Gravar em",
     "Guardar em"
   ],
   "Save to a regular file, not a directory or symbolic link": [
     "Αποθήκευση σε ένα κανονικό αρχείο, όχι σε κατάλογο ή συμβολική σύνδεση",
     "Guardar en un archivo regular, no en un directorio o enlace simbólico",
-    "Salvar num arquivo regular, não uma pasta ou uma ligação simbólica",
-    "Salvar num ficheiro regular, não num diretório ou uma ligação simbólica"
+    "Gravar num arquivo regular, não uma pasta ou uma ligação simbólica",
+    "Guardar num ficheiro regular, não num diretório ou uma ligação simbólica"
   ],
   "Saved": [
     "Αποθηκεύτηκε",
     "Guardado",
-    "Salvo",
+    "Gravado",
     "Guardado"
   ],
   "Saved just now": [
     "Αποθηκεύτηκε μόλις τώρα",
     "Guardado ahora mismo",
-    "Salvo agora mesmo",
+    "Gravado agora mesmo",
     "Guardado agora mesmo"
   ],
   "Saved revision {} to {}; newer edits remain unsaved": [
     "Η αναθεώρηση {} αποθηκεύτηκε στο {}· οι νεότερες αλλαγές παραμένουν μη αποθηκευμένες",
     "Revisión guardada {} a {}; las ediciones más recientes permanecen sin salvar",
-    "Revisão salva {} a {}; as edições mais recentes permanecem sem ser salvas",
-    "Revisão guardada {} a {}; edições mais recentes permanecem não salvos"
+    "Revisão {} gravada em {}; as alterações mais recentes ainda não foram gravadas",
+    "Revisão {} guardada em {}; as alterações mais recentes ainda não foram guardadas"
   ],
   "Saved {d} day{} ago": [
     "Αποθηκεύτηκε πριν από {d} ημέρες{}",
     "Guardado {d} día{} hace",
-    "Salvado {d} dia{} há pouco",
-    "Salvado {d} dia{} há"
+    "Gravado há {d} dia{}",
+    "Guardado há {d} dia{}"
   ],
   "Saved {h} hour{} ago": [
     "Αποθηκεύτηκε πριν από {h} ώρες{}",
     "Guardado {h} hora{} hace",
-    "Salvado há {h} horas{}",
-    "Salvado {h} hora{} há"
+    "Gravado há {h} hora{}",
+    "Guardado há {h} hora{}"
   ],
   "Saved {m} minute{} ago": [
     "Αποθηκεύτηκε πριν από {m} λεπτά{}",
     "Guardado {m} minuto{} hace",
-    "Salvado há {m} minutos{}",
-    "Salvado {m} minuto{} há"
+    "Gravado há {m} minuto{}",
+    "Guardado há {m} minuto{}"
   ],
   "Saved {}": [
     "Αποθηκεύτηκε το {}",
     "Guardado {}",
-    "Salvado {}",
-    "Gravados {}"
+    "Gravado em {}",
+    "Guardado em {}"
   ],
   "Saved, but could not start Open: {error}": [
     "Αποθηκεύτηκε, αλλά δεν ήταν δυνατή η έναρξη ανοίγματος: {error}",
     "Guardado, pero no se pudo iniciar Abrir: {error}",
-    "Salvado, mas não foi possível iniciar Abrir: {error}",
-    "Salvado, mas não foi possível iniciar Aberto: {error}"
+    "Gravado, mas não foi possível iniciar a abertura: {error}",
+    "Guardado, mas não foi possível iniciar a abertura: {error}"
   ],
   "Saving a frozen revision… You may continue typing.": [
     "Αποθήκευση σταθερού στιγμιότυπου αναθεώρησης… Μπορείτε να συνεχίσετε να πληκτρολογείτε.",
     "Guardar una revisión congelada... puede seguir escribiendo.",
-    "Salvar uma revisão congelada... Você pode continuar digitando.",
-    "Salvar uma revisão congelada... pode continuar a digitar."
+    "Gravando uma cópia da revisão atual… Você pode continuar digitando.",
+    "A guardar uma cópia da revisão atual… Pode continuar a escrever."
   ],
   "Saving before close… Escape cancels closing; newer edits keep the window open.": [
     "Αποθήκευση πριν από το κλείσιμο… Το Escape ακυρώνει το κλείσιμο· νεότερες αλλαγές κρατούν το παράθυρο ανοιχτό.",
     "Guardar antes de cerrar... Escape cancela el cierre; las ediciones más recientes mantienen la ventana abierta.",
-    "Salvar antes de fechar... Escape cancela o fechamento; edições mais recentes mantêm a janela aberta.",
-    "Salvar antes de fechar... Escape cancela o fechamento; edições mais recentes mantêm a janela aberta."
+    "Gravando antes de fechar… Esc cancela o fechamento; novas alterações mantêm a janela aberta.",
+    "A guardar antes de fechar… Esc cancela o fecho; as novas alterações mantêm a janela aberta."
   ],
   "Scale": [
     "Κλίμακα",
@@ -15212,8 +15284,8 @@
   "Some character properties are outside the supported DOCX subset and may change when saved.": [
     "Μερικές ιδιότητες χαρακτήρα είναι έξω από το υποστηριγμένο DOCX υποσύνολο και μπορεί να αλλάξει όταν αποθηκεύονται.",
     "Algunas propiedades de caracteres están fuera del subconjunto soportado DOCX y pueden cambiar cuando se guardan.",
-    "Algumas propriedades de caracteres estão fora do subconjunto suportado DOCX e podem mudar quando salvo.",
-    "Algumas propriedades de caracteres estão fora do subconjunto suportado DOCX e podem mudar quando salvas."
+    "Algumas propriedades de caracteres estão fora do subconjunto suportado DOCX e podem mudar quando gravado.",
+    "Algumas propriedades de caracteres estão fora do subconjunto suportado DOCX e podem mudar quando guardadas."
   ],
   "Some comments have no live text anchor. Their text is retained in comments.xml, but Word may not display them in context.": [
     "Μερικά σχόλια δεν έχουν ενεργή αγκύρωση κειμένου. Το κείμενό τους διατηρείται στο comments.xml, αλλά το Word ενδέχεται να μην τα εμφανίζει στο αντίστοιχο σημείο.",
@@ -16664,8 +16736,8 @@
   "The destination is read-only; use Save As": [
     "Ο προορισμός είναι μόνο για ανάγνωση· χρησιμοποιήστε «Αποθήκευση ως»",
     "El destino es sólo de lectura; utilice Guardar como",
-    "O destino é somente de leitura; use Salvar como",
-    "O destino é apenas de leitura; use Salvar como"
+    "O destino é somente de leitura; use Gravar como",
+    "O destino é apenas de leitura; use Guardar como"
   ],
   "The dictionary catalog is unavailable.": [
     "Ο κατάλογος λεξικών δεν είναι διαθέσιμος.",
@@ -16748,7 +16820,7 @@
   "The dictionary was installed, but its ownership record could not be saved. Deletion remains protected: {error}": [
     "Το λεξικό εγκαταστάθηκε, αλλά δεν αποθηκεύτηκε η εγγραφή εγκατάστασης. Η διαγραφή παραμένει απενεργοποιημένη: {error}",
     "Se instaló el diccionario, pero no se pudo guardar su registro. La eliminación sigue protegida: {error}",
-    "O dicionário foi instalado, mas não foi possível salvar seu registro. A exclusão permanece protegida: {error}",
+    "O dicionário foi instalado, mas não foi possível gravar seu registro. A exclusão permanece protegida: {error}",
     "O dicionário foi instalado, mas não foi possível guardar o respetivo registo. A eliminação continua protegida: {error}"
   ],
   "The dictionary was removed, but its old files could not be deleted: {e}": [
@@ -16760,8 +16832,8 @@
   "The document changed during Save, so Open was cancelled. Your changes remain here.": [
     "Το έγγραφο άλλαξε κατά τη διάρκεια της αποθήκευσης, οπότε το Open ακυρώθηκε. Οι αλλαγές σας παραμένουν εδώ.",
     "El documento cambió durante Guardar, por lo que Abrir fue cancelado. Sus cambios permanecen aquí.",
-    "O documento mudou durante o Salvar, por isso Abrir foi cancelado. Suas alterações permanecem aqui.",
-    "O documento mudou durante o Salvar, por isso Open foi cancelado. Suas alterações permanecem aqui."
+    "O documento mudou durante a gravação, por isso a abertura foi cancelada. Suas alterações continuam aqui.",
+    "O documento foi alterado durante a operação de guardar, pelo que a abertura foi cancelada. As alterações continuam aqui."
   ],
   "The document changed during the drag; no resize was applied.": [
     "Το έγγραφο άλλαξε κατά τη μεταφορά· δεν εφαρμόστηκε αλλαγή μεγέθους.",
@@ -16772,8 +16844,8 @@
   "The document changed while it was saved, so it stays open": [
     "Το έγγραφο άλλαξε όσο ήταν αποθηκευμένο, οπότε παραμένει ανοιχτό.",
     "El documento cambió mientras se guardaba, por lo que permanece abierto",
-    "O documento mudou enquanto foi salvo, então permanece aberto",
-    "O documento mudou enquanto foi salvo, por isso permanece aberto"
+    "O documento mudou enquanto foi gravado, então permanece aberto",
+    "O documento mudou enquanto foi guardado, por isso permanece aberto"
   ],
   "The document changed while the Export PDF dialog was open. Export again.": [
     "Το έγγραφο άλλαξε ενώ ο διάλογος εξαγωγής PDF ήταν ανοιχτός. Εξαγωγή και πάλι.",
@@ -16952,8 +17024,8 @@
   "The save path has no file name": [
     "Η διαδρομή αποθήκευσης δεν έχει όνομα αρχείου",
     "La ruta de salvamento no tiene nombre de archivo",
-    "O caminho de salvação não tem nome de arquivo",
-    "O caminho de salvação não tem nome de ficheiro"
+    "O caminho de gravação não tem nome de arquivo",
+    "O caminho para guardar não tem nome de ficheiro"
   ],
   "The selected equation no longer exists": [
     "Η επιλεγμένη εξίσωση δεν υπάρχει πια",
@@ -17264,8 +17336,8 @@
   "This edit exceeds the 4 MiB native revision event limit; save a copy or disable tracking explicitly": [
     "Αυτή η αλλαγή υπερβαίνει το όριο συμβάντος εγγενούς αναθεώρησης των 4 MiB· αποθηκεύστε αντίγραφο ή απενεργοποιήστε ρητά την παρακολούθηση",
     "Esta edición supera el límite de eventos de revisión nativo de 4 MiB; guarda una copia o deshabilita el seguimiento explícitamente",
-    "Esta edição excede o limite de eventos nativos de revisão de 4 MiB; salve uma cópia ou desactive o rastreamento explicitamente",
-    "Esta edição excede o limite de eventos nativos de revisão de 4 MiB; salve uma cópia ou desactive o rastreamento explicitamente"
+    "Esta edição excede o limite de eventos nativos de revisão de 4 MiB; grave uma cópia ou desactive o rastreamento explicitamente",
+    "Esta edição excede o limite de eventos nativos de revisão de 4 MiB; guarde uma cópia ou desactive o rastreamento explicitamente"
   ],
   "This edit gives conflicting values to controls bound to the same XML node": [
     "Αυτή η αλλαγή δίνει αντικρουόμενες τιμές σε στοιχεία ελέγχου συνδεδεμένα στον ίδιο κόμβο XML",
@@ -17384,8 +17456,8 @@
   "This platform cannot add font options to the save dialog": [
     "Αυτή η πλατφόρμα δεν μπορεί να προσθέσει επιλογές γραμματοσειράς στο διάλογο αποθήκευσης",
     "Esta plataforma no puede añadir opciones de fuente al diálogo de grabación",
-    "Esta plataforma não pode adicionar opções de fonte para a janela de salvamento",
-    "Esta plataforma não pode adicionar opções de fonte à janela de gravação"
+    "Esta plataforma não permite adicionar opções de fonte à janela de gravação",
+    "Esta plataforma não permite adicionar opções de tipos de letra à janela de guardar"
   ],
   "This point forward": [
     "Από αυτό το σημείο και μετά",
@@ -17578,6 +17650,12 @@
     "Demasiadas referencias a notas al pie en una sección",
     "Referências a notas de rodapé demais em uma seção",
     "Demasiadas referências a notas de rodapé numa secção"
+  ],
+  "Too many matches. Refine your search.": [
+    "Πάρα πολλές αντιστοιχίες. Περιορίστε την αναζήτηση.",
+    "Demasiadas coincidencias. Precise la búsqueda.",
+    "Muitas correspondências. Refine a pesquisa.",
+    "Demasiadas correspondências. Restrinja a pesquisa."
   ],
   "Too many styles for native DOC export": [
     "Υπερβολικά πολλά στυλ για εγγενή εξαγωγή DOC",
@@ -17951,6 +18029,12 @@
     "Typst matemática, como x^2 + 1/2 ou sqrt(a) · Entrar para terminar, Esc para cancelar",
     "Typst matemática, como x^2 + 1/2 ou sqrt(a) · Entrar para terminar, Esc para cancelar"
   ],
+  "Typst preview": [
+    "Προεπισκόπηση Typst",
+    "Vista previa de Typst",
+    "Visualização do Typst",
+    "Pré-visualização do Typst"
+  ],
   "Typst produced no page for the equation": [
     "Το Typst δεν παρήγαγε σελίδα για την εξίσωση",
     "Typst no produjo ninguna página para la ecuación",
@@ -17968,6 +18052,12 @@
     "Código Typst",
     "Código Typst",
     "Código Typst"
+  ],
+  "Typst source has errors": [
+    "Ο κώδικας Typst περιέχει σφάλματα",
+    "El código Typst contiene errores",
+    "O código Typst contém erros",
+    "O código Typst contém erros"
   ],
   "Typst source worker stopped unexpectedly.": [
     "Η διεργασία παραγωγής κώδικα Typst σταμάτησε απροσδόκητα.",
@@ -18314,8 +18404,8 @@
   "Update contents using saved settings": [
     "Ενημέρωση περιεχομένου με χρήση αποθηκευμένων ρυθμίσεων",
     "Actualizar el contenido usando los ajustes guardados",
-    "Atualizar conteúdo usando configurações salvas",
-    "Atualizar o conteúdo usando as configurações salvas"
+    "Atualizar conteúdo usando configurações gravadas",
+    "Atualizar o conteúdo usando as configurações guardadas"
   ],
   "Update index": [
     "Ενημέρωση ευρετηρίου",
@@ -18641,6 +18731,12 @@
     "Página inteira",
     "Página inteira"
   ],
+  "Whole words": [
+    "Ολόκληρες λέξεις",
+    "Palabras completas",
+    "Palavras inteiras",
+    "Palavras inteiras"
+  ],
   "Wide": [
     "Πλατιά",
     "Anchos",
@@ -18764,7 +18860,7 @@
   "Word 6/95 documents are not supported. Save a Word 97–2003 or DOCX copy first.": [
     "Τα έγγραφα Word 6/95 δεν υποστηρίζονται. Αποθηκεύστε πρώτα ένα αντίγραφο Word 97–2003 ή DOCX.",
     "Los documentos de Word 6/95 no son compatibles. Guarde primero una copia de Word 97–2003 o DOCX.",
-    "Documentos do Word 6/95 não são compatíveis. Salve primeiro uma cópia do Word 97–2003 ou DOCX.",
+    "Documentos do Word 6/95 não são compatíveis. Grave primeiro uma cópia do Word 97–2003 ou DOCX.",
     "Os documentos do Word 6/95 não são suportados. Guarde primeiro uma cópia do Word 97–2003 ou DOCX."
   ],
   "Word 97–2003 documents": [
@@ -19880,8 +19976,8 @@
   "{tag} will be used by the Normal style after you save.": [
     "Το στυλ Normal θα χρησιμοποιεί τη γλώσσα {tag} μετά την αποθήκευση.",
     "{tag} será utilizado por el estilo Normal después de guardar.",
-    "{tag} será usado pelo estilo Normal após você salvar.",
-    "{tag} será usado pelo estilo Normal depois de você salvar."
+    "{tag} será usado pelo estilo Normal após você gravar.",
+    "{tag} será utilizado pelo estilo Normal depois de guardar."
   ],
   "{title} · Esc to return": [
     "{title} · Esc για επιστροφή",
@@ -19936,6 +20032,12 @@
     "Hace {} horas",
     "{} horas atrás",
     "Há {} horas"
+  ],
+  "{} matches": [
+    "{} αντιστοιχίες",
+    "{} coincidencias",
+    "{} correspondências",
+    "{} correspondências"
   ],
   "{} paragraph style": [
     "{} στυλ παραγράφου",
@@ -20006,7 +20108,7 @@
   "“{name}” has unsaved changes. What would you like to do?": [
     "Το «{name}» έχει μη αποθηκευμένες αλλαγές. Τι θέλετε να κάνετε;",
     "«{name}» tiene cambios sin guardar. ¿Qué desea hacer?",
-    "“{name}” tem alterações não salvas. O que você deseja fazer?",
+    "“{name}” tem alterações não gravadas. O que você deseja fazer?",
     "«{name}» tem alterações não guardadas. O que pretende fazer?"
   ],
   "‰ when justifying": [

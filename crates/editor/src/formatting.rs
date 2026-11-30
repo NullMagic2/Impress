@@ -25,6 +25,25 @@ pub struct FormattingSummary {
 }
 
 impl EditorState {
+    /// Save an editable source draft without reparsing it into graphical prose.
+    pub fn set_typst_source(&mut self, after: Option<String>) -> Result<(), String> {
+        let before = self.document.typst_source.clone();
+        if before == after { return Ok(()); }
+        if !self.dirty { self.break_coalescing(); }
+        let coalesce=after.as_ref().map(|_|CoalesceKey::TypstSource);
+        self.document.typst_source = after.clone();
+        self.commit("Edit Typst source", vec![Mutation::TypstSourceChanged { before, after }],
+            self.selection.clone(), coalesce)
+    }
+
+    /// An explicit Replace/Replace All is a single undo step, separate from typing.
+    pub fn replace_typst_source(&mut self, source: String) -> Result<(), String> {
+        self.break_coalescing();
+        let result = self.set_typst_source(Some(source));
+        self.break_coalescing();
+        result
+    }
+
     fn cell_formatting_spans(&self, table: &NodeId, cells: &[NodeId]) -> Vec<(NodeId, usize, usize)> {
         let ids: std::collections::HashSet<_> = cells.iter().collect();
         let mut paragraphs = Vec::new();

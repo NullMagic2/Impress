@@ -75,3 +75,34 @@ fn enter_in_tables_and_notes_retains_the_same_blank_paragraph_format() {
     e.move_end(false);e.apply_character_properties(&CharacterProperties{font_size_pt:Some(21.0),..Default::default()}).unwrap();e.split_paragraph().unwrap();
     let id=e.focus_position().unwrap().node_id;e.set_caret(id,0);assert_size(&e,21.0);assert!(e.undo());assert!(e.redo());assert_size(&e,21.0);
 }
+
+#[test]
+fn following_style_changes_font_but_keeps_the_active_proofing_language() {
+    let (mut e, first) = sample(Some(24.0));
+    let mut p = e.paragraph(&first).unwrap().clone(); p.style = Some(StyleId::from(STYLE_HEADING_1));
+    e.replace_paragraph(&p).unwrap(); e.set_caret(first, "Body αβ".len());
+    e.split_paragraph().unwrap(); let second = e.focus_position().unwrap().node_id;
+    assert_eq!(e.paragraph(&second).unwrap().style, Some(StyleId::from(STYLE_NORMAL)));
+    assert_size(&e, 11.0);
+    assert_eq!(e.typing_properties.language.as_deref(), Some("el-GR"));
+    e.insert_text("Ελληνικά").unwrap(); e.split_paragraph().unwrap();
+    let third = e.focus_position().unwrap().node_id;
+    e.set_caret(third.clone(), 0);
+    assert_eq!(e.typing_properties.language.as_deref(), Some("el-GR"));
+    let mut reopened = EditorState::new(e.document.clone()); reopened.set_caret(third, 0);
+    assert_eq!(reopened.typing_properties.language.as_deref(), Some("el-GR"));
+    assert!(e.undo()); assert!(e.redo());
+    assert_eq!(e.typing_properties.language.as_deref(), Some("el-GR"));
+}
+#[test]
+fn inferred_language_survives_empty_lines_without_changing_existing_runs() {
+    let (mut e, first) = sample(None);
+    let mut p = e.paragraph(&first).unwrap().clone();
+    if let Inline::Text(run) = &mut p.content[0] { run.properties.language = None; }
+    e.replace_paragraph(&p).unwrap(); e.set_caret(first.clone(), "Body αβ".len());
+    e.split_paragraph_with_language(Some("el-GR")).unwrap();
+    e.split_paragraph().unwrap(); let last = e.focus_position().unwrap().node_id;
+    e.set_caret(last, 0);
+    assert_eq!(e.typing_properties.language.as_deref(), Some("el-GR"));
+    assert_eq!(e.paragraph(&first).unwrap(), &p);
+}

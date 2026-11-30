@@ -17,6 +17,10 @@ const HEADING_COLOR: &str = "#336EC1";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StyleSheet {
+    /// The document's default paragraph style is a role, not an inherited
+    /// formatting property. Imported names and IDs may be localized/arbitrary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_paragraph_style: Option<StyleId>,
     pub styles: BTreeMap<StyleId, Style>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub linked_styles: BTreeMap<StyleId, StyleId>,
@@ -120,7 +124,7 @@ impl Default for StyleSheet {
             styles.insert(StyleId::from(id), paragraph_style(id, name, character, paragraph));
         }
 
-        Self { styles, linked_styles: BTreeMap::new(), table_styles: BTreeMap::new(), list_styles: BTreeMap::new() }
+        Self { default_paragraph_style: None, styles, linked_styles: BTreeMap::new(), table_styles: BTreeMap::new(), list_styles: BTreeMap::new() }
     }
 }
 

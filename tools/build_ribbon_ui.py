@@ -281,9 +281,9 @@ h=tab('Typst','ribbon_typst')
 g=group(h,'typst_source_group','Generated source')
 button(g,'source_button','Show source','typst','View(ViewMode::Typst)','wide')
 button(g,'source_split_button','Split view','split','View(ViewMode::Split)','wide')
-button(g,'source_refresh_button','Refresh','redo','RefreshSource','wide')
+button(g,'source_refresh_button','Refresh','redo','CompileSource','wide')
 button(g,'source_copy_button','Copy source','copy','CopySource','wide')
-label(h,'Read-only Typst export of the graphical document.\nRefresh regenerates the source; it does not import or replace your document.',flag='wxALL|wxALIGN_CENTER_VERTICAL',border=16)
+label(h,'Edit Typst source and compile a preview.\nSave as .typ or .impress to keep source edits.',flag='wxALL|wxALIGN_CENTER_VERTICAL',border=16)
 
 # A hairline under the Ribbon, so its white does not run into the page.
 rule=obj(item(rootbox),'wxPanel','ribbon_rule',bg='#d3d9e3');size(rule,'ribbon_rule',-1,1)
@@ -348,6 +348,10 @@ size(vertical_ruler,'vertical_ruler',34,-1)
 cv=obj(item(canvas_row,1),'wxPanel','paper_canvas',bg=COLORS['canvas'],style='wxWANTS_CHARS|wxCLIP_CHILDREN')
 obj(item(canvas_row),'wxScrollBar','vertical_scroll',style='wxSB_VERTICAL',value='0',thumbsize='100',range='100',pagesize='100')
 obj(item(cf),'wxScrollBar','horizontal_scroll',style='wxSB_HORIZONTAL',value='0',thumbsize='100',range='100',pagesize='100')
+preview,preview_box=panel(workrow,'typst_preview_panel','wxVERTICAL',option=1,bg=COLORS['workspace'])
+prop(preview,'hidden','1')
+label(preview_box,'Typst preview','typst_preview_caption',flag='wxALL',border=8)
+obj(item(preview_box,1),'wxPanel','typst_preview_surface',style='wxWANTS_CHARS')
 # Original is a read-only page preview in the same workspace.
 original,original_box=panel(workrow,'original_panel','wxVERTICAL',option=1,bg=COLORS['workspace'])
 prop(original,'hidden','1')
@@ -363,11 +367,37 @@ source,ss=panel(workrow,'source_panel','wxVERTICAL',option=1,bg=COLORS['source']
 # Header: the caption, and the panes' close cross, which returns to the
 # document alone (Graphical view).
 head=sizer(item(ss,0,'wxEXPAND|wxRIGHT',6))
-label(head,'Generated Typst · read-only','source_caption',option=1,flag='wxALL|wxALIGN_CENTER_VERTICAL',border=8)
+label(head,'Typst source','source_caption',option=1,flag='wxALL|wxALIGN_CENTER_VERTICAL',border=8)
+button(head,'source_find_button','Find and replace in Typst source','search','SourceFind(false)','icon',metrics=PANE_CLOSE)
 button(head,'source_close_button','Close Typst source','x','View(ViewMode::Graphical)','icon',metrics=PANE_CLOSE)
-st=obj(item(ss,1),'wxTextCtrl','typst_editor',style='wxTE_MULTILINE|wxTE_READONLY|wxHSCROLL|wxTE_RICH2',bg=COLORS['source_editor'])
+find_panel,find_box=panel(ss,'source_find_panel','wxVERTICAL',bg=COLORS['source'])
+prop(find_panel,'hidden','1')
+for replacing in (False,True):
+    row=sizer(item(find_box,0,'wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM',6))
+    caption=label(row,'Replace:' if replacing else 'Find:','source_replace_label' if replacing else 'source_find_label',flag='wxALIGN_CENTER_VERTICAL|wxRIGHT',border=6)
+    prop(caption,'minsize','60,-1')
+    name='source_replace_text' if replacing else 'source_find_query'
+    field=obj(item(row,1,'wxALIGN_CENTER_VERTICAL|wxRIGHT',6),'wxTextCtrl',name,style='wxTE_PROCESS_ENTER')
+    size(field,name,80,28)
+    if replacing:
+        button(row,'source_replace_one','Replace','','SourceSearch(super::find_dialog::Operation::Replace)','pane')
+        button(row,'source_replace_all','Replace all','','SourceSearch(super::find_dialog::Operation::ReplaceAll)','pane')
+    else:
+        button(row,'source_find_previous','Previous','arrow-up','SourceSearch(super::find_dialog::Operation::Previous)','pane')
+        button(row,'source_find_next','Next','arrow-down','SourceSearch(super::find_dialog::Operation::Next)','pane')
+    if not replacing:
+        button(row,'source_find_close','Close search','x','SourceFindClose','icon',metrics=PANE_CLOSE)
+    else:
+        space(row,28,0)
+options=sizer(item(find_box,0,'wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM',6))
+obj(item(options,0,'wxALIGN_CENTER_VERTICAL|wxRIGHT',12),'wxCheckBox','source_find_case',label='Match case')
+obj(item(options,0,'wxALIGN_CENTER_VERTICAL|wxRIGHT',12),'wxCheckBox','source_find_word',label='Whole words')
+label(options,'','source_find_status',option=1)
+st=obj(item(ss,1),'wxTextCtrl','typst_editor',style='wxTE_MULTILINE|wxHSCROLL|wxTE_RICH2|wxTE_PROCESS_TAB',bg=COLORS['source_editor'])
 font=E.SubElement(st,'font');prop(font,'face','Consolas');prop(font,'size','10')
 
+diagnostics=obj(item(ss,0,'wxEXPAND'),'wxTextCtrl','typst_diagnostics',style='wxTE_MULTILINE|wxTE_READONLY',hidden='1')
+size(diagnostics,'typst_diagnostics',-1,100)
 # Visual equation editor: one owner-painted surface (formula, palette and
 # commands; crates/gui/src/equation_editor) above an optional source field.
 ep,es=panel(workrow,'equation_panel','wxVERTICAL',bg=COLORS['source'],style='wxBORDER_NONE|wxTAB_TRAVERSAL')

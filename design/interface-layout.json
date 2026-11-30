@@ -1564,8 +1564,8 @@
                   "kind": "button",
                   "name": "clear_cache_button",
                   "style": "small-button",
-                  "label": "Clear cache",
-                  "tip": "Clear cache",
+                  "label": "Regenerate source",
+                  "tip": "Regenerate source from the graphical document",
                   "icon": "refresh"
                 }
               ]

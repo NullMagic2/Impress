@@ -10,6 +10,7 @@ Impress is a desktop word processor for writing, formatting and printing documen
 - **Build structured documents.** Insert pictures, edit tables directly on the page, and add equations through the integrated editor.
 - **Control typography.** Choose font families, adjust kerning and ligatures, check spelling in multiple languages, and optionally embed fonts when saving `.impress` or DOCX files.
 - **Exchange files.** Open and save native `.impress`, DOCX, Word 97–2003 DOC, RTF and structured Typst documents. Import PDFs as editable content, export PDFs, and print.
+- **Edit Typst source.** Use a live rendered preview, code Find/Replace, Undo/Redo, and formatting inspection alongside graphical editing.
 - **Keep working comfortably.** Open multiple documents in one window, return through Recent Files, and recover unsaved work.
 
 Format support depends on the features used in a document. The [DOCX](docs/DOCX-COMPATIBILITY.md) and [DOC](docs/DOC-COMPATIBILITY.md) guides describe the supported structures and current limits.
@@ -20,10 +21,10 @@ Choose the download for your system. These packages target 64-bit x86 (x64 / amd
 
 | System | Download |
 | --- | --- |
-| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-1) |
-| Linux Mint 22.x | [Mint package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-1-mint22) |
-| Ubuntu 24.04 and 26.04 LTS | [Ubuntu packages](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-1-ubuntu) |
-| Debian 13 | [Debian package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-1-debian13) |
+| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-5) |
+| Linux Mint 22.x | [Mint package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-5-mint22) |
+| Ubuntu 24.04 and 26.04 LTS | [Ubuntu packages](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-5-ubuntu) |
+| Debian 13 | [Debian package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-5-debian13) |
 
 Each download includes the desktop editor and command-line converter. Extract the Windows ZIP and run `Impress.exe`. For Linux, see [package installation and validation](docs/LINUX-PACKAGES.md).
 
