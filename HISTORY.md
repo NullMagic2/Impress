@@ -1,6 +1,6 @@
 ## 0.8.7
 
-- Center horizontal ruler labels on their measurement ticks and keep labels clear of paragraph-indent handles, including high-DPI displays and live indent drags.
+- Align paragraph-indent arrows on the same physical-pixel grid as page text, preserving fractional logical positions on high-DPI displays; keep the left handle symmetric about the paragraph boundary. Center horizontal ruler labels and prevent collisions with indent handles, including during drags.
 
 - Wait for an in-progress save before closing a document or window; keep newer edits and failed saves open, and clear failed deferred-close requests before retries.
 - Preserve paragraph and blank-line spacing in generated Typst source when changing fonts, including explicit line-spacing rules.

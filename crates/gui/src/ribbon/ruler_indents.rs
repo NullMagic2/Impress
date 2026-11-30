@@ -1,14 +1,10 @@
 //! Paragraph-indent ruler handles; dragging produces a semantic property patch.
 use super::*;
 use wxdragon::{
-    BrushStyle, DeviceContext, PenStyle,
-    dc::{AutoBufferedPaintDC, Point, PolygonFillMode},
+    dc::AutoBufferedPaintDC,
     widgets::panel::Panel,
 };
 
-/// Neutral handles remain visible against the white ruler.
-const HANDLE_INK: Colour = Colour::rgb(0, 0, 0);
-const HANDLE_FILL: Colour = Colour::rgb(255, 255, 255);
 const HALF_WIDTH_DIP: i32 = 5;
 const HIT_WIDTH_DIP: i32 = 7;
 const FIRST_TOP_DIP: i32 = 2;
@@ -136,47 +132,53 @@ pub(super) fn paint(
     width: f32,
     active: Option<Handle>,
 ) {
-    let d = |v| panel.from_dip_int(v);
-    for handle in [
-        Handle::FirstLine,
-        Handle::Hanging,
-        Handle::Left,
-        Handle::Right,
-    ] {
-        let x = (start + indents.position(handle, width) * pixels_per_mm).round() as i32;
-        let color = HANDLE_INK;
-        dc.set_pen(color, d(1).max(1), PenStyle::Solid);
-        dc.set_brush(
-            if active == Some(handle) {
-                color
-            } else {
-                HANDLE_FILL
-            },
-            BrushStyle::Solid,
-        );
+    let size = panel.get_client_size();
+    let Some((mut pixels, canvas)) = crate::crisp::Canvas::new(panel, size.width, size.height) else { return; };
+    let d = |v| panel.from_dip_int(v) as f32;
+    let mut ink = tiny_skia::Paint::default();
+    ink.set_color_rgba8(0, 0, 0, 255);
+    let mut paper = tiny_skia::Paint::default();
+    paper.set_color_rgba8(255, 255, 255, 255);
+    for handle in [Handle::FirstLine, Handle::Hanging, Handle::Left, Handle::Right] {
+        // Page text is rasterized in device pixels. Rounding here in logical
+        // pixels moved the left/right markers inward by a device pixel on
+        // HiDPI displays, even though their page coordinates were correct.
+        let x = pixel_aligned(start + indents.position(handle, width) * pixels_per_mm, canvas.scale());
         let half = d(HALF_WIDTH_DIP);
+        let mut path = tiny_skia::PathBuilder::new();
         if handle == Handle::Left {
-            dc.draw_rectangle(x - half, d(BOX_TOP_DIP), half * 2 + 1, d(BOX_HEIGHT_DIP));
-            continue;
+            let top = d(BOX_TOP_DIP);
+            path.move_to(x - half, top);
+            path.line_to(x + half, top);
+            path.line_to(x + half, top + d(BOX_HEIGHT_DIP));
+            path.line_to(x - half, top + d(BOX_HEIGHT_DIP));
+        } else {
+            let (top, bottom) = if handle == Handle::FirstLine {
+                (d(FIRST_TOP_DIP), d(FIRST_BOTTOM_DIP))
+            } else { (d(HANGING_TOP_DIP), d(HANGING_BOTTOM_DIP)) };
+            if handle == Handle::FirstLine {
+                path.move_to(x - half, top);
+                path.line_to(x + half, top);
+                path.line_to(x, bottom);
+            } else {
+                path.move_to(x, top);
+                path.line_to(x + half, bottom);
+                path.line_to(x - half, bottom);
+            }
         }
-        let (top, bottom) = if handle == Handle::FirstLine {
-            (d(FIRST_TOP_DIP), d(FIRST_BOTTOM_DIP))
-        } else {
-            (d(HANGING_TOP_DIP), d(HANGING_BOTTOM_DIP))
-        };
-        let points = if handle == Handle::FirstLine {
-            vec![
-                Point::new(x - half, top),
-                Point::new(x + half, top),
-                Point::new(x, bottom),
-            ]
-        } else {
-            vec![
-                Point::new(x, top),
-                Point::new(x + half, bottom),
-                Point::new(x - half, bottom),
-            ]
-        };
-        dc.draw_polygon(&points, 0, 0, PolygonFillMode::Winding);
+        path.close();
+        let Some(path) = path.finish() else { continue; };
+        pixels.fill_path(&path, if active == Some(handle) { &ink } else { &paper },
+            tiny_skia::FillRule::Winding, crate::crisp::transform(), None);
+        pixels.stroke_path(&path, &ink, &tiny_skia::Stroke { width: d(1).max(1.0), ..Default::default() },
+            crate::crisp::transform(), None);
     }
+    canvas.present(dc, &pixels, 0, 0);
+}
+
+/// Retain half-logical-pixel positions on a 2× monitor, just as the page
+/// renderer does. `wxDC`'s integer polygon coordinates cannot represent them.
+pub(super) fn pixel_aligned(position: f32, device_scale: f32) -> f32 {
+    let scale = device_scale.max(1.0);
+    (position * scale).round() / scale
 }
