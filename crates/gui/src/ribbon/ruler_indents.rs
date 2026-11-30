@@ -63,6 +63,25 @@ impl Indents {
         }
         after
     }
+    /// Snap the value represented by the handle. Right indents are measured
+    /// from the right boundary; first-line indents are relative to the body.
+    pub fn dragged(self, handle: Handle, position: f32, width: f32, step: f32) -> Self {
+        let (origin, direction) = match handle {
+            Handle::Right => (width, -1.0),
+            Handle::FirstLine => (self.left, 1.0),
+            Handle::Hanging | Handle::Left => (0.0, 1.0),
+        };
+        let amount = (position - origin) * direction;
+        let snapped = origin + (amount / step).round() * step * direction;
+        self.moved(handle, snapped, width)
+    }
+    pub fn value(self, handle: Handle) -> f32 {
+        match handle {
+            Handle::FirstLine => self.first,
+            Handle::Right => self.right,
+            Handle::Hanging | Handle::Left => self.left,
+        }
+    }
     pub fn patch(self, handle: Handle) -> ParagraphProperties {
         let mut patch = ParagraphProperties::default();
         match handle {

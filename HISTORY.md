@@ -1,6 +1,6 @@
 ## 0.8.7
 
-- Align paragraph-indent arrows on the same physical-pixel grid as page text, preserving fractional logical positions on high-DPI displays; keep the left handle symmetric about the paragraph boundary. Center horizontal ruler labels and prevent collisions with indent handles, including during drags.
+- Align paragraph-indent arrows on the same physical-pixel grid as page text, preserving fractional logical positions on high-DPI displays; keep the left handle symmetric about the paragraph boundary. Snap right and first-line indent values relative to their own boundaries, and show their actual values while dragging. Center horizontal ruler labels and prevent collisions with indent handles.
 
 - Wait for an in-progress save before closing a document or window; keep newer edits and failed saves open, and clear failed deferred-close requests before retries.
 - Preserve paragraph and blank-line spacing in generated Typst source when changing fonts, including explicit line-spacing rules.

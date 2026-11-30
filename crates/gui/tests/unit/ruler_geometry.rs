@@ -117,3 +117,21 @@ fn indent_arrows_keep_the_paragraphs_device_pixel_positions() {
     }
     assert!(legacy_lost_precision, "fixture must exercise fractional logical coordinates");
 }
+
+#[test]
+fn dragging_snaps_indent_values_to_their_own_paragraph_boundaries() {
+    use super::super::ruler_indents::{Handle, Indents};
+    let indents = Indents { left: 7.3, first: 4.1, right: 0.0 };
+    let width = 159.2;
+    let right = indents.dragged(Handle::Right, width - 10.02, width, 1.0);
+    assert!((right.right - 10.0).abs() < 0.001);
+    assert_eq!(right.left, indents.left);
+    let first = indents.dragged(Handle::FirstLine, indents.left + 5.02, width, 1.0);
+    assert!((first.first - 5.0).abs() < 0.001);
+    let hanging = indents.dragged(Handle::FirstLine, indents.left - 5.02, width, 1.0);
+    assert!((hanging.first + 5.0).abs() < 0.001);
+    let fine = indents.dragged(Handle::Right, width - 10.23, width, 0.1);
+    assert!((fine.right - 10.2).abs() < 0.001);
+    assert_eq!(right.value(Handle::Right), right.right);
+    assert_eq!(first.value(Handle::FirstLine), first.first);
+}

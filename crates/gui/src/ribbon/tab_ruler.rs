@@ -416,13 +416,14 @@ impl TabRuler {
         {
             let mut slot = self.indent_drag.borrow_mut();
             if let Some(drag) = slot.as_mut() {
-                let position = position(&drag.geometry, x, fine);
+                let position = (x as f32 - drag.geometry.start) / drag.geometry.pixels_per_mm;
                 let width = drag.geometry.width / drag.geometry.pixels_per_mm;
-                drag.current = drag.original.moved(drag.handle, position, width);
+                let step = if fine { FINE_SNAP_MM } else { SNAP_MM };
+                drag.current = drag.original.dragged(drag.handle, position, width, step);
                 self.panel.set_tooltip(&crate::i18n::text(&format!(
                     "{} · {:.1} mm",
                     crate::i18n::text(drag.handle.label()),
-                    drag.current.position(drag.handle, width)
+                    drag.current.value(drag.handle)
                 )));
                 self.panel.refresh(false, None);
                 return;
