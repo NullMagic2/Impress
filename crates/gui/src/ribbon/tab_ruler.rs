@@ -632,6 +632,8 @@ impl TabRuler {
                 measurement_step(d(MIN_LABEL_SPACING_DIP) as f32 / geometry.pixels_per_mm, 10);
             let ticks =
                 measurement_step(d(MIN_TICK_SPACING_DIP) as f32 / geometry.pixels_per_mm, 1);
+            let label_indents = self.indent_drag.borrow().as_ref()
+                .map_or(geometry.indents, |drag| drag.current);
             let tick_baseline = size.height - d(SCALE_BOTTOM_INSET_DIP);
             let label_height = dc.get_text_extent(&crate::i18n::text(&("0123456789"))).1;
             let label_top = (tick_baseline - label_height - d(LABEL_BASELINE_GAP_DIP)).max(0);
@@ -653,11 +655,24 @@ impl TabRuler {
                 };
                 dc.draw_line(x, tick_baseline, x, tick_baseline - d(tick));
                 if mm % labels == 0 {
-                    dc.draw_text(
-                        &crate::i18n::text(&(&(mm / 10).to_string())),
-                        x + d(2),
-                        label_top,
-                    );
+                    let label = (mm / 10).to_string();
+                    let label_width = dc.get_text_extent(&label).0;
+                    let left = x - label_width / 2;
+                    // Number labels identify the tick itself, not the space
+                    // to its right. An indent handle already marks its exact
+                    // position; do not print a number through that handle.
+                    let covered = geometry.editable && [
+                        Handle::FirstLine, Handle::Hanging, Handle::Left, Handle::Right,
+                    ].into_iter().any(|handle| {
+                        let center = geometry.start + label_indents.position(
+                            handle, geometry.width / geometry.pixels_per_mm,
+                        ) * geometry.pixels_per_mm;
+                        left as f32 <= center + d(7) as f32
+                            && (left + label_width) as f32 >= center - d(7) as f32
+                    });
+                    if !covered && left >= d(SELECTOR_DIP) && left + label_width < size.width {
+                        dc.draw_text(&label, left, label_top);
+                    }
                 }
             }
             if geometry.editable {

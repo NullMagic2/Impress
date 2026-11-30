@@ -1,5 +1,7 @@
 ## 0.8.7
 
+- Center horizontal ruler labels on their measurement ticks and keep labels clear of paragraph-indent handles, including high-DPI displays and live indent drags.
+
 - Wait for an in-progress save before closing a document or window; keep newer edits and failed saves open, and clear failed deferred-close requests before retries.
 - Preserve paragraph and blank-line spacing in generated Typst source when changing fonts, including explicit line-spacing rules.
 - Restore missing paragraph spacing automatically in existing generated drafts and when editing source; keep authored content, custom spacing and caret positions without regenerating the document.
