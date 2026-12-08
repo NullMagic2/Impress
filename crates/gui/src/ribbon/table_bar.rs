@@ -19,6 +19,7 @@ enum Cmd { Select(u8), Op(TableOp), HeightValue, PositionDialog,
     /// Make the table free with text around it (true) or above and below.
     FreeWrap(bool),
     Colour(colour_menu::Kind),
+    ColourMenu(colour_menu::Kind),
     /// A button that opens a menu.
     Menu(MenuKind),
     /// A caption beside a stepper; does nothing.
@@ -38,7 +39,7 @@ pub(super) enum Icon {
     DelRow, DelCol, DelTable, ShiftLeft, ShiftUp,
     MergeRight, MergeDown, Split, Distribute,
     Width, Height, AlignTop, AlignCenter, AlignBottom, Header, Minus, Plus,
-    Inline, Free, WrapAround, WrapTopBottom, WrapFront, WrapBehind, Position, Close, TextColour, CellFill,
+    Inline, Free, WrapAround, WrapTopBottom, WrapFront, WrapBehind, Position, Close, TextColour([u8; 3]), CellFill(Option<[u8; 3]>),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -155,6 +156,11 @@ impl TableBar {
                 }
             }
             Cmd::Colour(kind) => {
+                if let Err(error) = colour_menu::apply_current(&ribbon, kind) {
+                    ribbon.state.borrow_mut().action_status = Some(error);
+                }
+            }
+            Cmd::ColourMenu(kind) => {
                 if let Some(button) = self.layout(&self.facts()).buttons.iter().find(|b| b.cmd == cmd) {
                     let (x, y, _, h) = button.rect;
                     colour_menu::show(&ribbon, kind, crate::gtk_native::to_screen(&self.panel, wxdragon::geometry::Point::new(x, y + h)));
@@ -254,13 +260,24 @@ impl TableBar {
         group(&mut groups, &mut x, start, "Cell Size");
 
         let start = x; x += d(GROUP_PAD);
-        let colour_width = self.text_width("Text color").max(self.text_width("Cell fill")) + d(42);
-        for (row, kind, icon, label) in [(0, colour_menu::Kind::TableText, Icon::TextColour, "Text color"),
-            (1, colour_menu::Kind::CellFill, Icon::CellFill, "Cell fill")] {
-            buttons.push(Button { cmd: Cmd::Colour(kind), icon: Some(icon), label: format!("{label} ▾"), tip: label,
-                style: small_style, rect: (x, (body - 2 * d(28)) / 2 + row * d(28), if compact { d(28) } else { colour_width }, d(26)) });
+        let face_width = if compact { d(26) } else { self.text_width("Text color").max(self.text_width("Cell fill")) + d(28) };
+        let arrow_width = d(16);
+        let ribbon = self.ribbon.upgrade();
+        let latest = |kind| {
+            let ribbon = ribbon.as_ref()?;
+            let tools = ribbon.tool_colours.borrow();
+            let color = styles::hex_colour(tools.get(kind)?)?;
+            Some([color.r, color.g, color.b])
+        };
+        for (row, kind, icon, label) in [(0, colour_menu::Kind::TableText, Icon::TextColour(latest(colour_menu::Kind::TableText).unwrap_or([0; 3])), "Text color"),
+            (1, colour_menu::Kind::CellFill, Icon::CellFill(latest(colour_menu::Kind::CellFill)), "Cell fill")] {
+            let y = (body - 2 * d(28)) / 2 + row * d(28);
+            buttons.push(Button { cmd: Cmd::Colour(kind), icon: Some(icon), label: label.into(), tip: label,
+                style: small_style, rect: (x, y, face_width, d(26)) });
+            buttons.push(Button { cmd: Cmd::ColourMenu(kind), icon: None, label: String::new(), tip: label,
+                style: Style::IconOnly, rect: (x + face_width, y, arrow_width, d(26)) });
         }
-        x += if compact { d(30) } else { colour_width };
+        x += face_width + arrow_width;
         group(&mut groups, &mut x, start, "Colors");
 
         let start = x; x += d(GROUP_PAD);
@@ -350,6 +367,11 @@ impl TableBar {
                 let fill = if pressed { (206, 222, 250) } else if on { (221, 233, 252) } else { (234, 241, 253) };
                 fill_round(&mut pixmap, (x + px, y + px, bw - 2.0 * px, bh - 2.0 * px), 4.0 * scale, fill);
                 if on { stroke_round(&mut pixmap, (x + 1.5 * px, y + 1.5 * px, bw - 3.0 * px, bh - 3.0 * px), 4.0 * scale, (120, 160, 230), px); }
+            }
+            if matches!(b.cmd, Cmd::ColourMenu(_)) {
+                let (cx, cy) = (x + bw / 2.0, y + bh / 2.0);
+                line(&mut pixmap, &[(cx - 3.0 * scale, cy - scale), (cx, cy + 2.0 * scale),
+                    (cx + 3.0 * scale, cy - scale)], if enabled { INK } else { (172, 180, 192) }, 1.5 * scale);
             }
             let Some(icon) = b.icon else { continue; };
             let (size, ix, iy) = match b.style {
@@ -451,12 +473,15 @@ pub(super) fn draw_icon(pix: &mut Pixmap, icon: Icon, x: f32, y: f32, size: f32,
         line(pix, &[(b.0 - ux * hl - uy * hl, b.1 - uy * hl + ux * hl), b, (b.0 - ux * hl + uy * hl, b.1 - uy * hl - ux * hl)], color, w * 1.2);
     };
     match icon {
-        Icon::TextColour => {
+        Icon::TextColour([r, g, b]) => {
             line(pix, &[p(3.0, 12.0), p(8.0, 2.0), p(13.0, 12.0)], ink, w * 1.4);
             line(pix, &[p(5.0, 8.0), p(11.0, 8.0)], ink, w);
-            line(pix, &[p(2.0, 15.0), p(14.0, 15.0)], red, w * 2.0);
+            line(pix, &[p(2.0, 15.0), p(14.0, 15.0)], grey((r, g, b)), w * 2.0);
         }
-        Icon::CellFill => { tint(pix, 0, 0, 3, 3, blue, 90); grid(pix); }
+        Icon::CellFill(color) => {
+            if let Some([r, g, b]) = color { tint(pix, 0, 0, 3, 3, grey((r, g, b)), 255); }
+            grid(pix);
+        }
         Icon::SelCell => { tint(pix, 1, 1, 2, 2, blue, 200); grid(pix); }
         Icon::SelRow => { tint(pix, 0, 1, 3, 2, blue, 200); grid(pix); }
         Icon::SelCol => { tint(pix, 1, 0, 2, 3, blue, 200); grid(pix); }
@@ -522,12 +547,6 @@ pub(super) fn draw_icon(pix: &mut Pixmap, icon: Icon, x: f32, y: f32, size: f32,
                 line(pix, &[p(x0, (y0 + y1) * 0.5), p(x1, (y0 + y1) * 0.5)], blue, w * 0.8);
             };
             match icon {
-        Icon::TextColour => {
-            line(pix, &[p(3.0, 12.0), p(8.0, 2.0), p(13.0, 12.0)], ink, w * 1.4);
-            line(pix, &[p(5.0, 8.0), p(11.0, 8.0)], ink, w);
-            line(pix, &[p(2.0, 15.0), p(14.0, 15.0)], red, w * 2.0);
-        }
-        Icon::CellFill => { tint(pix, 0, 0, 3, 3, blue, 90); grid(pix); }
                 Icon::Inline => { text(pix, 2.0, 1.5, 14.5); table(pix, 1.5, 4.5, 10.0, 11.0); text(pix, 13.5, 1.5, 14.5); }
                 Icon::Free => { table(pix, 7.5, 4.0, 14.5, 10.5); for y in [2.0, 5.5, 9.0] { text(pix, y, 1.5, 5.5); } text(pix, 2.0, 1.5, 14.5); text(pix, 13.5, 1.5, 14.5); }
                 Icon::WrapFront | Icon::WrapBehind => {

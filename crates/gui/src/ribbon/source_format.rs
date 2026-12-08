@@ -31,13 +31,26 @@ impl Ribbon {
         let mut w=self.source_workspace.borrow_mut();
         if w.inspected_selection==Some((start,end)) && w.inspected_revision==Some(key) { return; }
         w.inspected_selection=Some((start,end));w.inspected_revision=Some(key);
-        let format=if w.compiled_revision!=Some(key) {empty()} else if let Some((page,index))=w.picked {
-            w.formatted.get(page).and_then(|page|page.get(index)).map(|r|common(&[r])).unwrap_or_else(empty)
+        let runs = if w.compiled_revision != Some(key) {
+            Vec::new()
+        } else if let Some((page,index)) = w.picked {
+            w.formatted.get(page).and_then(|p|p.get(index)).into_iter().collect()
         } else {
-            let start=source_find::native_byte(&w.text,start);
-            let end=source_find::native_byte(&w.text,end);
-            common(&nearest(w.formatted.iter().flatten(),start..end))
+            let start = source_find::native_byte(&w.text,start);
+            let end = source_find::native_byte(&w.text,end);
+            nearest(w.formatted.iter().flatten(), start..end)
         };
+        let format = common(&runs);
+        let markers = runs.first().and_then(|active| {
+            let page = w.picked.map(|(page,_)| page).or_else(|| w.formatted.iter()
+                .position(|page| page.iter().any(|r| std::ptr::eq(r,*active))))?;
+            let edges = w.formatted[page].iter()
+                .filter(|r| std::ptr::eq(*r,*active) || active.paragraph.is_some() && r.paragraph == active.paragraph)
+                .filter_map(|r| r.ink_edges)
+                .reduce(|(left,right),(x,end)| (left.min(x),right.max(end)))?;
+            Some((page, edges.0, edges.1))
+        });
+        self.source_reader.set_ruler_edges(markers.filter(|_| self.ui.show_ruler_check.is_checked()));
         if w.format.as_ref()!=Some(&format) {w.format=Some(format);self.last_key.borrow_mut().take();}
     }
     pub(super) fn source_format(&self) -> Option<FormattingSummary> {
@@ -62,7 +75,7 @@ mod tests {
     use super::*;
     #[test]
     fn compiled_properties_and_mixed_selection_replace_old_ribbon_values() {
-        let a=typst_engine::SourceText {range:Some(0..2),bounds:render::Rect::default(),character:CharacterProperties {
+        let a=typst_engine::SourceText {range:Some(0..2),bounds:render::Rect::default(),paragraph:Some(0),ink_edges:None,character:CharacterProperties {
             font_size_pt:Some(20.0),font_family:Some("Arial".into()),color:Some("#ff0000".into()),bold:Some(true),..Default::default() }};
         let mut b=a.clone();b.range=Some(3..5);b.character.font_size_pt=Some(12.0);
         let runs=[a,b];

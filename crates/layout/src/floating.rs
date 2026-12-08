@@ -210,20 +210,40 @@ pub(super) fn paginate<T:AsRef<PreparedBlock>>(section:&Section,document:&Docume
     if floats.is_empty() {
         return paginate_inline_layers(&flow, &flow_prepared, geometry, initial, background, cancel);
     }
+    // Reserve room when choosing the anchor's page, before wrapping the text.
+    // Otherwise an ordinary keystroke can push a movable photo off its page.
+    let mut picture_depths = BTreeMap::<NodeId, f32>::new();
+    for f in &floats {
+        if let Place::Image(anchor) = &f.place {
+            if f.raster.is_some() && anchor.reference == AnchorReference::Paragraph
+                && anchor.y_mm >= 0.0 && matches!(f.wrap, Wrap::Square | Wrap::Tight | Wrap::TopAndBottom)
+            {
+                let depth = anchor.y_mm * MM_TO_PT + f.rect.height;
+                let required = picture_depths.entry(f.paragraph.clone()).or_default();
+                *required = required.max(depth);
+            }
+        }
+    }
     let mut starts=Starts::new();
     // First iteration has no exclusions; following iterations converge anchors
     // and line wrapping. Each pass runs on the existing background layout worker.
-    let (mut pages,mut cursor,first)=flow_pass(&flow,&flow_prepared,document,geometry,initial,background,fields,&[],cancel)?;let table_starts = first.clone();starts.extend(first);
+    let (mut pages,mut cursor,first)=flow_pass(&flow,&flow_prepared,document,geometry,initial,background,fields,&[],&picture_depths,cancel)?;let table_starts = first.clone();starts.extend(first);
     let mut stable=false;
     for _ in 0..12{
         check_cancel(cancel)?;position(&mut floats,&starts,&table_starts,geometry)?;
         let prior=floats.iter().map(|f|(f.page,f.rect)).collect::<Vec<_>>();
-        let result=flow_pass(&flow,&flow_prepared,document,geometry,initial,background,fields,&floats,cancel)?;
+        let result=flow_pass(&flow,&flow_prepared,document,geometry,initial,background,fields,&floats,&picture_depths,cancel)?;
         pages=result.0;cursor=result.1;starts=result.2;position(&mut floats,&starts,&table_starts,geometry)?;
         stable=prior.iter().zip(&floats).all(|((p,r),f)|*p==f.page&&(r.x-f.rect.x).abs()<0.05&&(r.y-f.rect.y).abs()<0.05);
         if stable{break;}
     }
     if !stable{return Err(error("Drawing anchors and text wrapping did not settle in twelve passes; adjust anchor position or drawing size"));}
+    for f in &floats {
+        if matches!(f.place, Place::Image(_)) {
+            let (page, x, y) = starts[&f.paragraph];
+            pages[page].picture_anchor_origins.insert(f.paragraph.0.clone(), render::Point::new(x, y));
+        }
+    }
     for mut f in floats{
         if let Some(p) = &f.paint_position {
             if let Some(&(page, _, y)) = table_starts.get(&f.paragraph) {
@@ -360,7 +380,7 @@ fn paginate_inline_layers<T: AsRef<PreparedBlock>>(flow: &[&Block], prepared: &[
 }
 
 #[allow(clippy::too_many_arguments)]
-fn flow_pass<T:AsRef<PreparedBlock>>(flow:&[&Block],prepared:&[T],document:&Document,g:&SectionGeometry,initial:Option<(usize,f32)>,background:bool,fields:&FieldContext,floats:&[Floating],cancel:Option<(&AtomicU64,u64)>)->Result<(Vec<VectorPage>,FlowCursor,Starts),LayoutError>{
+fn flow_pass<T:AsRef<PreparedBlock>>(flow:&[&Block],prepared:&[T],document:&Document,g:&SectionGeometry,initial:Option<(usize,f32)>,background:bool,fields:&FieldContext,floats:&[Floating],picture_depths:&BTreeMap<NodeId,f32>,cancel:Option<(&AtomicU64,u64)>)->Result<(Vec<VectorPage>,FlowCursor,Starts),LayoutError>{
     let mut pages=vec![g.page(0, background)];let (column,y)=initial.unwrap_or((0,g.content_top));
     let mut cursor=FlowCursor{page_index:0,column_index:column,y};let mut starts=Starts::new();let mut ctx=WorkerContext{fonts:FontCatalog::for_resources(&document.resources),typst:TypstTypesetter::new()};
     if flow.len()!=prepared.len(){return Err(error("Floating flow/preparation order mismatch"));}
@@ -381,7 +401,9 @@ fn flow_pass<T:AsRef<PreparedBlock>>(flow:&[&Block],prepared:&[T],document:&Docu
         match (block,p.as_ref()){
             (Block::Paragraph(paragraph),PreparedBlock::Paragraph{lines,space_before,space_after,left_indent,marker,decoration,keep_lines_together,page_break_before,widow_control,..})=>{
                 if *page_break_before&&cursor.y>g.content_top{new_flow_page(&mut pages,&mut cursor,g,background);}
-                if let Some(line)=lines.first(){ensure_vertical_space(&mut pages,&mut cursor,g,line.height+*space_before,background);}
+                let first_line = lines.first().map_or(0.0, |line| line.height);
+                let depth = picture_depths.get(&paragraph.id).copied().unwrap_or(0.0);
+                ensure_vertical_space(&mut pages, &mut cursor, g, first_line.max(depth) + *space_before, background);
                 starts.insert(paragraph.id.clone(),(cursor.page_index,g.content_left,cursor.y+*space_before));
                 let span_height=lines.iter().map(|l|l.height).sum::<f32>()+*space_before+*space_after;
                 let touched=floats.iter().any(|f|f.page==cursor.page_index&&f.blocked(cursor.y,span_height).is_some())||cursor.y+span_height>g.bottom(cursor.page_index)&&floats.iter().any(|f|f.page>cursor.page_index);

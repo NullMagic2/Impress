@@ -45,7 +45,9 @@ def validate(lexical=False):
     assert all('wxTE_PROCESS_ENTER' not in obj.findtext('style', '')
                for obj in tree.iter('object') if obj.get('class') == 'wxBitmapComboBox')
     captions = [obj for obj in named if obj.get('name', '').endswith('_group_caption')]
-    assert len(captions) == 42 and all(obj.findtext('minsize') == '-1,18' for obj in captions)
+    ui_manifest = json.loads((APP/'ui/ribbon-manifest.json').read_text())
+    assert {obj.get('name') for obj in captions} == {group + '_caption' for group in ui_manifest['groups']}
+    assert all(obj.findtext('minsize') == '-1,18' for obj in captions)
     assert 'wxStyledTextCtrl' not in xml
     tabs = ['File','Home','Insert','Layout','References','Review','View','Typst']
     assert fields['ribbon_notebook'] == 'wxPanel' and fields['ribbon_tab_strip'] == 'wxPanel'
@@ -54,7 +56,6 @@ def validate(lexical=False):
     assert all(fields[f'ribbon_{tab.lower()}'] == 'wxScrolledWindow' for tab in tabs)
     results.append(f'{len(fields)} unique typed XRC fields; 8 painted tabs and matched native ribbon pages')
 
-    ui_manifest = json.loads((APP/'ui/ribbon-manifest.json').read_text())
     buttons = ui_manifest['buttons']
     names = {b['name'] for b in buttons}
     assert names == {name for name, cls in fields.items() if cls == 'wxButton'}

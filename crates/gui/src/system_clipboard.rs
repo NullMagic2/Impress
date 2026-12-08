@@ -8,7 +8,7 @@ struct Envelope { version: u32, fragment: ClipboardFragment }
 
 const MAX_TRANSFER:usize=128*1024*1024;
 #[derive(Default)]
-pub struct Captured {private:Option<Vec<u8>>,html:Option<Vec<u8>>,rtf:Option<Vec<u8>>,png:Option<Vec<u8>>,dib:Option<Vec<u8>>,text:Option<Vec<u8>>,
+pub struct Captured {private:Option<Vec<u8>>,html:Option<Vec<u8>>,rtf:Option<Vec<u8>>,encoded_image:Option<Vec<u8>>,dib:Option<Vec<u8>>,text:Option<Vec<u8>>,
     #[cfg(target_os="linux")] pending:Option<std::sync::mpsc::Receiver<Result<Captured,String>>>}
 pub struct Prepared {private:Vec<u8>,html:Vec<u8>,rtf:Option<Vec<u8>>,png:Option<Vec<u8>>,dib:Option<Vec<u8>>,text:Vec<u8>}
 /// CPU parsing, image conversion, fragment validation and serialization run on
@@ -32,9 +32,20 @@ pub fn decode_captured(mut c:Captured)->Result<Content,String>{
             .map_err(|_|"The other application did not provide clipboard data in time. Try Paste again.".to_string())??);
     }
     if let Some(bytes)=c.private{return decode(&bytes).map(Content::Rich).ok_or_else(||"Invalid or unsupported Impress clipboard data. Use Text only for an explicit fallback.".into());}
-    if let Some(bytes)=c.html{if let Ok(f)=clipboard::html::unwrap_cf_html(&bytes).and_then(clipboard::html::import){if !f.paragraphs.is_empty()||f.table.is_some()||!f.blocks.is_empty(){return Ok(Content::Rich(f));}}}
+    if let Some(bytes) = c.html {
+        if let Ok((fragment, needs_picture)) = clipboard::html::unwrap_cf_html(&bytes)
+            .and_then(clipboard::html::import_for_clipboard)
+        {
+            if needs_picture {
+                let bitmap = c.encoded_image.as_deref().and_then(|b| clipboard::bitmap::decode_image(b).ok())
+                    .or_else(|| c.dib.as_deref().and_then(|b| clipboard::bitmap::decode_dib(b).ok()));
+                if let Some(bitmap) = bitmap { return bitmap.fragment().map(Content::Rich); }
+            }
+            return Ok(Content::Rich(fragment));
+        }
+    }
     if let Some(bytes)=c.rtf{let end=bytes.iter().rposition(|b|*b!=0).map(|i|i+1).unwrap_or(0);return clipboard::rtf::decode(&bytes[..end]).map(Content::Rich);}
-    if let Some(bytes)=c.png{return clipboard::bitmap::decode_image(&bytes)?.fragment().map(Content::Rich);}
+    if let Some(bytes)=c.encoded_image{return clipboard::bitmap::decode_image(&bytes)?.fragment().map(Content::Rich);}
     if let Some(bytes)=c.dib{return clipboard::bitmap::decode_dib(&bytes)?.fragment().map(Content::Rich);}
     if let Some(bytes)=c.text{let units=bytes.chunks_exact(2).map(|c|u16::from_le_bytes([c[0],c[1]])).take_while(|u|*u!=0).collect::<Vec<_>>();return Ok(Content::Text(String::from_utf16_lossy(&units)));}
     Ok(Content::Empty)
@@ -139,7 +150,7 @@ mod native {
             if c.private.is_some(){return Ok(c);}
             c.html=take(format("HTML Format")?,&mut remaining)?;
             c.rtf=take(format("Rich Text Format")?,&mut remaining)?;
-            c.png=take(format("PNG")?,&mut remaining)?;
+            c.encoded_image=take(format("PNG")?,&mut remaining)?;
             c.dib=take(17,&mut remaining)?;if c.dib.is_none(){c.dib=take(8,&mut remaining)?;}
         }
         c.text=take(UNICODE,&mut remaining)?;Ok(c)

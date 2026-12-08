@@ -15,6 +15,7 @@ mod object_scene;
 mod references;
 mod floating;
 mod line_fitting;
+mod drop_cap;
 mod table_pagination;
 mod cell_table_flow;
 mod cell_text;
@@ -290,6 +291,7 @@ impl LayoutEngine {
                 strip_page_background(&mut first, &geometry);
                 let shared = pages.last_mut().expect("continuous section requires a previous page");
                 shared.commands.extend(first.commands);
+                shared.picture_anchor_origins.extend(first.picture_anchor_origins);
                 shared.hit_regions.extend(first.hit_regions);
                 shared.object_regions.extend(first.object_regions);
                 let new_pages = section_pages.len();
@@ -344,6 +346,7 @@ impl LayoutEngine {
         &self,
         section: &Section,
         document: &Document,
+        endnotes: &references::DerivedEndnotes,
         section_index: usize,
         global_page_start: usize,
         initial_flow: Option<(usize, f32)>,
@@ -370,8 +373,7 @@ impl LayoutEngine {
             .map(|&block| {
                 check_cancel(cancel)?;
                 let marker = block_node_id(block).and_then(|id| list_markers.get(id));
-                preparation_cache::prepare(block, geometry.column_width, &document.styles,
-                    &document.resources, marker, &field_context)
+                references::prepare_numbered(block, geometry.column_width, document, marker, &field_context, endnotes.number(section,block))
             })
             .collect();
         let prepared: Vec<Arc<PreparedBlock>> = prepared_results.into_iter().collect::<Result<_, _>>()?;
@@ -387,6 +389,7 @@ impl LayoutEngine {
                 rest.content = after.into();
                 // The continuation is not the paragraph's first line.
                 rest.properties.first_line_indent_mm = Some(0.0);
+                rest.properties.drop_cap = Some(Default::default());
                 rest.properties.space_before_pt = Some(0.0);
                 None
             };
@@ -1062,8 +1065,9 @@ fn paginate_paragraph_with(
                 }
                 first_visual_line = false;
             }
-            let clip=Rect::new(geometry.column_left(cursor.column_index),geometry.content_top,
-                geometry.width_of(cursor.column_index),geometry.height_at(cursor.page_index));
+            let (left, right) = line.margin_overhang;
+            let clip=Rect::new(geometry.column_left(cursor.column_index) - left,geometry.content_top,
+                geometry.width_of(cursor.column_index) + left + right,geometry.height_at(cursor.page_index));
             if current.has_paint {
                 current.commands.extend(line.commands.iter().map(|c| c.translated(dx, baseline_y).clipped(clip)));
             }
@@ -1826,6 +1830,7 @@ struct PreparedCellFragment {
 
 #[derive(Clone)]
 struct PreparedLine {
+    margin_overhang: (f32, f32),
     pagination_break: Option<model::PaginationBreakKind>,
     commands: Vec<DrawCommand>,
     hit_regions: Vec<TextHitRegion>,
@@ -2000,27 +2005,35 @@ fn prepare_paragraph(
             }
         }
     }
+    let initial = drop_cap::prepare(para_props.drop_cap.unwrap_or_default(), &mut hard_lines,
+        &source_text, &paragraph.id.0, base_size, base_line_height, content_width, first_indent, &ctx.fonts)?;
     if para_props.hyphenation.unwrap_or(false) {
-        apply_hyphenation(&mut hard_lines, &ctx.fonts)?;
+        apply_hyphenation(&mut hard_lines, &source_text, &ctx.fonts)?;
     }
     let mut prepared_lines = Vec::new();
     let mut visual_line_index = 0usize;
 
     for hard_line in hard_lines {
         let pagination_break = hard_line.break_after;
-        if hard_line.tokens.is_empty() && pagination_break.is_none() {
+        if hard_line.tokens.is_empty() && (pagination_break.is_none() || (initial.is_some() && visual_line_index == 0)) {
             prepared_lines.push(empty_line(&paragraph.id.0, hard_line.start_offset, visual_line_index, base_line_height, base_size));
-            visual_line_index += 1; continue;
+            visual_line_index += 1;
+            if pagination_break.is_none() { continue; }
         }
-        let smallest_goal=(content_width-first_indent.max(0.0)).max(1.0);
+        let exclusion = initial.as_ref().map_or(0.0, |cap| cap.exclusion());
+        let smallest_goal=(content_width-first_indent.max(0.0)-exclusion).max(1.0);
         let tokens=line_fitting::split_overwide_text(hard_line.tokens,smallest_goal);
-        let balanced=alignment==ParagraphAlignment::Justify && first_indent==0.0;
+        let balanced=alignment==ParagraphAlignment::Justify && first_indent==0.0 && exclusion == 0.0;
         let mut breaks=if balanced {line_fitting::balanced_breaks(&tokens,content_width,max_expansion)}else{Vec::new()};
         let mut start=0;
         while start<tokens.len() {
-            let indent=if visual_line_index==0{first_indent}else{0.0};
+            let indent=if visual_line_index==0 || initial.as_ref().is_some_and(|cap| !cap.rtl && visual_line_index < cap.lines){first_indent}else{0.0};
+            let active = initial.as_ref().filter(|cap| visual_line_index < cap.lines);
+            let reserved = active.map_or(0.0, |cap| cap.exclusion());
+            let line_width = content_width - reserved;
+            let offset = if active.is_some_and(|cap| !cap.rtl) { reserved } else { 0.0 };
             let preferred=breaks.iter().copied().find(|b|*b>start);
-            let (end,line_tokens)=line_fitting::next_line(&tokens,start,&source_text,&para_props,content_width,indent,preferred,&ctx.fonts)?;
+            let (end,line_tokens)=line_fitting::next_line(&tokens,start,&source_text,&para_props,line_width,indent,preferred,&ctx.fonts)?;
             // Reshaping can make a line end before its planned break. The rest
             // of the plan then assumed the wrong start and would strand the
             // word that moved down on a line of its own, so plan again from here.
@@ -2028,19 +2041,19 @@ fn prepare_paragraph(
                 breaks=line_fitting::balanced_breaks(&tokens[end..],content_width,max_expansion).into_iter().map(|b|b+end).collect();
             }
             let has_tab=line_tokens.iter().any(|t|matches!(t.kind,InlineTokenKind::TabLeader(_)));
-            let goal=(content_width-indent).max(1.0);
+            let goal=(line_width-indent).max(1.0);
             let (ratio,scale)=if !has_tab && alignment==ParagraphAlignment::Justify && end<tokens.len(){
                 line_fitting::justification(&line_tokens,goal,max_expansion)
             }else{(0.0,1.0)};
             let mut line = vectorize_mixed_line(&line_tokens,&paragraph.id.0,visual_line_index,goal,
-                ratio,scale,if has_tab{ParagraphAlignment::Left}else{alignment},base_line_height,indent,
+                ratio,scale,if has_tab{ParagraphAlignment::Left}else{alignment},base_line_height,indent + offset,
                 para_props.hanging_punctuation.unwrap_or(true),&format,&ctx.fonts)?;
             if line_rule == Some("Exactly") { line.height = base_line_height; }
             prepared_lines.push(line);
             visual_line_index+=1; start=end;
         }
         if let Some(kind) = pagination_break {
-            prepared_lines.push(PreparedLine { pagination_break: Some(kind), commands: Vec::new(), hit_regions: Vec::new(), height: 0.0, ascent: 0.0 });
+            prepared_lines.push(PreparedLine { margin_overhang: (0.0, 0.0), pagination_break: Some(kind), commands: Vec::new(), hit_regions: Vec::new(), height: 0.0, ascent: 0.0 });
         }
     }
 
@@ -2056,6 +2069,7 @@ fn prepare_paragraph(
             }
         }
     }
+    if let Some(cap) = initial { cap.attach(&mut prepared_lines); }
     let frame_height = style_number(&format, "frm_height_at", 0.0);
     if frame_height > 0.0 && matches!(format.get("frm_height_rule").map(String::as_str), Some("At least" | "Exactly")) {
         let text_height = prepared_lines.iter().map(|line| line.height).sum::<f32>();
@@ -2926,6 +2940,7 @@ fn collect_inline_slice(
 }
 
 fn normalized_shaping_properties(mut props:CharacterProperties)->CharacterProperties {
+    props.proofing_language = None;
     props.font_family=Some(props.font_family.unwrap_or_else(|| DEFAULT_FONT_FAMILY.into()));
     let mut size=props.font_size_pt.unwrap_or(DEFAULT_FONT_SIZE_PT);
     if style_flag(&props.visual_effects,"fnt_superscript") || style_flag(&props.visual_effects,"fnt_subscript") {size*=0.68;}
@@ -3090,21 +3105,49 @@ fn letter_spacing(properties:&CharacterProperties)->f32 {
     }
 }
 
-fn apply_hyphenation(lines: &mut [HardLine], fonts: &FontCatalog) -> Result<(), LayoutError> {
+// Prefer URL separators and offer discretionary breaks inside long components
+// (including IDs). Keep percent escapes and grapheme clusters intact.
+fn url_breaks(text: &str) -> Vec<(usize, bool)> {
+    let mut points = Vec::new();
+    let mut count = 0;
+    let mut escape_end = 0;
+    let scheme_end = text.find(':').map_or(0, |i| i + if text[i..].starts_with("://") { 3 } else { 1 });
+    for (i, grapheme) in text.grapheme_indices(true) {
+        if i < scheme_end { continue; }
+        if grapheme == "%" && text.as_bytes().get(i+1..i+3)
+            .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit)) { escape_end = i + 3; }
+        count += 1;
+        let end = i + grapheme.len();
+        let separator = matches!(grapheme, "/" | "." | "-" | "_" | "?" | "&" | "=" | "#");
+        if end < text.len() && end >= escape_end && (separator || count >= 5) {
+            points.push((end, !separator));
+            count = 0;
+        }
+    }
+    points
+}
+
+fn apply_hyphenation(lines: &mut [HardLine], source: &str, fonts: &FontCatalog) -> Result<(), LayoutError> {
+    let url_points: Vec<_> = model::url_ranges(source).into_iter().flat_map(|range| {
+        url_breaks(&source[range.clone()]).into_iter().map(move |(i, mark)| (range.start+i, mark))
+    }).collect();
     for line in lines {
         let mut expanded=Vec::with_capacity(line.tokens.len());
         for token in line.tokens.drain(..) {
             let InlineTokenKind::Text {text,properties,shaped}= &token.kind else {expanded.push(token);continue;};
             if token.whitespace {expanded.push(token);continue;}
-            let points=hyphenation_points(text,properties.language.as_deref());
-            // Preserve complete GSUB clusters. Do not put an optional break
-            // between f and i inside one fi/ffi glyph (or inside a mark cluster).
-            let points:Vec<usize>=points.into_iter().filter(|p| *p>0 && *p<text.len()
-                && text.is_char_boundary(*p) && shaped.glyphs.iter().any(|g| g.cluster==*p)).collect();
+            let from = url_points.partition_point(|(i, _)| *i <= token.start);
+            let to = url_points.partition_point(|(i, _)| *i < token.end);
+            let points: Vec<_> = if from < to {
+                url_points[from..to].iter().map(|(i, mark)| (i-token.start, *mark)).collect()
+            } else {
+                hyphenation_points(text,properties.language.as_deref()).into_iter().map(|i| (i,true)).collect()
+            };
             if points.is_empty() {expanded.push(token);continue;}
+            let clusters: std::collections::BTreeSet<_> = shaped.glyphs.iter().map(|g| g.cluster).collect();
             let hyphen=shape_token_directed("-",properties,fonts,direction_for_level(token.bidi_level))?;
             let mut previous=0;
-            for point in points.into_iter().chain(std::iter::once(text.len())) {
+            for (point, mark) in points.into_iter().filter(|(i,_)| clusters.contains(i)).chain(std::iter::once((text.len(),false))) {
                 if point<=previous {continue;}
                 // Slice the already-shaped word, so the advances used by the
                 // line breaker add up to the intact word, including kerning.
@@ -3114,7 +3157,7 @@ fn apply_hyphenation(lines: &mut [HardLine], fonts: &FontCatalog) -> Result<(), 
                     kind:InlineTokenKind::Text {text:text[previous..point].into(),properties:properties.clone(),shaped:piece}});
                 if point<text.len() {
                     expanded.push(InlineToken {start:token.start+point,end:token.start+point,whitespace:false,
-                        width:hyphen.advance_pt,ascent:token.ascent,descent:token.descent,bidi_level:token.bidi_level,
+                        width:if mark {hyphen.advance_pt} else {0.0},ascent:token.ascent,descent:token.descent,bidi_level:token.bidi_level,
                         kind:InlineTokenKind::HyphenOpportunity {properties:properties.clone(),shaped:hyphen.clone()}});
                 }
                 previous=point;
@@ -3665,7 +3708,7 @@ fn vectorize_mixed_line(
                 });
             }
             InlineTokenKind::HyphenOpportunity { properties, shaped } => {
-                if terminal_hyphen {
+                if terminal_hyphen && token.width > 0.0 {
                     let (command, hit) = vectorize_text_token(
                         "-",
                         token.start,
@@ -3713,7 +3756,7 @@ fn vectorize_mixed_line(
         x += advance;
     }
 
-    Ok(PreparedLine { pagination_break: None, commands, hit_regions, height, ascent })
+    Ok(PreparedLine { margin_overhang: (0.0, 0.0), pagination_break: None, commands, hit_regions, height, ascent })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3877,6 +3920,7 @@ fn resolve_font(
 fn empty_line(node_id: &str, offset: usize, visual_line: usize, height: f32, ascent: f32) -> PreparedLine {
     let bounds = Rect::new(0.0, -ascent, 1.0, height);
     PreparedLine {
+        margin_overhang: (0.0, 0.0),
         pagination_break: None,
         commands: vec![DrawCommand::TextRun(Arc::new(VectorTextRun {
             actual_text: Some(String::new()),

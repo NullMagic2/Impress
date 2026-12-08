@@ -14,11 +14,18 @@ impl EditorState {
         let same_style = style == before.style;
         let mut head = before.clone();
         head.content = self.split_content_with_mark(left, true, language).into();
-        let tail = Paragraph {
+        let mut tail = Paragraph {
             id: NodeId::new(), style,
             properties: if same_style { before.properties.clone() } else { Default::default() },
             content: self.split_content_with_mark(right, same_style, language).into(),
         };
+        if before.properties.drop_cap.is_some() {
+            if at == 0 && !before.content.is_empty() {
+                head.properties.drop_cap = None;
+            } else {
+                tail.properties.drop_cap = None;
+            }
+        }
         Ok((head, tail))
     }
 
@@ -29,7 +36,10 @@ impl EditorState {
             mark.style = self.typing_style.clone();
             mark.properties = self.typing_properties.clone();
         }
-        if let Some(language) = language { mark.properties.language = Some(language.to_owned()); }
+        if !inherit {
+            mark.properties.language = self.typing_properties.language.clone();
+        }
+        if let Some(language) = language { mark.properties.proofing_language = Some(language.to_owned()); }
         vec![Inline::Text(mark)]
     }
 }

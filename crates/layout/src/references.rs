@@ -97,7 +97,47 @@ pub(super) fn update_fields(document:&mut Document,pages:Option<&VectorDocument>
 
 const NOTE_LABEL_HEIGHT:f32=12.0;
 const NOTE_GAP:f32=3.0;
-struct PreparedNote { atoms:Vec<PreparedCellFragment>, first:PreparedMarker, continued:PreparedMarker }
+struct PreparedNote { atoms:Vec<PreparedCellFragment>, first:Option<PreparedMarker>, continued:PreparedMarker }
+impl PreparedNote {
+    fn heading(&self, start: usize) -> Option<&PreparedMarker> {
+        if start == 0 { self.first.as_ref() } else { Some(&self.continued) }
+    }
+
+    fn overhead(&self, start: usize) -> f32 {
+        NOTE_GAP + if self.heading(start).is_some() { NOTE_LABEL_HEIGHT } else { 0.0 }
+    }
+}
+
+// Numbering is paint-only. Line fitting reserves room for the mark while
+// selection, links and caret stops keep the original paragraph's byte offsets.
+pub(super) fn prepare_numbered(
+    block: &Block, width: f32, document: &Document, marker: Option<&String>,
+    fields: &FieldContext, number: Option<usize>,
+) -> Result<Arc<PreparedBlock>, LayoutError> {
+    let prepare = |width| preparation_cache::prepare(block, width, &document.styles, &document.resources, marker, fields);
+    let (Some(number), Block::Paragraph(paragraph)) = (number, block) else { return prepare(width); };
+    let style = CharacterProperties { font_size_pt: Some(9.0), ..Default::default() };
+    let label = preparation_cache::with_context(&document.resources, |ctx|
+        prepare_list_marker(&format!("{number}."), &style, &ctx.fonts))?;
+    let indent = label.width + label.gap;
+    let rtl = typography::base_text_direction(&paragraph_plain_text(paragraph)) == typography::TextDirection::RightToLeft;
+    let mut prepared = prepare((width - indent).max(1.0))?;
+    if let PreparedBlock::Paragraph { lines, left_indent, marker, .. } = Arc::make_mut(&mut prepared) {
+        if !rtl { *left_indent += indent; }
+        if let Some(line) = lines.first_mut() {
+            let x = if rtl {
+                line.hit_regions.iter().map(|r| r.rect.max_x()).reduce(f32::max).unwrap_or(0.0) + label.gap
+            } else {
+                let text_start = line.hit_regions.iter().map(|r| r.rect.x).reduce(f32::min).unwrap_or(0.0);
+                let start = marker.as_ref().map_or(text_start, |m| text_start.min(-m.width - m.gap));
+                start - indent
+            };
+            line.commands.extend(label.commands.iter().map(|c| c.translated(x, 0.0)));
+        }
+    }
+    Ok(prepared)
+}
+
 pub(super) struct NotePiece { note:NodeId, start:usize, end:usize }
 pub(super) struct NotePlan { pub(super) pages:Vec<Vec<NotePiece>>, pub(super) reserves:Vec<f32> }
 pub(super) struct PreparedNotes { references:Vec<(TextAnchor,NodeId)>, fragments:BTreeMap<NodeId,PreparedNote> }
@@ -116,15 +156,16 @@ impl PreparedNotes {
             if fragments.contains_key(id){continue;}
             let note=document.review.footnotes.get(id).ok_or_else(||LayoutError::RenderPreparation("Footnote reference has no note content".into()))?;validate_note(note)?;
             let mut atoms=Vec::new();
-            for block in &note.blocks{
-                if let Block::Paragraph(p)=block{
-                    let prepared=preparation_cache::prepare(block,width,&document.styles,&document.resources,None,fields)?;
+            let number = numbers[id];
+            let inline_number = matches!(note.blocks.first(), Some(Block::Paragraph(_)));
+            for (block_index, block) in note.blocks.iter().enumerate() {
+                if let Block::Paragraph(_) = block {
+                    let prepared = prepare_numbered(block, width, document, None, fields, (block_index == 0).then_some(number))?;
                     if let PreparedBlock::Paragraph{lines,space_before,space_after,left_indent,..}=prepared.as_ref(){
                         let len=lines.len();for (index,line)in lines.iter().enumerate(){
                             let before=if index==0{space_before.max(0.0)}else{0.0};let after=if index+1==len{space_after.max(0.0)}else{0.0};let baseline=before+line.ascent;
                             atoms.push(PreparedCellFragment{height:before+line.height+after,commands:line.commands.iter().map(|c|c.translated(*left_indent,baseline)).collect(),hit_regions:line.hit_regions.iter().map(|r|r.translated(*left_indent,baseline)).collect(),object_regions:Vec::new()});
                         }
-                        if len==0{let _=p;}
                     }
                 }else{
                     // Tables, pictures and display equations are indivisible note
@@ -135,9 +176,8 @@ impl PreparedNotes {
             }
             if atoms.is_empty(){atoms.push(PreparedCellFragment{height:1.0,commands:Vec::new(),hit_regions:Vec::new(),object_regions:Vec::new()});}
             if atoms.iter().any(|a|!a.height.is_finite()||a.height<=0.0){return Err(LayoutError::RenderPreparation("Invalid note line/object height".into()));}
-            let number=numbers.get(id).copied().unwrap_or(0);
             let (first,continued)=preparation_cache::with_context(&document.resources,|ctx|Ok::<_,LayoutError>((
-                prepare_list_marker(&format!("{number}."),&label_style,&ctx.fonts)?,
+                (!inline_number).then(|| prepare_list_marker(&format!("{number}."),&label_style,&ctx.fonts)).transpose()?,
                 prepare_list_marker(&format!("{number}. (continued)"),&label_style,&ctx.fonts)?)))?;
             fragments.insert(id.clone(),PreparedNote{atoms,first,continued});
         }
@@ -158,14 +198,14 @@ impl PreparedNotes {
             if index>=10000{return Err(LayoutError::RenderPreparation("Footnote continuation exceeds 10,000 pages".into()));}
             if let Some(ids)=assignment.get(index){pending.extend(ids.iter().cloned().map(|id|(id,0)));}
             if pending.is_empty(){plan.pages.push(Vec::new());plan.reserves.push(0.0);index+=1;continue;}
-            let minimum=pending.iter().map(|(id,start)|self.fragments.get(id).and_then(|n|n.atoms.get(*start)).map(|a|a.height+NOTE_LABEL_HEIGHT+NOTE_GAP).ok_or_else(||LayoutError::RenderPreparation("Invalid footnote continuation cursor".into()))).collect::<Result<Vec<_>,_>>()?;
+            let minimum=pending.iter().map(|(id,start)|self.fragments.get(id).and_then(|n|n.atoms.get(*start).map(|a|a.height+n.overhead(*start))).ok_or_else(||LayoutError::RenderPreparation("Invalid footnote continuation cursor".into()))).collect::<Result<Vec<_>,_>>()?;
             if minimum.iter().any(|h|!h.is_finite()||*h<=0.0)||minimum.iter().sum::<f32>()>capacity{
                 return Err(LayoutError::RenderPreparation("The first line/object of the concurrent footnotes cannot fit in the reserved note area. Reduce the oversized note object or the number of same-page note references.".into()));
             }
             let mut available=capacity;let mut remaining_minimum=minimum.iter().sum::<f32>();let mut used=0.0;let mut pieces=Vec::new();let mut next=Vec::new();
             for ((id,start),minimum)in pending.into_iter().zip(minimum){
                 remaining_minimum-=minimum;let limit=available-remaining_minimum;let atoms=&self.fragments[&id].atoms;
-                let mut end=start;let mut height=NOTE_LABEL_HEIGHT+NOTE_GAP;
+                let mut end=start;let mut height=self.fragments[&id].overhead(start);
                 while end<atoms.len()&&height+atoms[end].height<=limit+0.01{height+=atoms[end].height;end+=1;}
                 if end==start{return Err(LayoutError::RenderPreparation("Footnote continuation could not make progress".into()));}
                 available-=height;used+=height;pieces.push(NotePiece{note:id.clone(),start,end});if end<atoms.len(){next.push((id,end));}
@@ -184,9 +224,11 @@ impl PreparedNotes {
             }
             y += 8.0;
             for piece in pieces{
-                let note=&self.fragments[&piece.note];let label=if piece.start==0{&note.first}else{&note.continued};
-                if page.has_paint { page.commands.extend(label.commands.iter().map(|c|c.translated(geometry.content_left,y+9.0))); }
-                y += NOTE_LABEL_HEIGHT;
+                let note=&self.fragments[&piece.note];
+                if let Some(label) = note.heading(piece.start) {
+                    if page.has_paint { page.commands.extend(label.commands.iter().map(|c|c.translated(geometry.content_left,y+9.0))); }
+                    y += NOTE_LABEL_HEIGHT;
+                }
                 for atom in &note.atoms[piece.start..piece.end]{
                     if page.has_paint { page.commands.extend(atom.commands.iter().map(|c|c.translated(geometry.content_left,y))); }
                     page.hit_regions.extend(atom.hit_regions.iter().map(|r|r.translated(geometry.content_left,y)));
@@ -209,8 +251,14 @@ fn validate_note(note:&Footnote)->Result<(),LayoutError>{
 
 /// Endnotes are a derived final section. IDs of authored note paragraphs remain
 /// unchanged for selection/editing; generated labels never alter note contents.
-pub(super) struct DerivedEndnotes{section:NodeId,title:Paragraph,labels:BTreeMap<NodeId,Paragraph>}
-impl Default for DerivedEndnotes{fn default()->Self{Self{section:NodeId::new(),title:Paragraph::plain("Endnotes"),labels:BTreeMap::new()}}}
+pub(super) struct DerivedEndnotes{section:NodeId,title:Paragraph,labels:BTreeMap<NodeId,Paragraph>, numbers:BTreeMap<NodeId,usize>}
+impl Default for DerivedEndnotes{fn default()->Self{Self{section:NodeId::new(),title:Paragraph::plain("Endnotes"),labels:BTreeMap::new(),numbers:BTreeMap::new()}}}
+impl DerivedEndnotes {
+    pub(super) fn number(&self, section: &Section, block: &Block) -> Option<usize> {
+        if section.id != self.section { return None; }
+        block_node_id(block).and_then(|id| self.numbers.get(id)).copied()
+    }
+}
 pub(super) fn append_endnotes(document:&mut Document,derived:&mut DerivedEndnotes)->Result<(),LayoutError>{
     let mut seen=BTreeSet::new();let mut notes=Vec::new();
     for (_,id) in footnote_references(document){
@@ -219,13 +267,20 @@ pub(super) fn append_endnotes(document:&mut Document,derived:&mut DerivedEndnote
             validate_note(note)?;notes.push(note.clone());
         }}
     }
+    derived.numbers.clear();
     if notes.is_empty(){return Ok(());}
     if notes.len()>4096{return Err(LayoutError::RenderPreparation("Document exceeds 4096 endnotes".into()));}
     let mut section=document.sections.last().cloned().unwrap_or_default();section.id=derived.section.clone();section.blocks.clear();
     section.properties.start_on=model::SectionStart::NewPage;section.properties.column_count=1;
     let mut title=derived.title.clone();title.properties.keep_with_next=Some(true);section.blocks.push(Block::Paragraph(title));
     derived.labels.retain(|id,_|seen.contains(id));
-    for (i,note) in notes.into_iter().enumerate(){let template=derived.labels.entry(note.id.clone()).or_insert_with(||Paragraph::plain(""));
+    for (i,note) in notes.into_iter().enumerate(){
+        if let Some(Block::Paragraph(p)) = note.blocks.first() {
+            derived.numbers.insert(p.id.clone(), i + 1);
+            section.blocks.extend(note.blocks);
+            continue;
+        }
+        let template=derived.labels.entry(note.id.clone()).or_insert_with(||Paragraph::plain(""));
         let mut label=template.clone();if let Some(Inline::Text(t))=label.content.first_mut(){t.text=format!("{}.",i+1);}label.properties.keep_with_next=Some(true);label.properties.space_after_pt=Some(2.0);section.blocks.push(Block::Paragraph(label));section.blocks.extend(note.blocks);}
     document.sections.push(section);Ok(())
 }

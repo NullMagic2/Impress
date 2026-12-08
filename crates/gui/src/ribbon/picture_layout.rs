@@ -178,15 +178,6 @@ fn shown_rect(ribbon: &Ribbon, id: &NodeId) -> Option<(usize, render::Rect)> {
     objects_ui::region_for(&ribbon.state.borrow(), id).map(|(page, region)| (page, region.rect))
 }
 
-/// Where layout measures a "move with text" picture from: the anchor
-/// paragraph's left text edge and top on `page`, in points.
-pub(super) fn paragraph_origin(ribbon: &Ribbon, page: usize, paragraph: &NodeId) -> Option<(f32, f32)> {
-    let state = ribbon.state.borrow();
-    let top = state.vector_document.pages.get(page)?.hit_regions.iter().filter(|r| r.node_id == paragraph.0).map(|r| r.rect.y).reduce(f32::min)?;
-    let section = state.editor.document.sections.iter().find(|s| s.blocks.iter().any(|b| matches!(b, model::Block::Paragraph(p) if &p.id == paragraph)))?;
-    Some((section.properties.margin_left_mm * MM_TO_PT, top))
-}
-
 /// An anchor that keeps the picture at `rect` (points on `page`), measured
 /// from the page or, `fixed` false, from its anchor paragraph.
 fn anchor_at(ribbon: &Ribbon, id: &NodeId, page: usize, rect: render::Rect, fixed: bool) -> Result<ImageAnchor, String> {
@@ -203,11 +194,12 @@ fn anchor_at(ribbon: &Ribbon, id: &NodeId, page: usize, rect: render::Rect, fixe
             .ok_or("Only pictures in the body text can float")?;
         (paragraph, old.as_ref().map_or(DEFAULT_GAP_MM, |a| a.gap_mm), old.is_some_and(|a| a.locked))
     };
-    // A paragraph not shown on the picture's page cannot be measured from.
-    let origin = if fixed { None } else { paragraph_origin(ribbon, page, &paragraph) };
-    let (reference, (origin_x, origin_y)) = match origin {
-        Some(origin) => (AnchorReference::Paragraph, origin),
-        None => (AnchorReference::Page, (0.0, 0.0)),
+    let (reference, (origin_x, origin_y)) = if fixed {
+        (AnchorReference::Page, (0.0, 0.0))
+    } else {
+        let origin = objects_ui::paragraph_origin(&ribbon.state.borrow(), page, &paragraph)
+            .ok_or("Show the picture on a page first")?;
+        (AnchorReference::Paragraph, origin)
     };
     Ok(ImageAnchor { paragraph, reference, x_mm: (rect.x - origin_x) / MM_TO_PT, y_mm: (rect.y - origin_y) / MM_TO_PT, gap_mm: gap, locked })
 }
@@ -245,19 +237,20 @@ pub(super) fn place_origin(section: &model::SectionProperties, size_mm: (f32, f3
     (x * MM_TO_PT, y * MM_TO_PT)
 }
 
-/// Puts the picture at one of nine places of the page's text area, fixed on
-/// the page with text wrapping around it (Square unless it already wraps).
+/// Change the position while retaining how the picture follows its paragraph.
 fn place(ribbon: &Ribbon, id: &NodeId, column: u8, row: u8) -> Result<(), String> {
     let (section, size) = {
         let state = ribbon.state.borrow();
         (state.editor.picture_section(id).cloned().ok_or("Only pictures in the body text can be placed on the page")?,
          state.editor.picture_size(id).ok_or("Picture not found")?)
     };
-    let (page, _) = shown_rect(ribbon, id).ok_or("Show the picture on a page first")?;
+    let (page, previous) = shown_rect(ribbon, id).ok_or("Show the picture on a page first")?;
     let (x, y) = place_origin(&section, size, column, row);
-    let rect = render::Rect::new(x, y, size.0 * MM_TO_PT, size.1 * MM_TO_PT);
-    let anchor = anchor_at(ribbon, id, page, rect, true)?;
-    let wrap = match current(ribbon, id).wrap { ImageWrap::Inline => ImageWrap::Square, wrap => wrap };
+    let now = current(ribbon, id);
+    let mut anchor = anchor_at(ribbon, id, page, previous, now.fixed)?;
+    anchor.x_mm += (x - previous.x) / MM_TO_PT;
+    anchor.y_mm += (y - previous.y) / MM_TO_PT;
+    let wrap = match now.wrap { ImageWrap::Inline => ImageWrap::Square, wrap => wrap };
     ribbon.edit(|e| e.position_picture(id, anchor, wrap))
 }
 

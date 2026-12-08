@@ -103,6 +103,6 @@ fn inferred_language_survives_empty_lines_without_changing_existing_runs() {
     e.split_paragraph_with_language(Some("el-GR")).unwrap();
     e.split_paragraph().unwrap(); let last = e.focus_position().unwrap().node_id;
     e.set_caret(last, 0);
-    assert_eq!(e.typing_properties.language.as_deref(), Some("el-GR"));
+    assert_eq!(e.typing_properties.proofing_language.as_deref(), Some("el-GR"));
     assert_eq!(e.paragraph(&first).unwrap(), &p);
 }

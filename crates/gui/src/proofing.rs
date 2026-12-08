@@ -105,7 +105,7 @@ pub fn selection_language(editor: &EditorState, fallback: &str) -> Option<String
             .all(|fragment| fragment.language.eq_ignore_ascii_case(&first))
             .then_some(first)
     } else {
-        if let Some(language)=editor.typing_properties.language.as_ref() {return Some(language.clone());}
+        if let Some(language)=editor.typing_properties.proofing_language.as_ref().or(editor.typing_properties.language.as_ref()) {return Some(language.clone());}
         let focus=editor.focus_position()?;
         let paragraph=model::document_paragraphs(&editor.document).into_iter().find(|p|p.id==focus.node_id)?;
         let mut fragments=Vec::new();
@@ -114,7 +114,11 @@ pub fn selection_language(editor: &EditorState, fallback: &str) -> Option<String
             (0,model::inline_text(&paragraph.content).len()),&mut 0,&mut fragments);
         fragments.iter().find(|f|f.start<=focus.byte_offset && focus.byte_offset<f.start+f.text.len())
             .or_else(||fragments.last()).map(|f|f.language.clone())
-            .or_else(||Some(editor.formatting_summary().character.language.unwrap_or_else(||language.to_owned())))
+            .or_else(|| {
+                let properties = editor.formatting_summary().character;
+                properties.proofing_language.or(properties.language)
+            })
+            .or_else(|| Some(language.to_owned()))
     }
 }
 
@@ -154,7 +158,7 @@ fn walk(
                     let clipped_end = end.min(range.1);
                     if start < clipped_end {
                         if let Some(text) = run.text.get(start - *offset..clipped_end - *offset) {
-                            let explicit = run.properties.language.as_deref()
+                            let explicit = properties.proofing_language.as_deref().or(run.properties.language.as_deref())
                                 .or_else(|| style_language(styles, run.style.as_ref()))
                                 .or_else(|| style_language(styles, paragraph.style.as_ref()));
                             if let Some(language) = explicit {

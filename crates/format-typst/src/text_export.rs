@@ -112,6 +112,12 @@ fn most_common<T: Clone + PartialEq>(values: &[T]) -> T {
     best.1.clone()
 }
 
+fn typst_run_properties(styles: &StyleSheet, paragraph: &StyleId, run: &model::TextRun) -> CharacterProperties {
+    let mut properties = styles.resolve_run(Some(paragraph), run.style.as_ref(), &run.properties);
+    properties.proofing_language = None;
+    properties
+}
+
 /// A paragraph's text settings: those of all its text when it is formatted
 /// alike throughout, else its style's.
 fn effective_text(paragraph: &Paragraph, styles: &StyleSheet, id: &StyleId) -> CharacterProperties {
@@ -122,7 +128,7 @@ fn effective_text(paragraph: &Paragraph, styles: &StyleSheet, id: &StyleId) -> C
     }
     let mut runs = Vec::new();
     collect_runs(&paragraph.content, &mut runs);
-    let resolved: Vec<CharacterProperties> = runs.iter().map(|r| styles.resolve_run(Some(id), r.style.as_ref(), &r.properties)).collect();
+    let resolved: Vec<CharacterProperties> = runs.iter().map(|r| typst_run_properties(styles, id, r)).collect();
     match resolved.first() {
         Some(first) if resolved.iter().all(|r| r == first) => first.clone(),
         _ => styles.resolve_character(Some(id)),
@@ -327,12 +333,12 @@ fn inlines_to_typst(items: &[Inline], styles: &StyleSheet, paragraph_style: &Sty
         match item {
             Inline::Text(run) => {
                 if run.text.is_empty() { continue; }
-                let properties = styles.resolve_run(Some(paragraph_style), run.style.as_ref(), &run.properties);
+                let properties = typst_run_properties(styles, paragraph_style, run);
                 let mut text = run.text.clone();
                 // Runs split by DOCX or typing but formatted alike are one.
                 while let Some(Inline::Text(next)) = items.get(index) {
                     if next.text.is_empty() { index += 1; continue; }
-                    if properties != styles.resolve_run(Some(paragraph_style), next.style.as_ref(), &next.properties) { break; }
+                    if properties != typst_run_properties(styles, paragraph_style, next) { break; }
                     text.push_str(&next.text); index += 1;
                 }
                 let before = out.chars().last();

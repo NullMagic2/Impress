@@ -21,6 +21,41 @@ impl Ribbon {
         input_dialog::text(&self.ui.main_frame, title, message, initial, multiline)
     }
     pub(super) fn review_info(&self,title:&str,text:&str){MessageDialog::builder(&self.ui.main_frame,&crate::i18n::text(&(text)),&crate::i18n::text(&(title))).build().show_modal();}
+    pub(super) fn insert_link(&self) -> Result<(), String> {
+        let Some(address) = self.text_review("Insert link", "Web address, email link, or #bookmark:", "", false) else { return Ok(()) };
+        let target = address.trim();
+        if let Some(name) = target.strip_prefix('#') {
+            let state = self.state.borrow();
+            let doc = &state.editor.document;
+            if !doc.review.bookmarks.values().any(|b| b.name == name && b.range.as_ref().is_some_and(|r| model::valid_range(doc, r))) {
+                return Err(text("Bookmark not found"));
+            }
+        } else {
+            crate::hyperlinks::browser_url(target)?;
+        }
+        self.edit(|editor| editor.insert_hyperlink(target))
+    }
+
+    pub(super) fn cross_reference(&self) -> Result<(), String> {
+        let mut entries = {
+            let state = self.state.borrow();
+            let doc = &state.editor.document;
+            doc.review.bookmarks.values()
+                .filter(|b| b.range.as_ref().is_some_and(|r| model::valid_range(doc, r)))
+                .map(|b| (b.name.clone(), b.id.clone())).collect::<Vec<_>>()
+        };
+        if entries.is_empty() {
+            self.review_info("Cross-reference", "Add a bookmark to the text you want to reference.");
+            return Ok(());
+        }
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        let names = entries.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>();
+        if let Some(index) = self.choose_review("Cross-reference", "Insert the page number for:", &names) {
+            self.edit(|editor| editor.insert_page_reference(&entries[index].1))?;
+        }
+        Ok(())
+    }
+
     pub(super) fn bookmarks(&self)->Result<(),String>{
         let entries=self.state.borrow().editor.document.review.bookmarks.values().cloned().collect::<Vec<_>>();
         let mut items=vec!["Add bookmark at selection…".into()];items.extend(entries.iter().map(|b|format!("{}{}",b.name,if b.range.is_none(){" [unanchored]"}else{""})));

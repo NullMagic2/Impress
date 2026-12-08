@@ -635,6 +635,11 @@
     "height": 64
   },
   {
+    "name": "replace",
+    "width": 64,
+    "height": 64
+  },
+  {
     "name": "review",
     "width": 64,
     "height": 64

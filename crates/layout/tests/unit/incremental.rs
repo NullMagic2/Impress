@@ -1,6 +1,6 @@
 use super::*;
 fn paragraph(height:f32,tag:u8,keep:bool)->PreparedBlock {
-    PreparedBlock::Paragraph{lines:vec![PreparedLine{pagination_break:None,height,ascent:height*0.75,
+    PreparedBlock::Paragraph{lines:vec![PreparedLine{margin_overhang:(0.0,0.0),pagination_break:None,height,ascent:height*0.75,
         commands:vec![DrawCommand::FillRect{rect:Rect::new(0.0,0.0,tag as f32+1.0,1.0),paint:Paint::Solid(Color::BLACK)}],hit_regions:vec![]}],
         space_before:0.0,space_after:0.0,left_indent:0.0,marker:None,decoration:None,keep_with_next:keep,keep_lines_together:false,page_break_before:false,widow_control:false}
 }

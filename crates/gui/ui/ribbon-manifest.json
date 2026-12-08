@@ -673,6 +673,20 @@
       "segment": "single"
     },
     {
+      "name": "drop_cap_button",
+      "label": "Drop Cap",
+      "icon": "grow",
+      "action": "DropCap",
+      "kind": "small",
+      "tip": "Format the initial letter of a paragraph",
+      "disabled": false,
+      "width_dip": 68,
+      "height_dip": 24,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
+      "segment": "single"
+    },
+    {
       "name": "home_table_button",
       "label": "Table",
       "icon": "table",
@@ -968,16 +982,16 @@
     },
     {
       "name": "find_button",
-      "label": "Find…",
+      "label": "Find",
       "icon": "search",
       "action": "Find",
-      "kind": "large",
-      "tip": "Find…",
+      "kind": "small",
+      "tip": "Find (Ctrl+F)",
       "disabled": false,
       "width_dip": 68,
-      "height_dip": 66,
-      "art_width_dip": 30,
-      "art_height_dip": 30,
+      "height_dip": 24,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
       "segment": "single"
     },
     {
@@ -1891,6 +1905,20 @@
       "segment": "single"
     },
     {
+      "name": "home_replace_button",
+      "label": "Replace",
+      "icon": "replace",
+      "action": "OpenReplace",
+      "kind": "small",
+      "tip": "Replace (Ctrl+H)",
+      "disabled": false,
+      "width_dip": 68,
+      "height_dip": 24,
+      "art_width_dip": 16,
+      "art_height_dip": 16,
+      "segment": "single"
+    },
+    {
       "name": "blank_page_button",
       "label": "Blank page",
       "icon": "new",
@@ -1919,13 +1947,13 @@
       "segment": "single"
     },
     {
-      "name": "insert_figure_button",
-      "label": "Figure",
-      "icon": "figure",
-      "action": "Unavailable",
+      "name": "shapes_button",
+      "label": "Shapes",
+      "icon": "shapes",
+      "action": "InsertShape",
       "kind": "large",
-      "tip": "Insert figure with caption — Not available in this alpha",
-      "disabled": true,
+      "tip": "Shapes",
+      "disabled": false,
       "width_dip": 62,
       "height_dip": 78,
       "art_width_dip": 32,
@@ -1933,41 +1961,27 @@
       "segment": "single"
     },
     {
-      "name": "shapes_button",
-      "label": "Shapes",
-      "icon": "shapes",
-      "action": "Unavailable",
-      "kind": "small",
-      "tip": "Shapes — Not available in this alpha",
-      "disabled": true,
-      "width_dip": 68,
-      "height_dip": 24,
-      "art_width_dip": 16,
-      "art_height_dip": 16,
-      "segment": "single"
-    },
-    {
       "name": "chart_button",
       "label": "Chart",
       "icon": "chart",
-      "action": "Unavailable",
-      "kind": "small",
-      "tip": "Chart — Not available in this alpha",
-      "disabled": true,
-      "width_dip": 68,
-      "height_dip": 24,
-      "art_width_dip": 16,
-      "art_height_dip": 16,
+      "action": "InsertChart",
+      "kind": "large",
+      "tip": "Chart",
+      "disabled": false,
+      "width_dip": 62,
+      "height_dip": 78,
+      "art_width_dip": 32,
+      "art_height_dip": 32,
       "segment": "single"
     },
     {
       "name": "link_button",
       "label": "Link",
       "icon": "link",
-      "action": "Unavailable",
+      "action": "InsertLink",
       "kind": "small",
-      "tip": "Insert link (Ctrl+K) — Not available in this alpha",
-      "disabled": true,
+      "tip": "Insert link (Ctrl+K)",
+      "disabled": false,
       "width_dip": 68,
       "height_dip": 24,
       "art_width_dip": 16,
@@ -1978,10 +1992,10 @@
       "name": "cross_reference_button",
       "label": "Cross-reference",
       "icon": "crossref",
-      "action": "Unavailable",
+      "action": "CrossReference",
       "kind": "small",
-      "tip": "Cross-reference — Not available in this alpha",
-      "disabled": true,
+      "tip": "Cross-reference",
+      "disabled": false,
       "width_dip": 68,
       "height_dip": 24,
       "art_width_dip": 16,
@@ -2370,10 +2384,10 @@
       "name": "insert_caption_button",
       "label": "Caption",
       "icon": "caption",
-      "action": "Unavailable",
+      "action": "InsertCaption",
       "kind": "large",
-      "tip": "Insert caption — Not available in this alpha",
-      "disabled": true,
+      "tip": "Insert caption",
+      "disabled": false,
       "width_dip": 62,
       "height_dip": 78,
       "art_width_dip": 32,
@@ -2398,10 +2412,10 @@
       "name": "caption_cross_reference_button",
       "label": "Cross-reference",
       "icon": "crossref",
-      "action": "Unavailable",
+      "action": "CrossReference",
       "kind": "small",
-      "tip": "Cross-reference — Not available in this alpha",
-      "disabled": true,
+      "tip": "Cross-reference",
+      "disabled": false,
       "width_dip": 68,
       "height_dip": 24,
       "art_width_dip": 16,
@@ -3400,6 +3414,11 @@
       24
     ],
     [
+      "drop_cap_button",
+      68,
+      24
+    ],
+    [
       "home_table_button",
       68,
       66
@@ -3547,7 +3566,7 @@
     [
       "find_button",
       68,
-      66
+      24
     ],
     [
       "word_count_button",
@@ -4035,6 +4054,16 @@
       18
     ],
     [
+      "home_editing_6_group_caption",
+      -1,
+      18
+    ],
+    [
+      "home_replace_button",
+      68,
+      24
+    ],
+    [
       "insert_pages_0_group_caption",
       -1,
       18
@@ -4060,19 +4089,14 @@
       78
     ],
     [
-      "insert_figure_button",
+      "shapes_button",
       62,
       78
     ],
     [
-      "shapes_button",
-      68,
-      24
-    ],
-    [
       "chart_button",
-      68,
-      24
+      62,
+      78
     ],
     [
       "insert_links_3_group_caption",
@@ -4734,6 +4758,7 @@
     "home_styles_3_group",
     "home_typography_4_group",
     "home_objects_5_group",
+    "home_editing_6_group",
     "insert_pages_0_group",
     "insert_tables_1_group",
     "insert_illustrations_2_group",

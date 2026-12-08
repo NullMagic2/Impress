@@ -35,9 +35,48 @@ pub(super) fn remove(value: &str) -> Result<(), String> {
     let path = path()?; let mut values = read(&path);
     values.retain(|color| !color.eq_ignore_ascii_case(value)); write(&path, &values)
 }
+const RECENT_LIMIT: usize = 5;
+
+fn recent_path() -> Result<std::path::PathBuf, String> {
+    Ok(crate::data_dir::data_dir()?.join("recent-colors.json"))
+}
+
+pub(super) fn recent() -> Vec<String> {
+    let mut colors = recent_path().map(|path| read(&path)).unwrap_or_default();
+    colors.truncate(RECENT_LIMIT);
+    colors
+}
+
+pub(super) fn remember(value: &str) -> Result<(), String> {
+    remember_at(&recent_path()?, value)
+}
+
+fn remember_at(path: &Path, value: &str) -> Result<(), String> {
+    let Some(color) = normalized(&[value.to_owned()]).pop() else { return Ok(()); };
+    let mut colors = read(path);
+    if colors.first() == Some(&color) { return Ok(()); }
+    colors.retain(|entry| entry != &color);
+    colors.insert(0, color);
+    colors.truncate(RECENT_LIMIT);
+    write(path, &colors)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recent_swatches_promote_reused_colors_and_evict_the_oldest() {
+        let root = std::env::temp_dir().join(format!("impress-recent-colors-{}", model::NodeId::new()));
+        let path = root.join("recent-colors.json");
+        for n in 0..10 { remember_at(&path, &format!("#{n:06x}")).unwrap(); }
+        remember_at(&path, "#000006").unwrap();
+        remember_at(&path, "#abcDef").unwrap();
+        remember_at(&path, "#ABCDEF").unwrap();
+        remember_at(&path, "").unwrap();
+        assert_eq!(read(&path), ["#ABCDEF", "#000006", "#000009", "#000008", "#000007"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn custom_palette_persists_valid_unique_swatches_and_handles_bad_files() {
         let root = std::env::temp_dir().join(format!("impress-custom-colors-{}", model::NodeId::new()));

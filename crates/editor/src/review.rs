@@ -61,6 +61,53 @@ impl EditorState {
     }
     pub fn reanchor_comment(&mut self,id:&NodeId)->Result<(),String>{let range=self.selection_anchor_range()?;let mut after=self.document.review.clone();after.comments.get_mut(id).ok_or("Comment not found")?.range=Some(range);self.commit_review("Reanchor comment",after)}
     pub fn reanchor_bookmark(&mut self,id:&NodeId)->Result<(),String>{let range=self.selection_anchor_range()?;let mut after=self.document.review.clone();after.bookmarks.get_mut(id).ok_or("Bookmark not found")?.range=Some(range);self.commit_review("Reanchor bookmark",after)}
+    /// Keep the selected runs and their formatting when assigning a link.
+    pub fn insert_hyperlink(&mut self, target: &str) -> Result<(), String> {
+        let target = target.trim();
+        if target.is_empty() { return Err("Enter a link target".into()); }
+        self.selection_anchor_range()?;
+        let selection = self.selection.clone().ok_or("Place the caret in the document first")?;
+        let mut staged = self.clone();
+        let mut changes = Vec::new();
+        for (id, start, end) in self.selected_paragraph_spans() {
+            if start == end && !selection.is_collapsed() { continue; }
+            let before = staged.paragraph(&id).cloned().ok_or("Paragraph not found")?;
+            let (head, tail) = split_content(&before.content, end)?;
+            let (mut left, selected) = split_content(&head, start)?;
+            let mut content = Vec::new();
+            if selection.is_collapsed() {
+                content.push(Inline::Text(model::TextRun {
+                    id: NodeId::new(), text: target.into(),
+                    style: self.typing_style.clone(), properties: self.typing_properties.clone(),
+                }));
+                changes.push(Mutation::AnchorsTransformed {
+                    mapping: anchor_maps::AnchorMapping::Replace {paragraph: id.clone(), start, end, inserted: target.len()},
+                    suppress: 1,
+                });
+            } else {
+                for inline in selected {
+                    match inline {
+                        Inline::Hyperlink(link) => content.extend(link.content.into_owned()),
+                        other => content.push(other),
+                    }
+                }
+            }
+            left.push(Inline::Hyperlink(model::Hyperlink {
+                id: NodeId::new(), target: target.into(), content: content.into(),
+            }));
+            left.extend(tail);
+            let mut after = before.clone();
+            after.content = left.into();
+            staged.replace_paragraph(&after)?;
+            if selection.is_collapsed() { staged.set_caret(id.clone(), start + target.len()); }
+            changes.push(Mutation::ParagraphChanged { id, before, after });
+        }
+        if changes.is_empty() { return Err("Select text for the link".into()); }
+        staged.commit("Insert link", changes, Some(selection), None)?;
+        *self = staged;
+        Ok(())
+    }
+
     pub fn insert_page_reference(&mut self,id:&NodeId)->Result<(),String>{
         let bookmark=self.document.review.bookmarks.get(id).ok_or("Bookmark not found")?;let range=bookmark.range.as_ref().filter(|r|valid_range(&self.document,r)).ok_or("Bookmark has no valid target")?;let _=range;
         let field=Inline::Field(model::Field{id:NodeId::new(),kind:model::FieldKind::PageReference{bookmark:bookmark.name.clone()},display_text:None,color:None});

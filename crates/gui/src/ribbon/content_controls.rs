@@ -53,7 +53,7 @@ impl Ribbon {
                 let dialog = FileDialog::builder(&self.ui.main_frame)
                     .with_message(&crate::i18n::text("Picture"))
                     .with_wildcard(&crate::i18n::wildcard(
-                        "Images (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
+                        "Images (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp",
                     ))
                     .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
                     .build();

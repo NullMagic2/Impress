@@ -459,6 +459,14 @@
                   "label": "Hyphenation",
                   "tip": "Choose hyphenation for the selected paragraphs or the whole document",
                   "icon": "hyph"
+                },
+                {
+                  "kind": "button",
+                  "name": "drop_cap_button",
+                  "style": "small-button",
+                  "label": "Drop Cap",
+                  "tip": "Format the initial letter of a paragraph",
+                  "icon": "grow"
                 }
               ]
             }
@@ -477,6 +485,30 @@
               "label": "Picture",
               "tip": "Insert picture",
               "icon": "picture"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Editing",
+        "layout": {
+          "kind": "v",
+          "children": [
+            {
+              "kind": "button",
+              "name": "find_button",
+              "style": "small-button",
+              "label": "Find",
+              "tip": "Find (Ctrl+F)",
+              "icon": "search"
+            },
+            {
+              "kind": "button",
+              "name": "home_replace_button",
+              "style": "small-button",
+              "label": "Replace",
+              "tip": "Replace (Ctrl+H)",
+              "icon": "replace"
             }
           ]
         }
@@ -557,32 +589,19 @@
             },
             {
               "kind": "button",
-              "name": "insert_figure_button",
+              "name": "shapes_button",
               "style": "big-button",
-              "label": "Figure",
-              "tip": "Insert figure with caption",
-              "icon": "figure"
+              "label": "Shapes",
+              "tip": "Shapes",
+              "icon": "shapes"
             },
             {
-              "kind": "v",
-              "children": [
-                {
-                  "kind": "button",
-                  "name": "shapes_button",
-                  "style": "small-button",
-                  "label": "Shapes",
-                  "tip": "Shapes",
-                  "icon": "shapes"
-                },
-                {
-                  "kind": "button",
-                  "name": "chart_button",
-                  "style": "small-button",
-                  "label": "Chart",
-                  "tip": "Chart",
-                  "icon": "chart"
-                }
-              ]
+              "kind": "button",
+              "name": "chart_button",
+              "style": "big-button",
+              "label": "Chart",
+              "tip": "Chart",
+              "icon": "chart"
             }
           ]
         }

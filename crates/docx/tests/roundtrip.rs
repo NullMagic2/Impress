@@ -227,3 +227,86 @@ fn cell_fill_and_explicit_no_fill_survive_docx_round_trip() {
     assert_eq!(table.rows[0].cells[0].shading.as_deref(), Some("#A5E7FF"));
     assert_eq!(table.rows[0].cells[1].shading.as_deref(), Some("none"));
 }
+
+#[test]
+fn picture_caption_targets_selected_image_and_survives_native_and_docx() {
+    use format_native::NativeImpressFormat;
+    for (in_cell, floating) in [(false, false), (true, false), (false, true)] {
+        let (mut editor, body) = editor();
+        if in_cell { editor.insert_table(1, 1).unwrap(); }
+        let owner = editor.selection.as_ref().unwrap().focus.node_id.clone();
+        editor.insert_inline_image("image/png".into(), None, vec![137,80,78,71,13,10,26,10],
+            24.0, 12.0, None).unwrap();
+        let image_paragraph = document_paragraphs(&editor.document).into_iter().find(|p| p.id == owner).unwrap();
+        let picture = image_paragraph.content.iter().find_map(|inline| match inline {
+            Inline::Image(image) => Some(image.id.clone()), _ => None,
+        }).unwrap();
+        if floating { editor.set_floating_wrap(&picture, ImageWrap::Square).unwrap(); }
+        editor.set_caret(body, 0);
+        let before = editor.document.clone();
+        let before_caret = editor.selection.clone();
+        assert!(editor.insert_picture_caption(&NodeId::new()).is_err());
+        assert!(editor.insert_picture_caption(&owner).is_err());
+        if let Some(table) = before.sections[0].blocks.iter().find(|b| matches!(b, Block::Table(_))) {
+            assert!(editor.insert_picture_caption(block_id(table)).is_err());
+        }
+        assert_eq!(editor.document, before);
+        let text = "Bird on the shore — détail";
+        editor.insert_picture_caption(&picture).unwrap();
+        let after_caret = editor.selection.clone();
+        let focus = &after_caret.as_ref().unwrap().focus;
+        assert_eq!(focus.byte_offset, 0);
+        let caption = document_paragraphs(&editor.document).into_iter().find(|p| p.id == focus.node_id).unwrap();
+        assert!(inline_text(&caption.content).is_empty());
+        assert_eq!(editor.document.styles.get(caption.style.as_ref().unwrap()).unwrap().name, "Caption");
+        assert_eq!(editor.table_cell_context().is_some(), in_cell);
+        assert!(editor.undo());
+        assert_eq!(editor.document, before);
+        assert_eq!(editor.selection, before_caret);
+        assert!(editor.redo());
+        assert_eq!(editor.selection, after_caret);
+        editor.insert_text(text).unwrap();
+
+        for format in [&NativeImpressFormat as &dyn DocumentFormat, &DocxFormat] {
+            let mut out = Cursor::new(Vec::new());
+            format.export(&editor.document, &mut out).unwrap();
+            out.set_position(0);
+            let reopened = format.import(&mut out).unwrap();
+            let paragraphs = document_paragraphs(&reopened);
+            let index = paragraphs.iter().position(|p| inline_text(&p.content) == text).unwrap();
+            let caption = paragraphs[index];
+            assert_eq!(reopened.styles.get(caption.style.as_ref().unwrap()).unwrap().name, "Caption");
+            if floating {
+                assert!(reopened.sections[0].blocks.iter().any(|block| matches!(block,
+                    Block::Image(image) if image.anchor.as_ref().is_some_and(|a| a.paragraph == paragraphs[index-1].id))));
+            } else {
+                assert!(paragraphs[index-1].content.iter().any(|i| matches!(i, Inline::Image(_))));
+            }
+        }
+    }
+}
+
+
+#[test]
+fn insert_links_and_page_reference_survive_docx() {
+    let (mut editor, id) = editor();
+    editor.set_caret(id.clone(), 0);
+    editor.extend_selection(id.clone(), 4);
+    editor.add_bookmark("Topic").unwrap();
+    editor.insert_hyperlink("https://example.org").unwrap();
+    editor.set_caret(id.clone(), 1);
+    editor.extend_selection(id.clone(), 3);
+    editor.insert_hyperlink("#Topic").unwrap();
+    editor.set_caret(id.clone(), 4);
+    editor.insert_hyperlink("https://example.net").unwrap();
+    assert_eq!(editor.selection.as_ref().unwrap().focus.byte_offset, 4 + "https://example.net".len());
+    let bookmark = editor.document.review.bookmarks.values().next().unwrap().id.clone();
+    editor.insert_page_reference(&bookmark).unwrap();
+    let reopened = cycle(&editor.document);
+    let para = document_paragraphs(&reopened)[0];
+    for target in ["https://example.org", "#Topic", "https://example.net"] {
+        assert!(has_link(&para.content, target), "missing target {target}");
+    }
+    assert!(has_page_ref(&para.content));
+    assert!(reopened.review.bookmarks.values().any(|b| b.name == "Topic"));
+}

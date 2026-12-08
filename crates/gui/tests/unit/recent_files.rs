@@ -78,6 +78,24 @@ fn remembered_limit_and_paths_survive_restart_and_can_be_disabled_or_cleared() {
     assert!(loaded.files.is_empty());
 }
 #[test]
+fn portable_history_moves_into_settings_without_overwriting_an_existing_list() {
+    let temp = Temp::new();
+    let old = temp.0.join("recent-files.json");
+    let dest = temp.0.join("settings/recent-files.json");
+    let mut history = History::default();
+    history.set_limit(3);
+    history.remember(&temp.file("Greek.docx")).unwrap();
+    history.store(&old).unwrap();
+    migrate_history(&old, &dest).unwrap();
+    assert!(!old.exists());
+    assert_eq!(History::load(&dest).files, history.files);
+    assert_eq!(History::load(&dest).limit, 3);
+    History::default().store(&old).unwrap();
+    migrate_history(&old, &dest).unwrap();
+    assert!(old.exists());
+    assert_eq!(History::load(&dest).limit, 3);
+}
+#[test]
 fn corrupt_or_old_settings_use_defaults_and_bound_loaded_paths() {
     let temp = Temp::new();
     let settings = temp.0.join("recent.json");

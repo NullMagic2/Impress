@@ -17,7 +17,7 @@ use wxdragon::{dc::AutoBufferedPaintDC, event::window_events::WindowEvents, wind
 const MM_TO_PT: f32 = 72.0 / 25.4;
 const MM_PER_CM: f32 = 10.0;
 /// Wrapping style tiles: width, picture size and caption height, in DIP.
-const STYLE_TILE: i32 = 76;
+const STYLE_COLUMNS: i32 = 3;
 const STYLE_PICTURE: (i32, i32) = (48, 40);
 const STYLE_SELECTED: (u8, u8, u8) = (43, 111, 232);
 const STYLE_HOVER: (u8, u8, u8) = (226, 236, 253);
@@ -85,9 +85,21 @@ fn parse_cm(text: &str) -> Option<f32> {
 
 fn format_cm(mm: f32) -> String { format!("{:.2}", mm / MM_PER_CM).replace('.', ",") }
 
-fn style_at(panel: &Panel, x: i32) -> Option<usize> {
-    let index = (x / panel.from_dip_int(STYLE_TILE)).max(0) as usize;
-    (index < WRAPS.len()).then_some(index)
+fn style_cell(size: Size, index: usize) -> (i32, i32, i32, i32) {
+    let rows = WRAPS.len().div_ceil(STYLE_COLUMNS as usize) as i32;
+    let column = index as i32 % STYLE_COLUMNS;
+    let row = index as i32 / STYLE_COLUMNS;
+    let left = size.width * column / STYLE_COLUMNS;
+    let top = size.height * row / rows;
+    (left, top, size.width * (column + 1) / STYLE_COLUMNS - left,
+                size.height * (row + 1) / rows - top)
+}
+
+fn style_at(panel: &Panel, x: i32, y: i32) -> Option<usize> {
+    (0..WRAPS.len()).find(|&index| {
+        let (left, top, width, height) = style_cell(panel.get_client_size(), index);
+        (left..left + width).contains(&x) && (top..top + height).contains(&y)
+    })
 }
 
 fn paint_styles(panel: Panel, selected: ImageWrap, hovered: Option<usize>) {
@@ -105,27 +117,41 @@ fn paint_styles(panel: Panel, selected: ImageWrap, hovered: Option<usize>) {
         }
     };
     for (index, (wrap, ..)) in WRAPS.iter().enumerate() {
-        let x = index as i32 * d(STYLE_TILE);
+        let (x, y, cell_width, cell_height) = style_cell(size, index);
         if *wrap == selected || hovered == Some(index) {
             let colour = if *wrap == selected { STYLE_SELECTED } else { STYLE_HOVER };
-            fill(&mut pixmap, x + d(4), d(2), d(STYLE_TILE) - d(8), height - d(4), colour);
-            fill(&mut pixmap, x + d(6), d(4), d(STYLE_TILE) - d(12), height - d(8), (255, 255, 255));
+            fill(&mut pixmap, x + d(4), y + d(2), cell_width - d(8), cell_height - d(4), colour);
+            fill(&mut pixmap, x + d(6), y + d(4), cell_width - d(12), cell_height - d(8), (255, 255, 255));
         }
         let (w, h) = (d(STYLE_PICTURE.0) as f32, d(STYLE_PICTURE.1) as f32);
-        paint_wrap(&mut pixmap, (x as f32 + (d(STYLE_TILE) as f32 - w) / 2.0, d(10) as f32, w, h), *wrap);
+        paint_wrap(&mut pixmap, (x as f32 + (cell_width as f32 - w) / 2.0, (y + d(8)) as f32, w, h), *wrap);
     }
     canvas.present(&dc, &pixmap, 0, 0);
     dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
     if let Some(font) = wxdragon::font::Font::new_with_details(8, wxdragon::font::FontFamily::Default as i32, wxdragon::font::FontStyle::Normal as i32, wxdragon::font::FontWeight::Normal as i32, false, "") { dc.set_font(&font); }
     dc.set_text_foreground(Colour::rgb(36, 48, 66));
     for (index, (_, name, _)) in WRAPS.iter().enumerate() {
-        // Long names take two lines, as in Word's tiles.
-        let lines: Vec<&str> = if name.len() > 12 { name.splitn(2, ' ').collect() } else { vec![name] };
-        let top = d(10) + d(STYLE_PICTURE.1) + d(6);
-        for (row, line) in lines.iter().enumerate() {
-            let (text_width, text_height) = dc.get_text_extent(&crate::i18n::text(&(line)));
-            dc.draw_text(&crate::i18n::text(&(line)), index as i32 * d(STYLE_TILE) + (d(STYLE_TILE) - text_width) / 2, top + row as i32 * text_height);
+        let (x, y, width, _) = style_cell(size, index);
+        let label = crate::i18n::text(name);
+        let mut top = y + d(8) + d(STYLE_PICTURE.1) + d(4);
+        let mut line = String::new();
+        let mut draw = |line: &str| {
+            let (w, h) = dc.get_text_extent(line);
+            dc.draw_text(line, x + (width - w) / 2, top);
+            top += h;
+        };
+        for word in label.split_whitespace() {
+            if !line.is_empty() {
+                if dc.get_text_extent(&format!("{line} {word}")).0 > width - d(16) {
+                    draw(&line);
+                    line.clear();
+                } else {
+                    line.push(' ');
+                }
+            }
+            line.push_str(word);
         }
+        draw(&line);
     }
 }
 
@@ -139,7 +165,8 @@ pub(super) fn show(ribbon: &Ribbon, id: &NodeId) -> Result<(), String> {
     };
     let shown = objects_ui::region_for(&ribbon.state.borrow(), id).map(|(page, region)| (page, region.rect));
     let paragraph = anchor.as_ref().map(|a| a.paragraph.clone()).or_else(|| ribbon.state.borrow().editor.picture_body_paragraph(id));
-    let paragraph_top = shown.zip(paragraph.as_ref()).and_then(|((page, _), p)| picture_layout::paragraph_origin(ribbon, page, p)).map(|o| o.1);
+    let origin = shown.zip(paragraph.as_ref()).and_then(|((page, _), p)| objects_ui::paragraph_origin(&ribbon.state.borrow(), page, p));
+    let paragraph_top = origin.map(|o| o.1);
     let move_with_text = anchor.as_ref().map_or(true, |a| a.reference == AnchorReference::Paragraph);
     let (x, y) = shown.map_or((section.margin_left_mm * MM_TO_PT, section.margin_top_mm * MM_TO_PT), |(_, r)| (r.x, r.y));
     let form = Rc::new(RefCell::new(LayoutForm {
@@ -213,7 +240,7 @@ pub(super) fn show(ribbon: &Ribbon, id: &NodeId) -> Result<(), String> {
     { let form = Rc::clone(&form); let hovered = Rc::clone(&hovered); styles.on_paint(move |_| paint_styles(styles, form.borrow().wrap, hovered.get())); }
     { let hovered = Rc::clone(&hovered); styles.on_mouse_motion(move |event| {
         let WindowEventData::MouseMotion(m) = &event else { return; };
-        let next = m.event.get_position().and_then(|p| style_at(&styles, p.x));
+        let next = m.event.get_position().and_then(|p| style_at(&styles, p.x, p.y));
         if hovered.replace(next) != next {
             styles.set_tooltip(&crate::i18n::text(&(next.map_or("", |i| WRAPS[i].2))));
             styles.refresh(false, None);
@@ -221,7 +248,7 @@ pub(super) fn show(ribbon: &Ribbon, id: &NodeId) -> Result<(), String> {
     }); }
     { let form = Rc::clone(&form); let read = read.clone(); let show_form = show_form.clone(); styles.on_mouse_left_down(move |event| {
         let WindowEventData::MouseButton(m) = &event else { return; };
-        let Some(index) = m.event.get_position().and_then(|p| style_at(&styles, p.x)) else { return; };
+        let Some(index) = m.event.get_position().and_then(|p| style_at(&styles, p.x, p.y)) else { return; };
         let _ = read();
         form.borrow_mut().wrap = WRAPS[index].0;
         show_form();
@@ -252,9 +279,11 @@ pub(super) fn show(ribbon: &Ribbon, id: &NodeId) -> Result<(), String> {
         let paragraph = paragraph.ok_or("Only pictures in the body text can float")?;
         let (page_x, page_y) = form.page_origin(&section, paragraph_top.unwrap_or(section.margin_top_mm * MM_TO_PT));
         // Moving with the text measures from the anchor paragraph, as layout does.
-        let (reference, x_mm, y_mm) = match paragraph_top {
-            Some(top) if form.move_with_text => (AnchorReference::Paragraph, page_x / MM_TO_PT - section.margin_left_mm, (page_y - top) / MM_TO_PT),
-            _ => (AnchorReference::Page, page_x / MM_TO_PT, page_y / MM_TO_PT),
+        let (reference, x_mm, y_mm) = if form.move_with_text {
+            let (left, top) = origin.ok_or("Show the picture on a page first")?;
+            (AnchorReference::Paragraph, (page_x - left) / MM_TO_PT, (page_y - top) / MM_TO_PT)
+        } else {
+            (AnchorReference::Page, page_x / MM_TO_PT, page_y / MM_TO_PT)
         };
         Some(ImageAnchor { paragraph, reference, x_mm, y_mm, gap_mm: form.gap_mm, locked: form.lock })
     };

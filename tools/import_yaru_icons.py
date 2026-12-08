@@ -176,7 +176,7 @@ SYSTEM_ICON_SOURCES = {
     'new': 'actions/document-new', 'open': 'places/folder-open', 'save': 'devices/media-floppy',
     'print': 'actions/document-print', 'undo': 'actions/edit-undo', 'redo': 'actions/edit-redo',
     'cut': 'actions/edit-cut', 'copy': 'actions/edit-copy', 'paste': 'actions/edit-paste',
-    'search': 'actions/edit-find', 'margins': 'actions/document-page-setup',
+    'search': 'actions/edit-find', 'replace': 'actions/edit-find-replace', 'margins': 'actions/document-page-setup',
 }
 
 # Icons recoloured by Impress name: their grey body takes this RGB colour, so

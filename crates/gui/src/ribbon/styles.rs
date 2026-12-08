@@ -612,7 +612,7 @@ impl Ribbon{
     coordinated.insert(change.id.clone(),change);
     let mut normal=coordinated.remove(&normal_id).or_else(||sheet.get(&normal_id).cloned()).ok_or("Normal style is missing")?;
     if shortcut_changed {normal.formatting.extend(assignments);}
-    if let Some(language)=&default_language {normal.character.language=Some(language.clone());}
+    if let Some(language)=&default_language {normal.character.proofing_language=Some(language.clone());}
     coordinated.insert(normal_id,normal);
     self.edit_without_focus(|e|e.put_styles_with_selection(coordinated.into_values().collect()))?;
     if default_language.is_some() || template_shortcuts.is_some() {
@@ -621,12 +621,6 @@ impl Ribbon{
   } else { self.edit_without_focus(|e|e.put_styles_with_selection(vec![change]))?; }
   Ok(true)
  }
- pub(crate) fn highlight_dialog(&self) -> Result<(), String> {
-     let button = self.ui.highlight_button;
-     colour_menu::show(self, colour_menu::Kind::Highlight, crate::gtk_native::to_screen(&button,
-         wxdragon::geometry::Point::new(0, button.get_size().height)));
-     Ok(())
- }
  pub(crate) fn language_dialog(&self) -> Result<(), String> {
      self.show_spelling_menu();
      Ok(())
@@ -634,8 +628,8 @@ impl Ribbon{
  pub(crate) fn tabs_dialog(&self) -> Result<(), String> {
     let (tabs, default) = {
         let state = self.state.borrow();
-        (state.formatting_summary().tabs,
-            state.editor.document.styles.resolve_paragraph(Some(&model::StyleId::from(model::STYLE_NORMAL))).default_tab_mm.unwrap_or(model::DEFAULT_TAB_INTERVAL_MM))
+        let properties = state.editor.ruler_paragraph_properties_at_caret().unwrap_or_default();
+        (properties.tabs, properties.default_tab_mm.unwrap_or(model::DEFAULT_TAB_INTERVAL_MM))
     };
     if let Some(patch) = super::format_dialogs::edit_tab_stops(&self.ui.main_frame, tabs, default) {
         self.edit_formatting(|editor| editor.set_tab_settings(patch.tabs, patch.default_tab_mm))?;

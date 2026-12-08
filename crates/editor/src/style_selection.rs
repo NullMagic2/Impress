@@ -19,6 +19,7 @@ impl EditorState {
         if selection.is_collapsed() {
             let mut properties=self.formatting_summary().character;
             properties.language=self.typing_properties.language.clone();
+            properties.proofing_language=self.typing_properties.proofing_language.clone();
             characters.push(sample_character(properties));
         } else {
             for (node,start,end) in self.selected_paragraph_spans() {
@@ -31,6 +32,9 @@ impl EditorState {
             common!(font_family,font_slots,font_size_pt,bold,italic,underline,color,highlight,typography,right_to_left);
             // Inherited Normal English is not an explicit proofing choice.
             if first.language.is_some() && characters.iter().all(|c|c.language==first.language) {style.character.language=first.language.clone();}
+            if first.proofing_language.is_some() && characters.iter().all(|c| c.proofing_language == first.proofing_language) {
+                style.character.proofing_language = first.proofing_language.clone();
+            }
         }
         if style.kind==StyleKind::Paragraph {
             let paragraphs=self.selected_paragraph_ids().into_iter().filter_map(|node|self.paragraph(&node))
@@ -96,6 +100,7 @@ fn collect_characters(items:&[Inline],paragraph:Option<&StyleId>,sheet:&StyleShe
         Inline::Text(run) if !run.text.is_empty()=>{
             let mut properties=sheet.resolve_run(paragraph,run.style.as_ref(),&run.properties);
             properties.language=run.properties.language.clone();
+            properties.proofing_language=run.properties.proofing_language.clone();
             out.push(sample_character(properties));
         }
         Inline::Hyperlink(link)=>collect_characters(&link.content,paragraph,sheet,out),

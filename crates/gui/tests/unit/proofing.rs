@@ -106,3 +106,62 @@ fn imported_default_style_role_does_not_override_greek_detection_or_enter() {
     e.split_paragraph_with_language(language.as_deref()).unwrap();
     assert_eq!(selection_language(&e,"en-US").as_deref(),Some("el-GR"));
 }
+
+#[test]
+fn changing_dictionary_preserves_justified_lines_glyphs_and_caret_stops() {
+    let text = "AVoffice Ελληνική γλώσσα internationalization ".repeat(12);
+    let mut editor = editor(&text);
+    editor.apply_paragraph_properties(&model::ParagraphProperties {
+        alignment: Some(model::ParagraphAlignment::Justify),
+        ..Default::default()
+    }).unwrap();
+    editor.select_all();
+    editor.apply_character_properties(&CharacterProperties {
+        font_size_pt: Some(16.0), bold: Some(true), ..Default::default()
+    }).unwrap();
+    let typst = format_typst::export_structured(&editor.document);
+    let baseline = layout::LayoutEngine::default().layout_document(&editor.document).unwrap();
+    assert!(baseline.pages[0].hit_regions.iter().any(|r| r.visual_line > 0));
+    let id = editor.focus_position().unwrap().node_id;
+    for (start, end, dictionary) in [(1, 4, "fr-FR"), (0, text.len(), "el-GR")] {
+        editor.set_caret(id.clone(), start);
+        editor.extend_selection(id.clone(), end);
+        editor.apply_character_properties(&CharacterProperties {
+            proofing_language: Some(dictionary.into()),
+            ..Default::default()
+        }).unwrap();
+        assert_eq!(selection_language(&editor, "en-US").as_deref(), Some(dictionary));
+        assert_eq!(format_typst::export_structured(&editor.document), typst);
+        let result = layout::LayoutEngine::default().layout_document(&editor.document).unwrap();
+        assert_eq!(baseline.pages.len(), result.pages.len());
+        for (before, after) in baseline.pages.iter().zip(&result.pages) {
+            assert!(before.commands == after.commands, "drawing commands changed");
+            assert!(before.hit_regions == after.hit_regions, "line breaks or caret stops changed");
+        }
+    }
+}
+
+#[test]
+fn dictionary_and_text_language_are_independent_after_save() {
+    use format::DocumentFormat;
+    use std::io::Cursor;
+    for language in [None, Some("en-GB".to_owned())] {
+        let mut editor = editor("AVoffice");
+        editor.select_all();
+        editor.apply_character_properties(&CharacterProperties {
+            language: language.clone(),
+            proofing_language: Some("el-GR".into()),
+            ..Default::default()
+        }).unwrap();
+        for format in [&docx::DocxFormat as &dyn DocumentFormat, &format_native::NativeImpressFormat] {
+            let mut file = Cursor::new(Vec::new());
+            format.export(&editor.document, &mut file).unwrap();
+            file.set_position(0);
+            let loaded = format.import(&mut file).unwrap();
+            let p = model::document_paragraphs(&loaded)[0];
+            let model::Inline::Text(run) = &p.content[0] else { panic!("missing text") };
+            assert_eq!(run.properties.language, language);
+            assert_eq!(run.properties.proofing_language.as_deref(), Some("el-GR"));
+        }
+    }
+}

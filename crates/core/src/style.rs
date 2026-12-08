@@ -307,6 +307,9 @@ pub struct CharacterProperties {
     /// Background of the text advance box; "none" explicitly clears inheritance.
     #[serde(default)] pub highlight: Option<String>,
     pub language: Option<String>,
+    /// A dictionary override. This must never segment a shaping run or change hyphenation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proofing_language: Option<String>,
     /// Explicit run direction from DOCX `w:rtl`; `None` follows Unicode bidi.
     #[serde(default)] pub right_to_left: Option<bool>,
     /// OpenType shaping intent. Glyph IDs/advances are deliberately never
@@ -331,6 +334,7 @@ impl CharacterProperties {
         if other.underline.is_some() { self.underline = other.underline; }
         if other.color.is_some() { self.color = other.color.clone(); }
         if other.highlight.is_some() { self.highlight = other.highlight.clone(); }
+        if other.proofing_language.is_some() { self.proofing_language.clone_from(&other.proofing_language); }
         if other.language.is_some() { self.language = other.language.clone(); }
         if other.right_to_left.is_some() { self.right_to_left = other.right_to_left; }
         if other.typography.is_some() { self.typography = other.typography.clone(); }
@@ -391,8 +395,31 @@ pub enum LigatureMode {
     Discretionary,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DropCapPosition {
+    #[default]
+    None,
+    Dropped,
+    Margin,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DropCap {
+    pub position: DropCapPosition,
+    pub lines: u8,
+    pub distance_mm: f32,
+}
+
+impl Default for DropCap {
+    fn default() -> Self {
+        Self { position: DropCapPosition::None, lines: 3, distance_mm: 1.5 }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ParagraphProperties {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drop_cap: Option<DropCap>,
     /// Direct outline level: 1–9 includes this paragraph, 0 excludes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline_level: Option<u8>,
@@ -430,6 +457,7 @@ pub struct ParagraphProperties {
 
 impl ParagraphProperties {
     pub fn overlay(&mut self, other: &Self) {
+        if other.drop_cap.is_some() { self.drop_cap = other.drop_cap; }
         if other.outline_level.is_some() { self.outline_level = other.outline_level; }
         if other.contents_leader.is_some() { self.contents_leader = other.contents_leader; }
         if other.alignment.is_some() { self.alignment = other.alignment; }

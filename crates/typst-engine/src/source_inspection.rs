@@ -11,6 +11,8 @@ use typst::visualize::Paint;
 pub struct SourceText {
     pub range: Option<Range<usize>>,
     pub bounds: Rect,
+    pub paragraph: Option<usize>,
+    pub ink_edges: Option<(f32, f32)>,
     pub character: model::CharacterProperties,
 }
 
@@ -42,9 +44,33 @@ fn wrappers(world: &impl World, span: typst::syntax::Span) -> (bool,bool) {
     (underline,highlight)
 }
 
-pub(super) fn inspect(frame: &Frame, world: &impl World) -> Vec<SourceText> {
+type ParagraphIndex = HashMap<typst::syntax::Span, usize>;
+
+/// Keep inline formatting in its enclosing paragraph. Block boundaries and
+/// explicit paragraph breaks start a new group on either side.
+pub(super) fn paragraph_index(world: &impl World) -> ParagraphIndex {
+    fn visit(node: LinkedNode, paragraph: &mut usize, index: &mut ParagraphIndex) {
+        use typst::syntax::SyntaxKind;
+        let boundary = matches!(node.kind(), SyntaxKind::Parbreak | SyntaxKind::Heading
+            | SyntaxKind::ListItem | SyntaxKind::EnumItem | SyntaxKind::TermItem)
+            || node.get().cast::<ast::FuncCall>().is_some_and(|call|
+                matches!(call.callee(), ast::Expr::Ident(name) if matches!(name.as_str(),
+                    "block" | "par" | "align" | "parbreak" | "pagebreak")));
+        if boundary { *paragraph = node.offset(); }
+        index.insert(node.span(), *paragraph);
+        for child in node.children() { visit(child, paragraph, index); }
+        if boundary { *paragraph = node.range().end; }
+    }
+    let mut index = HashMap::new();
+    if let Ok(source) = world.source(world.main()) {
+        visit(LinkedNode::new(source.root()), &mut 0, &mut index);
+    }
+    index
+}
+
+pub(super) fn inspect(frame: &Frame, world: &impl World, paragraphs: &ParagraphIndex) -> Vec<SourceText> {
     let mut text = Vec::new(); let mut backgrounds = Vec::new();
-    walk(frame,Affine2D::IDENTITY,world,&mut text,&mut backgrounds,&mut HashMap::new());
+    walk(frame,Affine2D::IDENTITY,world,paragraphs,&mut text,&mut backgrounds,&mut HashMap::new());
     for run in &mut text {
         if run.character.highlight.as_deref()==Some("pending") {
             let middle=Point::new(run.bounds.x+run.bounds.width/2.0,run.bounds.y+run.bounds.height/2.0);
@@ -55,14 +81,14 @@ pub(super) fn inspect(frame: &Frame, world: &impl World) -> Vec<SourceText> {
     }
     text
 }
-fn walk(frame: &Frame, parent: Affine2D, world: &impl World, out: &mut Vec<SourceText>, backgrounds: &mut Vec<(Rect,String)>, cache: &mut SpanCache) {
+fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &ParagraphIndex, out: &mut Vec<SourceText>, backgrounds: &mut Vec<(Rect,String)>, cache: &mut SpanCache) {
     for (point,item) in frame.items() {
         let positioned=Affine2D::translation(point.x.to_pt() as f32,point.y.to_pt() as f32).then(parent);
         match item {
             FrameItem::Group(group) => {
                 let t=group.transform;
                 let matrix=Affine2D {sx:t.sx.get() as f32,kx:t.kx.get() as f32,ky:t.ky.get() as f32,sy:t.sy.get() as f32,tx:t.tx.to_pt() as f32,ty:t.ty.to_pt() as f32};
-                walk(&group.frame,matrix.then(positioned),world,out,backgrounds,cache);
+                walk(&group.frame,matrix.then(positioned),world,paragraphs,out,backgrounds,cache);
             }
             FrameItem::Shape(shape,_) => if let (Geometry::Rect(size),Some(fill))=(&shape.geometry,&shape.fill) {
                 if let Some(color)=hex(fill) { backgrounds.push((rectangle(positioned,0.0,0.0,size.x.to_pt() as f32,size.y.to_pt() as f32),color)); }
@@ -82,15 +108,27 @@ fn walk(frame: &Frame, parent: Affine2D, world: &impl World, out: &mut Vec<Sourc
                         start..(start+glyph.range().len()).min(span.end)
                     });
                     let bounds=rectangle(positioned,advance,-size*0.85,width.max(size*0.15),size*1.15);
-                    let record=SourceText {range,bounds,character:model::CharacterProperties {
+                    let ink_edges = item.font.ttf().glyph_bounding_box(ttf_parser::GlyphId(glyph.id)).map(|b| {
+                        let scale = size / item.font.units_per_em() as f32;
+                        let ink = rectangle(positioned,
+                            advance + glyph.x_offset.at(item.size).to_pt() as f32 + f32::from(b.x_min) * scale,
+                            -glyph.y_offset.at(item.size).to_pt() as f32 - f32::from(b.y_max) * scale,
+                            (f32::from(b.x_max)-f32::from(b.x_min))*scale, (f32::from(b.y_max)-f32::from(b.y_min))*scale);
+                        (ink.x,ink.max_x())
+                    });
+                    let paragraph = paragraphs.get(&glyph.span.0).copied();
+                    let record=SourceText {range,bounds,paragraph,ink_edges,character:model::CharacterProperties {
                         font_family:Some(item.font.info().family.to_string()),font_size_pt:Some(size),
                         bold:Some(variant.weight.to_number()>=600),italic:Some(variant.style!=typst::text::FontStyle::Normal),
                         color:hex(&item.fill),language:Some(language.clone()),underline:Some(underline),
                         highlight:highlight.then(||"pending".into()),..Default::default()
                     }};
                     if let Some(last)=out.last_mut().filter(|last|
-                        last.character==record.character && (last.bounds.y-record.bounds.y).abs()<0.01
+                        last.paragraph == paragraph && last.character==record.character && (last.bounds.y-record.bounds.y).abs()<0.01
                         && last.range.as_ref().zip(record.range.as_ref()).is_some_and(|(a,b)|a.end==b.start)) {
+                        if let Some((left, right)) = ink_edges {
+                            last.ink_edges = Some(last.ink_edges.map_or((left, right), |(a,b)| (left.min(a), right.max(b))));
+                        }
                         last.range.as_mut().unwrap().end=record.range.as_ref().unwrap().end;
                         let x=last.bounds.x.min(record.bounds.x);let right=last.bounds.max_x().max(record.bounds.max_x());
                         last.bounds.x=x;last.bounds.width=right-x;

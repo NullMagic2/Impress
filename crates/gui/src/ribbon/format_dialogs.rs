@@ -166,7 +166,13 @@ impl Chrome {
     pub(super) fn new(dialog: Dialog, card: Panel, tabs: &[(Button, &'static str)], pages: &[Panel], ok: (Button, &'static str),
            cancel: Option<Button>, footer: &[(Button, &'static str)], card_buttons: &[(Button, &'static str)]) -> Rc<Chrome> {
         let chrome = Rc::new(Chrome { dialog, card, tabs: tabs.iter().map(|t| t.0).collect(), pages: pages.to_vec(), current: Cell::new(0) });
-        for &(tab, label) in tabs { skin(tab, "tab", label, ""); }
+        for &(tab, label) in tabs {
+            skin(tab, "tab", label, "");
+            let extent = tab.get_text_extent(&crate::i18n::text(label));
+            let minimum = tab.get_min_size();
+            tab.set_min_size(Size::new(minimum.width.max(extent.width + tab.from_dip_int(24)),
+                                       minimum.height.max(extent.height + tab.from_dip_int(8))));
+        }
         ok.0.set_label(&crate::i18n::text(ok.1));
         for &(button, label) in footer { button.set_label(&crate::i18n::text(label)); }
         for &(button, label) in card_buttons { skin(button, "pane", label, ""); }
@@ -1058,7 +1064,9 @@ fn language_dialog(parent: Dialog, style: &mut Style, sheet: &StyleSheet, pendin
     ui.lng_note.wrap(ui.lng_dialog.from_dip_int(400));
     ui.lng_default.set_tooltip(&crate::i18n::text(&("Use this language for the document's Normal style")));
     for (name, tag) in LANGUAGES { ui.lng_list.append(&format!("{}  ·  {tag}",crate::i18n::text(name))); }
-    let shown = style.character.language.clone().or(sheet.resolve_character(style.based_on.as_ref()).language).unwrap_or_default();
+    let inherited = sheet.resolve_character(style.based_on.as_ref());
+    let shown = style.character.proofing_language.clone().or(inherited.proofing_language)
+        .or_else(|| style.character.language.clone()).or(inherited.language).unwrap_or_default();
     let select = { let ui = Rc::clone(&ui); move |tag: &str| {
         let lower = tag.to_ascii_lowercase();
         let index = LANGUAGES.iter().position(|(_, t)| t.to_ascii_lowercase() == lower)
@@ -1084,7 +1092,7 @@ fn language_dialog(parent: Dialog, style: &mut Style, sheet: &StyleSheet, pendin
     if accepted {
         let tag = ui.lng_tag.get_value().trim().to_owned();
         let valid = tag.len() <= 64 && tag.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-        if valid && tag != shown { style.character.language = Some(tag); }
+        if valid && tag != shown { style.character.proofing_language = Some(tag); }
         remember_changed(pending, &ui_only, &ui_before);
     }
     ui.lng_dialog.destroy();

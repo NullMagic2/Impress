@@ -42,6 +42,12 @@ pub fn queue(s:&mut CanvasState,command:AppCommand)->Result<(),String>{
                 match content{
                     system_clipboard::Content::Rich(f)=>{
                         if !f.warnings.is_empty(){notice=Some(format!("Pasted with format limitations: {}",f.warnings.iter().take(4).cloned().collect::<Vec<_>>().join("; ")));}
+                        if let Some(SelectedObject::Picture(id)) = &object {
+                            if editor::clipboard::bitmap::single_picture(&f).is_some() {
+                                let pos = staged.picture_paste_position(id).ok_or("Picture not found")?;
+                                staged.set_caret(pos.node_id, pos.byte_offset);
+                            }
+                        }
                         if f.table.is_some(){if let Some(SelectedObject::Cells{table_id,cell_ids})=&object{staged.paste_table_cells(&f,table_id,cell_ids)?;}else{staged.paste_fragment(&f)?;}}
                         else{if matches!(&object,Some(SelectedObject::Cells{..})){return Err("Paste a matching table rectangle, or click inside one cell first".into());}staged.paste_fragment(&f)?;}
                     },

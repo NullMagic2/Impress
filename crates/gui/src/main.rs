@@ -70,7 +70,7 @@ use wxdragon::{
     keycode::{
         WXK_BACK, WXK_DELETE, WXK_DOWN, WXK_END, WXK_ESCAPE, WXK_HOME, WXK_LEFT, WXK_NUMPAD_ENTER,
         WXK_ADD, WXK_NUMPAD_ADD, WXK_NUMPAD_SUBTRACT, WXK_PAGEDOWN, WXK_PAGEUP,
-        WXK_RETURN, WXK_RIGHT, WXK_SUBTRACT, WXK_TAB, WXK_UP, WXK_CONTROL,
+        WXK_RETURN, WXK_RIGHT, WXK_SUBTRACT, WXK_TAB, WXK_UP, WXK_CONTROL, WXK_ALT,
     },
     prelude::*,
     timer::Timer,
@@ -146,12 +146,14 @@ struct CanvasState {
     comments_visible: bool,
     revisions: ribbon::revision_tools::ReviewView,
     comment_leaders: Vec<render::ChromeShape>,
+    ruler_guide: ribbon::tab_ruler::RulerGuideState,
     pending_comment: Option<NodeId>,
     pending_new_comment: bool,
     /// The Layout Options button beside a selected picture was pressed: its
     /// rectangle in view pixels, for the Ribbon to open the Wrap Text menu below.
     layout_menu_request: Option<render::Rect>,
     pending_find: Option<bool>,
+    pending_insert_link: bool,
     pressed_content_choice: Option<(NodeId, u64)>,
     pending_content_choice: Option<(NodeId, u64)>,
     /// Ctrl+P: the Ribbon opens the Print dialog on its next poll.
@@ -232,8 +234,7 @@ fn main() {
         }
         ribbon::Ribbon::prepare(&ui);
         title_bar::install(&ui);
-        ui.main_frame.show(true);
-        ui.main_frame.centre();
+        placement::show_main(&ui.main_frame);
         // The main window ends the app when it closes. Without a top window,
         // wxWidgets waits for every top-level window to go, and the hidden
         // dialogs loaded at startup kept the process running after Close.
@@ -292,11 +293,12 @@ fn main() {
             comments_visible: true,
             revisions: Default::default(),
             comment_leaders: Vec::new(),
+            ruler_guide: Default::default(),
             equation_pane_slot: None,
             pending_comment: None,
             pending_new_comment: false,
             layout_menu_request: None,
-            pending_find: None, pressed_content_choice: None, pending_content_choice: None,
+            pending_insert_link: false, pending_find: None, pressed_content_choice: None, pending_content_choice: None,
             pending_print: false,
             pending_spelling: false,
             inline_spelling: Default::default(),
@@ -497,6 +499,7 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         overlay.chrome.extend(ribbon::content_controls::chrome(&state));
         overlay.chrome.extend(picture_chrome::chrome(&state));
         overlay.chrome.extend(state.comment_leaders.iter().cloned());
+        overlay.chrome.extend(ribbon::tab_ruler::chrome(&state));
         ribbon::revision_tools::adorn(&state, &mut overlay, &table_chrome);
         let dirty = state.needs_present;
         // Keep painting on the next ticks while visible tiles are still missing.
@@ -579,17 +582,20 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
                     drain_native_input(&mut state);
                     if state.input.active() { event.skip(false); return; }
                     let view_point = logical_to_view(position, state.pixel_scale);
+                    if state.ruler_guide.clear() { state.needs_present = true; }
                     state.pressed_content_choice = None;
                     if !mouse.event.event.shift_down() && !mouse.event.event.control_down() && !mouse.event.event.alt_down()
                         && ribbon::content_controls::press(&mut state, view_point) {
                         drop(state); focus_canvas(&down_canvas); down_canvas.refresh(false, None); event.skip(false); return;
                     }
-                    if (mouse.event.event.control_down() || wxdragon::utils::get_key_state(WXK_CONTROL)) && !mouse.event.event.alt_down() {
-                        if let Some(target)=hyperlinks::under(&state,view_point) {
+                    let ctrl = mouse.event.event.control_down() || wxdragon::utils::get_key_state(WXK_CONTROL);
+                    let alt = mouse.event.event.alt_down() || wxdragon::utils::get_key_state(WXK_ALT);
+                    if ctrl || alt {
+                        if let Some(hit) = hyperlinks::under(&state,view_point).filter(|hit| hit.follows(ctrl, alt)) {
                             state.dragging_selection=false;state.cell_drag_anchor=None;state.drag_pointer=None;
                             state.key_repeat=None;
                             drop(state);
-                            if let Err(error)=hyperlinks::follow(&down_state,&target) {down_state.borrow_mut().action_status=Some(error);}
+                            if let Err(error)=hyperlinks::follow(&down_state,&hit.target) {down_state.borrow_mut().action_status=Some(error);}
                             down_canvas.refresh(false,None);event.skip(false);return;
                         }
                     }
@@ -692,7 +698,9 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         if objects_ui::resize_guide(&state) != guide { state.needs_present = true; }
         let link=(!state.dragging_selection && state.object_drag.is_none()).then(||hyperlinks::under(&state,view_point)).flatten();
         let note_tip = if state.dragging_selection { None } else {
-            link.as_ref().map(|target|format!("{}\n{target}",i18n::text("Ctrl+click to follow link")))
+            link.as_ref().map(|hit| format!("{}\n{}", i18n::text(if hit.hyphenation {
+                "Ctrl+click or Alt+click to follow link"
+            } else { "Ctrl+click to follow link" }), hit.target))
                 .or_else(||footnote_ui::tooltip(&state, view_point))
         };
         let tooltip = (table_changed || picture_changed)
@@ -700,7 +708,7 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
             .or_else(|| (NOTE_TOOLTIP.with(|t| t.replace(note_tip.clone())) != note_tip).then(|| note_tip.clone().unwrap_or_default()));
         let mut pointer = objects_ui::hover(&state, view_point);
         if ribbon::content_controls::arrow_at(&state, view_point).is_some() { pointer = objects_ui::Pointer::Hand; }
-        if pointer==objects_ui::Pointer::Text && link.is_some() && wxdragon::utils::get_key_state(WXK_CONTROL) {
+        if pointer==objects_ui::Pointer::Text && link.as_ref().is_some_and(|hit| hit.follows(wxdragon::utils::get_key_state(WXK_CONTROL), wxdragon::utils::get_key_state(WXK_ALT))) {
             pointer=objects_ui::Pointer::Hand;
         }
         let needs_present = state.needs_present;
@@ -847,6 +855,11 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         }
         if key.cmd_down() && !key.alt_down() {
             if let Some(letter) = shortcut_letter {
+                if letter == 'K' && !key.shift_down() {
+                    key_state.borrow_mut().pending_insert_link = true;
+                    event.skip(false);
+                    return;
+                }
                 if matches!(letter,'F'|'H') {key_state.borrow_mut().pending_find=Some(letter=='H');event.skip(false);return;}
                 if letter=='P' {key_state.borrow_mut().pending_print=true;event.skip(false);return;}
                 if letter=='M' {
@@ -1313,7 +1326,7 @@ fn request_open(parent:&impl WxWidget,state:&Rc<RefCell<CanvasState>>)->Result<(
 fn choose_image_path(parent: &impl WxWidget) -> Option<PathBuf> {
     let dialog = FileDialog::builder(parent)
         .with_message(&crate::i18n::text(&("Insert picture")))
-        .with_wildcard(&crate::i18n::wildcard(&("Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF (*.gif)|*.gif|Bitmap (*.bmp)|*.bmp")))
+        .with_wildcard(&crate::i18n::wildcard(&("Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|GIF (*.gif)|*.gif|Bitmap (*.bmp)|*.bmp")))
         .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
         .build();
     if ({crate::placement::centre(&dialog);dialog.show_modal()}) != wxdragon::id::ID_OK { return None; }
@@ -1324,8 +1337,8 @@ fn image_insert_payload(path: &Path) -> Result<(String, Vec<u8>, f32, f32), Stri
     let data = std::fs::read(path).map_err(|e| format!("Could not read picture: {e}"))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let media_type = match ext.as_str() {
-        "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "bmp" => "image/bmp",
-        _ => return Err("Unsupported picture format. Use PNG, JPEG, GIF or BMP.".into()),
+        "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "bmp" => "image/bmp", "webp" => "image/webp",
+        _ => return Err("Unsupported picture format. Use WebP, PNG, JPEG, GIF or BMP.".into()),
     }.to_string();
     let (px_w, px_h) = image_pixel_dimensions(&data, &ext).ok_or("Could not determine picture dimensions.")?;
     if px_w == 0 || px_h == 0 { return Err("Picture dimensions are invalid.".into()); }
@@ -1345,6 +1358,7 @@ fn image_insert_payload(path: &Path) -> Result<(String, Vec<u8>, f32, f32), Stri
 
 fn image_pixel_dimensions(data: &[u8], ext: &str) -> Option<(u32, u32)> {
     match ext {
+        "webp" => image::ImageReader::with_format(std::io::Cursor::new(data), image::ImageFormat::WebP).into_dimensions().ok(),
         "png" if data.len() >= 24 && &data[..8] == b"\x89PNG\r\n\x1a\n" => {
             Some((u32::from_be_bytes(data[16..20].try_into().ok()?), u32::from_be_bytes(data[20..24].try_into().ok()?)))
         }
@@ -1739,6 +1753,7 @@ fn apply_key(state: &mut CanvasState, code: i32, shift: bool, cmd: bool) -> (boo
     if !consumed { return (false, false); }
     let mut waiting_for_typing_layout = false;
     if state.editor.revision != old_revision {
+        if state.ruler_guide.clear() { state.needs_present = true; }
         state.selected_object = None;
         state.preferred_caret_x_pt = None;
         state.caret_visual_line = None;

@@ -166,7 +166,7 @@ impl Ribbon {
                 if let Some(tag) = tag {
                     self.edit(|editor| {
                         editor.apply_character_properties(&CharacterProperties {
-                            language: Some(tag.clone()),
+                            proofing_language: Some(tag.clone()),
                             ..Default::default()
                         })
                     })

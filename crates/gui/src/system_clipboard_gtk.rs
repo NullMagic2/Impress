@@ -32,10 +32,10 @@ fn clipboard()->Result<Clipboard,String>{
     if c.is_null(){Err("The system clipboard is unavailable.".into())}else{Ok(c)}
 }
 
-struct Request {sender:mpsc::Sender<Result<Captured,String>>,captured:Captured,format:u32,plain:bool}
+struct Request {sender:mpsc::Sender<Result<Captured,String>>,captured:Captured,format:u32,image:Atom,plain:bool}
 pub fn capture(plain_only:bool)->Result<Captured,String>{
     let c=clipboard()?;let(sender,receiver)=mpsc::channel();
-    let request=Box::new(Request{sender,captured:Captured::default(),format:0,plain:plain_only});
+    let request=Box::new(Request{sender,captured:Captured::default(),format:0,image:ptr::null_mut(),plain:plain_only});
     unsafe{gtk_clipboard_request_targets(c,targets,Box::into_raw(request).cast());}
     Ok(Captured{pending:Some(receiver),..Default::default()})
 }
@@ -43,12 +43,19 @@ unsafe extern "C" fn targets(c:Clipboard,atoms:*mut Atom,count:i32,data:*mut c_v
     let mut request=Box::from_raw(data.cast::<Request>());
     let available=if atoms.is_null()||count<=0{&[][..]}else{std::slice::from_raw_parts(atoms,count as usize)};
     if !request.plain {
-        for (name,format) in [(PRIVATE,0),(HTML,1),(RTF,2),(c"application/rtf",2),(PNG,3)] {
+        request.image = [PNG, c"image/jpeg", c"image/webp", c"image/bmp", c"image/gif"]
+            .iter().map(|name| gdk_atom_intern_static_string(name.as_ptr()))
+            .find(|atom| available.contains(atom)).unwrap_or(ptr::null_mut());
+        for (name,format) in [(PRIVATE,0),(HTML,1),(RTF,2),(c"application/rtf",2)] {
             let atom=gdk_atom_intern_static_string(name.as_ptr());
             if available.contains(&atom){
                 request.format=format;
                 gtk_clipboard_request_contents(c,atom,contents,Box::into_raw(request).cast());return;
             }
+        }
+        if !request.image.is_null() {
+            request.format = 3;
+            gtk_clipboard_request_contents(c,request.image,contents,Box::into_raw(request).cast());return;
         }
     }
     gtk_clipboard_request_text(c,text,Box::into_raw(request).cast());
@@ -60,10 +67,14 @@ unsafe extern "C" fn contents(c:Clipboard,selection:*mut c_void,data:*mut c_void
     if length<0 || bytes.is_null(){
         if request.format==0 {let _=request.sender.send(Err("Could not read the Impress clipboard fragment. Try Paste again.".into()));return;}
     }else{
-        if length as usize>MAX_TRANSFER {let _=request.sender.send(Err("Clipboard data exceeds 128 MiB.".into()));return;}
+        if length as usize + request.captured.html.as_ref().map_or(0,Vec::len)>MAX_TRANSFER {let _=request.sender.send(Err("Clipboard data exceeds 128 MiB.".into()));return;}
         let bytes=std::slice::from_raw_parts(bytes,length as usize).to_vec();
-        match request.format {0=>request.captured.private=Some(bytes),1=>request.captured.html=Some(bytes),2=>request.captured.rtf=Some(bytes),_=>request.captured.png=Some(bytes)}
+        match request.format {0=>request.captured.private=Some(bytes),1=>request.captured.html=Some(bytes),2=>request.captured.rtf=Some(bytes),_=>request.captured.encoded_image=Some(bytes)}
         if request.format==0 {let _=request.sender.send(Ok(request.captured));return;}
+    }
+    if request.format == 1 && !request.image.is_null() {
+        request.format = 3;
+        gtk_clipboard_request_contents(c,request.image,contents,Box::into_raw(request).cast());return;
     }
     gtk_clipboard_request_text(c,text,Box::into_raw(request).cast());
 }}
@@ -71,7 +82,7 @@ unsafe extern "C" fn text(_c:Clipboard,value:*const c_char,data:*mut c_void){uns
     let mut request=Box::from_raw(data.cast::<Request>());
     if !value.is_null(){
         let value=CStr::from_ptr(value).to_bytes();
-        let existing=request.captured.html.as_ref().map_or(0,Vec::len)+request.captured.rtf.as_ref().map_or(0,Vec::len)+request.captured.png.as_ref().map_or(0,Vec::len);
+        let existing=request.captured.html.as_ref().map_or(0,Vec::len)+request.captured.rtf.as_ref().map_or(0,Vec::len)+request.captured.encoded_image.as_ref().map_or(0,Vec::len);
         if existing+value.len().saturating_mul(2)>MAX_TRANSFER {let _=request.sender.send(Err("Combined clipboard data exceeds 128 MiB.".into()));return;}
         request.captured.text=Some(String::from_utf8_lossy(value).encode_utf16().chain(Some(0)).flat_map(u16::to_le_bytes).collect());
     }

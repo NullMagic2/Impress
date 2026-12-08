@@ -165,7 +165,13 @@ pub fn export_docx(document: &Document, output: &mut dyn WriteSeek) -> FormatRes
         if resource.data.is_empty() { continue; }
         let Some((_, target)) = context.images.get(id).or_else(||context.embedded.get(id)) else { continue; };
         zip.start_file(format!("word/{target}"), options).map_err(zip_err)?;
-        zip.write_all(&resource.data)?;
+        if resource.media_type == "image/webp" {
+            let png = model::webp_to_png(&resource.data)
+                .map_err(|message| FormatError::Invalid { format: "DOCX", message })?;
+            zip.write_all(&png)?;
+        } else {
+            zip.write_all(&resource.data)?;
+        }
     }
 
     let mut custom_xml_names=BTreeSet::new();

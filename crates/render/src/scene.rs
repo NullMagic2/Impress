@@ -251,6 +251,8 @@ pub struct VectorPage {
     /// columns, table cells and header/footer reservations. Screen rulers use
     /// this layout metadata rather than guessing from the current caret.
     pub margin_rect: Option<Rect>,
+    /// Origins used by the paginator before wrapping text around anchored drawings.
+    pub picture_anchor_origins: std::collections::BTreeMap<String, Point>,
     /// Display value of a PAGE field; independent of the physical page index.
     pub page_number_label: Option<String>,
     /// A geometry-only page still participates in scrolling and navigation.
@@ -263,7 +265,7 @@ pub struct VectorPage {
 }
 
 impl VectorPage {
-    pub fn new(size: Size) -> Self { Self { size, margin_rect:None, page_number_label:None, has_paint:true, commands: Vec::new(), hit_regions: Vec::new(), object_regions: Vec::new(), review_cards:Vec::new() } }
+    pub fn new(size: Size) -> Self { Self { size, margin_rect:None, picture_anchor_origins:Default::default(), page_number_label:None, has_paint:true, commands: Vec::new(), hit_regions: Vec::new(), object_regions: Vec::new(), review_cards:Vec::new() } }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

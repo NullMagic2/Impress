@@ -59,7 +59,25 @@ pub(super) fn show(ribbon: &Ribbon) {
             state.editor.picture_shape(id).cloned().unwrap_or_default(),
         )
     };
-    let window = DialogBuilder::new(&ribbon.ui.main_frame, &crate::i18n::text("Crop to Shape"))
+    if let Some(choice) = choose(ribbon, "Crop to Shape", &current) {
+        let shape = model::ImageShape { preset: choice.preset.into(), adjustments: Default::default() };
+        if let Err(error) = ribbon.edit(|editor| editor.set_picture_shape(&picture, shape)) {
+            ribbon.state.borrow_mut().action_status = Some(error);
+        }
+    }
+}
+
+pub(super) fn insert(ribbon: &Ribbon) -> Result<(), String> {
+    let Some(choice) = choose(ribbon, "Shapes", &Default::default()) else { return Ok(()) };
+    let pixmap = draw_shape(choice.preset, 512, 3.0, (65, 115, 190)).ok_or("Unable to draw shape")?;
+    let data = pixmap.encode_png().map_err(|error| error.to_string())?;
+    ribbon.edit(|editor| editor.insert_inline_image("image/png".into(), Some(format!("{}.png", choice.preset)), data, 40.0, 40.0, Some(crate::i18n::text(choice.label))))?;
+    ribbon.focus_document();
+    Ok(())
+}
+
+fn choose(ribbon: &Ribbon, title: &str, current: &model::ImageShape) -> Option<&'static Choice> {
+    let window = DialogBuilder::new(&ribbon.ui.main_frame, &crate::i18n::text(title))
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .build();
     let dip = |value| window.from_dip_int(value);
@@ -74,7 +92,7 @@ pub(super) fn show(ribbon: &Ribbon) {
         )
         .build();
     category.set_name("picture_crop_category");
-    category.set_accessibility_label(&crate::i18n::text("Crop to Shape"));
+    category.set_accessibility_label(&crate::i18n::text(title));
     let initial_group = choices::CHOICES
         .iter()
         .find(|choice| choice.preset == current.preset)
@@ -171,17 +189,7 @@ pub(super) fn show(ribbon: &Ribbon) {
     window.centre();
     let accepted = window.show_modal() == ID_OK;
     window.destroy();
-    if accepted {
-        if let Some(choice) = selected.get().and_then(|index| choices::CHOICES.get(index)) {
-            let shape = model::ImageShape {
-                preset: choice.preset.into(),
-                adjustments: Default::default(),
-            };
-            if let Err(error) = ribbon.edit(|editor| editor.set_picture_shape(&picture, shape)) {
-                ribbon.state.borrow_mut().action_status = Some(error);
-            }
-        }
-    }
+    if accepted { selected.get().and_then(|index| choices::CHOICES.get(index)) } else { None }
 }
 
 fn preview_for(preset: &str, window: &impl WxWidget) -> Option<Bitmap> {
@@ -197,12 +205,26 @@ fn preview(preset: &str, side: u32) -> Option<Bitmap> {
         return Some(bitmap);
     }
     // Preserve a recognizable icon for Word presets without matching LibreOffice artwork.
-    let mut pixmap = tiny_skia::Pixmap::new(side, side)?;
     let inset = PREVIEW_INSET_DIP * side as f32 / PREVIEW_SIZE_DIP as f32;
+    let pixmap = draw_shape(preset, side, inset, PREVIEW_FILL_RGB)?;
+    // wx expects straight RGBA; Skia stores premultiplied components.
+    let rgba = pixmap
+        .pixels()
+        .iter()
+        .flat_map(|pixel| {
+            let color = pixel.demultiply();
+            [color.red(), color.green(), color.blue(), color.alpha()]
+        })
+        .collect::<Vec<_>>();
+    Bitmap::from_rgba(&rgba, side, side)
+}
+
+fn draw_shape(preset: &str, side: u32, inset: f32, fill_rgb: (u8, u8, u8)) -> Option<tiny_skia::Pixmap> {
+    let mut pixmap = tiny_skia::Pixmap::new(side, side)?;
     let size = side as f32 - 2.0 * inset;
     let geometry = render::picture_shapes::geometry(preset, &Default::default(), size, size)?;
     let mut fill = tiny_skia::Paint::default();
-    let (r, g, b) = PREVIEW_FILL_RGB;
+    let (r, g, b) = fill_rgb;
     fill.set_color_rgba8(r, g, b, 255);
     fill.anti_alias = true;
     let mut line = tiny_skia::Paint::default();
@@ -222,14 +244,5 @@ fn preview(preset: &str, side: u32) -> Option<Bitmap> {
             pixmap.stroke_path(&path, &line, &tiny_skia::Stroke::default(), transform, None);
         }
     }
-    // wx expects straight RGBA; Skia stores premultiplied components.
-    let rgba = pixmap
-        .pixels()
-        .iter()
-        .flat_map(|pixel| {
-            let color = pixel.demultiply();
-            [color.red(), color.green(), color.blue(), color.alpha()]
-        })
-        .collect::<Vec<_>>();
-    Bitmap::from_rgba(&rgba, side, side)
+    Some(pixmap)
 }

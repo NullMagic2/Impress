@@ -3,6 +3,7 @@
 mod interface_language;
 mod zoom_dialog;
 mod indent_settings;
+mod drop_cap;
 mod dialog_actions;
 mod document_info;
 mod input_dialog;
@@ -14,13 +15,14 @@ mod gallery_popup;
 mod style_gallery;
 mod style_context;
 mod tab_strip;
-mod tab_ruler;
+pub(crate) mod tab_ruler;
 mod ruler_geometry;
 mod ruler_indents;
 mod table_bar;
 mod bar_paint;
 mod picture_bar;
 mod picture_shapes;
+mod illustrations;
 mod table_picker;
 mod symbol_picker;
 mod inline_equation;
@@ -138,14 +140,14 @@ enum Action {
     New, Open, RecentFiles, Save, SaveAs, Recovery, Editor(AppCommand),
     Pdf, ImportPdf, Print, CommentNew, CommentDelete, CommentResolve, CommentStep(bool), StyleManager, ManageStyles, StyleGalleryMore, StylesClose, StyleNew, StyleModify, StyleApply, StyleInspect, StyleDelete, ClearDirect, Highlight, Hyphenation, TextLanguage,
     SearchOptions, SearchStep(bool), ReplaceOne, ReplaceAll,
-    Contents, ContentsUpdate, ContentsLevel, Footnotes, Bookmarks, Comments, TrackChanges, TextTracking, Spelling, Compatibility,
+    Contents, ContentsUpdate, ContentsLevel, Footnotes, InsertLink, CrossReference, Bookmarks, Comments, TrackChanges, TextTracking, Spelling, Compatibility,
     ReviewDisplay, ReviewMarkup, ReviewOriginalClose, ReviewPane, RevisionResolve(bool), RevisionStep(bool),
     EquationClose,
     SelectCells(u8), Table(crate::table_ui::TableOp), TablePosition, CloseTableTools, PictureAlign(u8), PictureDelete, ClosePictureTools, HeaderVariant(u8), HeaderFooterGo(bool), InsertField(u8), RemoveHeaderFooter, InsertNote(bool), NextFootnote(bool), ShowNotes, ExitHeaderFooter, ToggleRibbon, Help, CitationManager, SelectRibbonTab(u8), Brand, Unavailable,
-    GrowFont, ShrinkFont, FontColor, Typography, Align(ParagraphAlignment), Indent(f32), IndentSettings,
+    GrowFont, ShrinkFont, FontColor, Typography, DropCap, Align(ParagraphAlignment), Indent(f32), IndentSettings,
     Direction(ParagraphDirection), Symbol, PageBreak, ColumnBreak, SectionBreak, Landscape(bool),
-    Bullets, Numbering, InsertTable, InsertImage, PageNumber, HeaderFooter(bool), Columns,
-    ShowNavigation, Find, WordCount, View(ViewMode), FitWidth, FitPage, Zoom100, ZoomDialog,
+    Bullets, Numbering, InsertTable, InsertImage, InsertShape, InsertChart, InsertCaption, PageNumber, HeaderFooter(bool), Columns,
+    ShowNavigation, Find, OpenReplace, WordCount, View(ViewMode), FitWidth, FitPage, Zoom100, ZoomDialog,
     SourceFind(bool), SourceFindClose, SourceSearch(find_dialog::Operation),
     ToggleNavigation, CompileSource, AutoCompileSource, RegenerateSource, CopySource, SearchNavigation, ZoomStep(f32),
 }
@@ -191,6 +193,7 @@ struct EditKey {
     selection: Option<Selection>,
     typing: CharacterProperties,
     cells: Option<(NodeId, Vec<NodeId>)>,
+    picture_selected: bool,
 }
 
 type ScrollMetrics = (i32, i32, i32);
@@ -248,6 +251,7 @@ pub struct Ribbon {
     /// Header & Footer), to return to when they close.
     tab_before_tools: Cell<Option<usize>>,
     syncing: Cell<bool>,
+    tool_colours: RefCell<colour_menu::ToolColours>,
     last_key: RefCell<Option<EditKey>>,
     /// When the document, selection or typing format last changed.
     last_activity: Cell<Instant>,
@@ -329,6 +333,7 @@ impl Ribbon {
             ui, state, buttons,
             button_states: RefCell::new(vec![None; count]),
             dpi: Cell::new(0), prepared_pages: RefCell::default(), mode: Cell::new(ViewMode::Graphical), tab_index: Cell::new(1), table_tools: Cell::new(false), table_insert_requested: Cell::new(false), header_tools: Cell::new(false), picture_tools: Cell::new(false), tab_before_tools: Cell::new(None), syncing: Cell::new(false),
+            tool_colours: RefCell::new(colour_menu::ToolColours::load()),
             last_key: RefCell::new(None), last_activity: Cell::new(Instant::now()), last_poll: Cell::new(Instant::now() - Duration::from_secs(1)),
             last_status: RefCell::new(String::new()), last_title: RefCell::new(String::new()),
             word_count: RefCell::default(), last_scroll: Cell::new(None), navigation: RefCell::new(Vec::new()), navigation_revision: Cell::new(None),
@@ -403,6 +408,14 @@ impl Ribbon {
             if spec.disabled { spec.button.enable(false); continue; }
             let weak = Rc::downgrade(self);
             let action = spec.action;
+            if let Some(kind) = match action {
+                Action::FontColor => Some(colour_menu::Kind::Text),
+                Action::Highlight => Some(colour_menu::Kind::Highlight),
+                _ => None,
+            } {
+                colour_menu::bind_split(self, spec.button, action, kind);
+                continue;
+            }
             spec.button.on_click(move |_| { if let Some(ribbon) = weak.upgrade() { ribbon.run(action); } });
         }
         let weak = Rc::downgrade(self);
@@ -459,7 +472,7 @@ impl Ribbon {
                 if ribbon.handle_recent_files(event.get_id()) { return; }
                 if ribbon.handle_review_menu(event.get_id()) { return; }
                 if ribbon.handle_markup_menu(event.get_id()) { return; }
-                if ribbon.handle_table_context_menu(event.get_id()) { return; }
+                if ribbon.handle_native_context_menu(event.get_id()) { return; }
                 if ribbon.handle_spelling_menu(event.get_id()) { return; }
                 if let Some(mode) = ligature_mode { ribbon.commit_ligature_mode(mode); }
                 else if let Some(mode) = kerning_mode { ribbon.commit_kerning_mode(mode); }
@@ -604,6 +617,17 @@ impl Ribbon {
                 let align = match value { 0 => model::ImageAlignment::Left, 1 => model::ImageAlignment::Center, _ => model::ImageAlignment::Right };
                 self.edit(|e| e.align_picture(&id, align))?;
             }
+            Action::InsertShape => picture_shapes::insert(self)?,
+            Action::InsertChart => illustrations::chart(self)?,
+            Action::InsertCaption => {
+                let id = picture_layout::selected_picture(self).ok_or("Select a picture first")?;
+                self.edit_canvas(|state| {
+                    state.editor.insert_picture_caption(&id)?;
+                    state.selected_object = None;
+                    Ok(())
+                })?;
+                self.focus_document();
+            }
             Action::PictureDelete => { objects_ui::delete_selection(&mut self.state.borrow_mut())?; self.sync_context(); self.focus_document(); }
             Action::ClosePictureTools => { objects_ui::deselect(&mut self.state.borrow_mut()); self.sync_context(); self.focus_document(); }
             Action::HeaderVariant(value) => {
@@ -648,11 +672,8 @@ impl Ribbon {
                 self.edit_formatting(|editor| editor.apply_character_properties(&CharacterProperties { font_size_pt: Some(next), ..Default::default() }))?;
             }
             Action::Typography => self.show_typography_menu(),
-            Action::FontColor => {
-                let button = self.ui.font_color_button;
-                colour_menu::show(self, colour_menu::Kind::Text, crate::gtk_native::to_screen(&button,
-                    wxdragon::geometry::Point::new(0, button.get_size().height)));
-            }
+            Action::DropCap => drop_cap::show(self)?,
+            Action::FontColor => colour_menu::apply_current(self, colour_menu::Kind::Text)?,
             Action::Align(alignment) => self.edit_formatting(|e| e.apply_paragraph_properties(&ParagraphProperties { alignment: Some(alignment), ..Default::default() }))?,
             Action::Direction(direction) => self.edit_formatting(|e| e.apply_paragraph_properties(&ParagraphProperties { direction: Some(direction), ..Default::default() }))?,
             Action::Indent(direction) => {
@@ -721,6 +742,7 @@ impl Ribbon {
             Action::ToggleNavigation => self.show_navigation(!self.ui.navigator_panel.is_shown()),
             Action::ShowNavigation => { self.ui.navigation_search.change_value(""); self.navigation_revision.set(None); self.search_cursor.set(None); self.search_report.borrow_mut().take(); self.sync_find_from_navigation(); self.show_navigation(true); }
             Action::Find => self.open_find_dialog(false),
+            Action::OpenReplace => self.open_find_dialog(true),
             Action::SearchNavigation => {self.search_due.set(Instant::now());self.navigation_revision.set(None);self.populate_navigation();},
             Action::SearchOptions => self.search_options_dialog(),
             Action::SearchStep(forward) => self.search_step(forward),
@@ -736,7 +758,7 @@ impl Ribbon {
             Action::StyleInspect => self.inspect_pane_style(),
             Action::StyleDelete => self.delete_pane_style()?,
             Action::ClearDirect => self.edit_formatting(EditorState::clear_direct_formatting)?,
-            Action::Highlight => self.highlight_dialog()?,
+            Action::Highlight => colour_menu::apply_current(self, colour_menu::Kind::Highlight)?,
             Action::Hyphenation => self.show_hyphenation_menu(),
             Action::TextLanguage => self.language_dialog()?,
             Action::TablePosition => table_position::table_position(self)?,
@@ -760,6 +782,7 @@ impl Ribbon {
             Action::Contents => contents_menu::show(self),
             Action::ContentsUpdate => { contents_menu::update(self)?; self.focus_document(); }
             Action::ContentsLevel => contents_menu::show_levels(self),
+            Action::InsertLink => self.insert_link()?, Action::CrossReference => self.cross_reference()?,
             Action::Footnotes => self.footnotes()?, Action::Bookmarks => self.bookmarks()?,
             Action::Comments => { let pane = self.comments.borrow().clone(); if let Some(p) = pane { p.show(!p.shown()); } }
             Action::CommentNew => { let pane = self.comments.borrow().clone(); if let Some(p) = pane { p.new_comment(); } }
@@ -1513,6 +1536,7 @@ impl Ribbon {
         if print { self.run(Action::Print); }
         let spelling = std::mem::take(&mut self.state.borrow_mut().pending_spelling);
         if spelling { self.run(Action::Spelling); }
+        if std::mem::take(&mut self.state.borrow_mut().pending_insert_link) { self.run(Action::InsertLink); }
         let find=self.state.borrow_mut().pending_find.take();
         if let Some(replace)=find { self.open_find_dialog(replace); }
         self.poll_search();
@@ -1558,7 +1582,8 @@ impl Ribbon {
             };
             let key = EditKey { revision: state.editor.revision, tracking: state.editor.document.review.tracking_enabled(),
                 selection: state.editor.selection.clone(),
-                typing: state.editor.typing_properties.clone(), cells };
+                typing: state.editor.typing_properties.clone(), cells,
+                picture_selected: matches!(state.selected_object, Some(objects_ui::SelectedObject::Picture(_))) };
             let pages = state.vector_document.pages.len().max(1);
             let visible = state.viewport.visible_pages(&state.vector_document);
             let page = state.overlay.caret.as_ref().map(|caret| caret.page_index)
@@ -1644,7 +1669,7 @@ impl Ribbon {
             self.refresh_styles_pane();
             let (format, section) = if let Some(format)=self.source_format() {(format,None)} else { let state = self.state.borrow(); (state.formatting_summary(), state.editor.section_properties_at_caret()) };
             self.sync_format(&format, section.as_ref());
-            self.sync_buttons(&format, section.as_ref(), can_undo, can_redo, key.cells.is_some() || key.selection.as_ref().is_some_and(|s| !s.is_collapsed()));
+            self.sync_buttons(&format, section.as_ref(), can_undo, can_redo, key.picture_selected || key.cells.is_some() || key.selection.as_ref().is_some_and(|s| !s.is_collapsed()));
             self.last_key.replace(Some(key.clone()));
             self.last_activity.set(Instant::now());
         }
@@ -1656,10 +1681,11 @@ impl Ribbon {
     fn sync_format(&self, format: &FormattingSummary, section: Option<&SectionProperties>) {
         let enabled = self.graphical_editing();
         let rgb = |value:Option<&str>|value.and_then(styles::hex_colour).map(|c|[c.r,c.g,c.b]);
-        let text_colour=rgb(format.character.color.as_deref()).map(art::ColourIndicator::Colour)
+        let tools = self.tool_colours.borrow();
+        let text_colour=rgb(tools.get(colour_menu::Kind::Text).or(format.character.color.as_deref())).map(art::ColourIndicator::Colour)
             .unwrap_or(if enabled {art::ColourIndicator::Colour([0,0,0])} else {art::ColourIndicator::NoColour});
         skin::colour(&self.ui.font_color_button, text_colour);
-        skin::colour(&self.ui.highlight_button, rgb(format.character.highlight.as_deref()).map(art::ColourIndicator::Colour).unwrap_or(art::ColourIndicator::NoColour));
+        skin::colour(&self.ui.highlight_button, rgb(tools.get(colour_menu::Kind::Highlight).or(format.character.highlight.as_deref())).map(art::ColourIndicator::Colour).unwrap_or(art::ColourIndicator::NoColour));
         self.ui.font_family_combo.enable(enabled);
         self.ui.font_family_input.enable(enabled);
         for combo in [self.ui.font_size_combo, self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(enabled); }
@@ -1706,6 +1732,8 @@ impl Ribbon {
             let enabled = !spec.disabled && match spec.action {
                 Action::StyleApply | Action::StyleModify | Action::StyleInspect | Action::StyleDelete => self.styles_view.borrow().has_selection(),
                 Action::Editor(AppCommand::Undo) => undo,
+                Action::InsertShape | Action::InsertChart => self.graphical_editing(),
+                Action::InsertCaption => self.graphical_editing() && picture_layout::selected_picture(self).is_some(),
                 Action::CommentDelete => comment_notes::current(&self.state.borrow()).is_some(),
                 Action::CommentResolve => {
                     let state = self.state.borrow();
@@ -1719,7 +1747,7 @@ impl Ribbon {
                 Action::Contents | Action::ContentsLevel => self.graphical_editing(),
                 Action::ContentsUpdate => self.graphical_editing()
                     && !self.state.borrow().editor.document.review.contents_paragraphs.is_empty(),
-                Action::Editor(_) | Action::GrowFont | Action::ShrinkFont | Action::FontColor | Action::Highlight | Action::Typography |
+                Action::Editor(_) | Action::GrowFont | Action::ShrinkFont | Action::FontColor | Action::Highlight | Action::Typography | Action::DropCap |
                     Action::Align(_) | Action::Direction(_) | Action::Indent(_) | Action::Symbol | Action::PageBreak | Action::SectionBreak
                     | Action::ClearDirect | Action::TextLanguage | Action::Hyphenation | Action::Bullets | Action::Numbering
                     | Action::Landscape(_) | Action::Columns => self.graphical_editing(),

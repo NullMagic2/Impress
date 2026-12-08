@@ -467,13 +467,26 @@ pub(crate) fn anchor_paragraph(state:&CanvasState,page:usize,top:f32)->Option<No
     let chosen=above.or_else(||starts.iter().min_by(|a,b|a.1.total_cmp(&b.1)))?;
     Some(NodeId::from(chosen.0))
 }
+/// Convert a page-space drop to the same origin the paginator uses. The first
+/// visible glyph may have been pushed below the picture by top-and-bottom wrap.
+pub(crate) fn paragraph_origin(state: &CanvasState, page: usize, paragraph: &NodeId) -> Option<(f32, f32)> {
+    let page = state.vector_document.pages.get(page)?;
+    if let Some(point) = page.picture_anchor_origins.get(&paragraph.0) {
+        return Some((point.x, point.y));
+    }
+    let top = page.hit_regions.iter().filter(|r| r.node_id == paragraph.0)
+        .map(|r| r.rect.y).reduce(f32::min)?;
+    Some((page.margin_rect?.x, top))
+}
+
 /// Drops an inline picture where it was freely moved: it floats there,
 /// anchored to the paragraph above, in one undo step. Pictures that cannot
 /// float (in tables, headers or multi-column sections) move within the text
 /// to `fallback` instead.
 fn float_at(state:&mut CanvasState,id:&NodeId,page:usize,rect:Rect,fallback:Option<DocumentPosition>)->Result<(),String> {
     let floated=anchor_paragraph(state,page,rect.y).ok_or_else(||"Drop the picture on a page with text to anchor it to.".to_string()).and_then(|paragraph|{
-        let anchor=ImageAnchor{paragraph,reference:AnchorReference::Page,x_mm:rect.x/MM_TO_PT,y_mm:rect.y/MM_TO_PT,gap_mm:FREE_PICTURE_GAP_MM,locked:false};
+        let (x, y) = paragraph_origin(state, page, &paragraph).ok_or("Show the picture on a page first")?;
+        let anchor=ImageAnchor{paragraph,reference:AnchorReference::Paragraph,x_mm:(rect.x-x)/MM_TO_PT,y_mm:(rect.y-y)/MM_TO_PT,gap_mm:FREE_PICTURE_GAP_MM,locked:false};
         state.editor.position_picture(id,anchor,FREE_PICTURE_WRAP)
     });
     match (floated,fallback) {

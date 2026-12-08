@@ -213,6 +213,15 @@ impl EditorState {
         }
         None
     }
+    /// Paste beside the selected object, including when the last text caret
+    /// was in a different paragraph from a floating picture.
+    pub fn picture_paste_position(&self, id: &NodeId) -> Option<DocumentPosition> {
+        self.object_text_position(id).map(|mut pos| {
+            pos.byte_offset += INLINE_OBJECT_MARKER.len();
+            pos
+        }).or_else(|| self.picture_body_paragraph(id).map(|paragraph| DocumentPosition::new(paragraph, 0)))
+    }
+
     fn finish_object_delete(&mut self, position: Option<DocumentPosition>) {
         if let Some(position) = position {
             self.set_caret(position.node_id, position.byte_offset);

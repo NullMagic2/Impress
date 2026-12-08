@@ -135,3 +135,74 @@ fn dragging_snaps_indent_values_to_their_own_paragraph_boundaries() {
     assert_eq!(right.value(Handle::Right), right.right);
     assert_eq!(first.value(Handle::FirstLine), first.first);
 }
+
+#[test]
+fn horizontal_labels_clear_major_ticks_and_ticks_align_on_device_pixels() {
+    use super::super::ruler_indents::pixel_aligned;
+    use super::super::tab_ruler::{centered_line_start, horizontal_label_top};
+
+    // On a 34-DIP ruler with 2-DIP inset and 6-DIP major ticks, major ticks start at y = 26.
+    let major_tick_top = 34 - 2 - 6;
+    for label_height in [12, 14, 16, 18] {
+        let top = horizontal_label_top(major_tick_top, label_height, 1, 1);
+        assert!(
+            top + label_height <= major_tick_top,
+            "label bottom ({}) must not overlap major tick top ({major_tick_top})",
+            top + label_height
+        );
+    }
+
+    // At 2× scale, a 1-DIP tick centred at 125.5 logical px spans device pixels [250, 252],
+    // centred on device pixel 251 (matching pixel_aligned(125.5, 2.0)).
+    let aligned = pixel_aligned(125.5, 2.0);
+    let start = centered_line_start(125.5, 1.0, 2.0);
+    assert!((start + 0.5 - aligned).abs() < 0.001);
+    assert!((centered_line_start(125.2, 1.0, 1.0) - 125.0).abs() < 0.001);
+}
+
+#[test]
+fn default_tab_marks_follow_active_interval_custom_stops_and_indents() {
+    use super::super::ruler_indents::Indents;
+    use super::super::tab_ruler::default_tab_positions;
+    use model::{TabAlignment, TabLeader, TabStop};
+    let indents = Indents { left: 12.0, right: 13.0, first: -2.0 };
+    assert_eq!(default_tab_positions(&[], 7.5, indents, 60.0), vec![15.0,22.5,30.0,37.5,45.0]);
+    let stop = TabStop { position_mm: 31.0, alignment: TabAlignment::Center, leader: TabLeader::None };
+    assert_eq!(default_tab_positions(&[stop.clone()], 10.0, indents, 60.0), vec![40.0]);
+    // Bar tabs draw a rule and do not suppress default alignment stops.
+    assert_eq!(default_tab_positions(&[TabStop { alignment: TabAlignment::Bar, ..stop }],
+        10.0, indents, 60.0), vec![20.0,30.0,40.0]);
+    assert!(default_tab_positions(&[], f32::NAN, indents, 60.0).iter().all(|v|v.is_finite()));
+}
+
+#[test]
+fn vertical_paragraph_marks_use_only_active_paragraph_and_include_spacing() {
+    use super::super::tab_ruler::paragraph_span;
+    let mut page = VectorPage::new(Size::new(600.0,800.0));
+    for (id, y) in [("active",100.0),("active",116.0),("other",400.0)] {
+        page.hit_regions.push(render::TextHitRegion { node_id:id.into(), visual_line:0,
+            byte_range:0..1, rect:Rect::new(70.0,y,100.0,14.0), vertical:false, caret_stops:vec![] });
+    }
+    let props = model::ParagraphProperties { space_before_pt:Some(8.0),
+        space_after_pt:Some(10.0), ..Default::default() };
+    assert_eq!(paragraph_span(&page,"active",&props),Some([92.0,100.0,130.0,140.0]));
+    assert_eq!(paragraph_span(&page,"missing",&props),None);
+}
+
+#[test]
+fn cell_ruler_uses_asymmetric_inherited_padding_and_narrow_cell_clamp() {
+    let mut table = model::Table { id:model::NodeId::new(), rows:vec![], properties:Default::default() };
+    table.properties.cell_margins = Some(model::TableCellMargins {
+        left_mm:Some(4.0), right_mm:Some(2.0), ..Default::default()
+    });
+    let cell = model::TableCell { id:model::NodeId::new(), blocks:vec![].into(),
+        column_span:1, row_span:1, width_mm:None, shading:None, borders:None,
+        vertical_alignment:Default::default(), text_direction:None,
+        margins:Some(model::TableCellMargins { left_mm:Some(6.0), ..Default::default() }) };
+    let (start,width) = table_text_band(Rect::new(80.0,20.0,160.0,60.0),&table,&cell);
+    assert!((start-(80.0+6.0*72.0/25.4)).abs()<0.001);
+    assert!((width-(160.0-8.0*72.0/25.4)).abs()<0.001);
+    let (start,width) = table_text_band(Rect::new(80.0,20.0,10.0,60.0),&table,&cell);
+    assert!((start-86.75).abs()<0.001);
+    assert!((width-1.0).abs()<0.001);
+}

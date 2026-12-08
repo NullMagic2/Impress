@@ -640,10 +640,20 @@ pub(super) fn import_table(html:&str)->Result<Option<ClipboardFragment>,String>{
 }
 }
 pub fn import(html:&str)->Result<ClipboardFragment,String>{
-    if let Some(result)=tables::import_table(html)? { return Ok(result); }
-    import_prose(html)
+    import_for_clipboard(html).map(|(fragment, _)| fragment)
+}
+
+/// A browser may offer the pixels separately from an HTML image URL.
+pub fn import_for_clipboard(html: &str) -> Result<(ClipboardFragment, bool), String> {
+    if let Some(table) = tables::import_table(html)? { return Ok((table, false)); }
+    parse_prose(html)
 }
 fn import_prose(html:&str)->Result<ClipboardFragment,String>{
+    parse_prose(html).map(|(fragment, _)| fragment)
+}
+fn parse_prose(html:&str)->Result<(ClipboardFragment,bool),String>{
+    let mut image_count = 0;
+    let mut contains_text = false;
     if html.len()>MAX{return Err("HTML clipboard exceeds 32 MiB".into());}
     let mut result=ClipboardFragment{paragraphs:Vec::new(),plain_text:String::new(),resources:BTreeMap::new(),lists:BTreeMap::new(),..Default::default()};
     let mut p=empty();let mut style=Style::default();let mut stack:Vec<(String,Style)>=Vec::new();let mut pos=0;let mut skip:Option<String>=None;
@@ -654,6 +664,7 @@ fn import_prose(html:&str)->Result<ClipboardFragment,String>{
             let len=rest.find('<').unwrap_or(rest.len());let mut text=entities(&rest[..len]);pos+=len;
             if skip.is_some(){continue;}
             if !style.pre{let mut s=String::new();let mut space=false;for c in text.chars(){if c.is_ascii_whitespace(){if !space{s.push(' ');}space=true;}else{s.push(c);space=false;}}text=s;if p.content.is_empty(){text=text.trim_start_matches(' ').to_string();}}
+            contains_text |= !text.trim().is_empty();
             push_text(&mut p,&text,&style);continue;
         }
         let mut quoted=None;let mut end=None;for(i,c)in rest.char_indices().skip(1){if let Some(q)=quoted{if c==q{quoted=None;}}else if c=='\''||c=='"'{quoted=Some(c);}else if c=='>'{end=Some(i);break;}}
@@ -666,9 +677,10 @@ fn import_prose(html:&str)->Result<ClipboardFragment,String>{
         if closing{if let Some(i)=stack.iter().rposition(|(n,_)|n==&name){style=stack[i].1.clone();stack.truncate(i);}continue;}
         if name=="br"{p.content.push(Inline::LineBreak{id:NodeId::new()});continue;}
         if name=="img"{
+            image_count += 1;
             if let Some(src)=a.get("src"){
                 if let Some((mime,data))=src.strip_prefix("data:").and_then(|s|s.split_once(";base64,")){
-                    if matches!(mime,"image/png"|"image/jpeg"|"image/gif"|"image/bmp"){
+                    if matches!(mime,"image/png"|"image/jpeg"|"image/gif"|"image/bmp"|"image/webp"){
                         let data=unb64(data)?;let resource=ResourceId::new();result.resources.insert(resource.clone(),ClipboardResource{media_type:mime.into(),original_name:None,data});
                         let dimension=|name|a.get(name).and_then(|v|v.parse::<f32>().ok()).filter(|n|n.is_finite()&&*n>0.0).map(|n|(n*25.4/96.0).clamp(0.1,1000.0)).unwrap_or(25.4);
                         p.content.push(Inline::Image(model::InlineImage{id:NodeId::new(),resource,width_mm:dimension("width"),height_mm:dimension("height"),alt_text:a.get("alt").cloned(),effects:Default::default()}));continue;
@@ -683,8 +695,9 @@ fn import_prose(html:&str)->Result<ClipboardFragment,String>{
         if let Some(v)=a.get("style"){apply_css(&mut style,v);if block{for d in v.split(';'){if let Some((k,v))=d.split_once(':'){if k.trim().eq_ignore_ascii_case("text-align"){p.properties.alignment=Some(match v.trim(){"center"=>model::ParagraphAlignment::Center,"right"=>model::ParagraphAlignment::Right,"justify"=>model::ParagraphAlignment::Justify,_=>model::ParagraphAlignment::Left});}}}}}
         if let Some(c)=a.get("color"){style.properties.color=color(c);}if let Some(f)=a.get("face"){style.properties.font_family=Some(f.clone());}
     }
+    let needs_picture = image_count == 1 && !contains_text && result.resources.is_empty();
     if !p.content.is_empty(){result.paragraphs.push(p);}if result.paragraphs.is_empty(){return Err("HTML contains no editable content".into());}
-    result.plain_text=result.paragraphs.iter().map(|p|paragraph_flat_text(&Paragraph { id: NodeId::new(), style: p.style.clone(), properties: p.properties.clone(), content: (p.content.clone()).into() })).collect::<Vec<_>>().join("\n");result.validate()?;Ok(result)
+    result.plain_text=result.paragraphs.iter().map(|p|paragraph_flat_text(&Paragraph { id: NodeId::new(), style: p.style.clone(), properties: p.properties.clone(), content: (p.content.clone()).into() })).collect::<Vec<_>>().join("\n");result.validate()?;Ok((result,needs_picture))
 }
 const BASE:&[u8;64]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn b64(data:&[u8])->String{let mut s=String::new();for c in data.chunks(3){let n=((c[0]as u32)<<16)|((c.get(1).copied().unwrap_or(0)as u32)<<8)|c.get(2).copied().unwrap_or(0)as u32;s.push(BASE[(n>>18)as usize]as char);s.push(BASE[((n>>12)&63)as usize]as char);s.push(if c.len()>1{BASE[((n>>6)&63)as usize]as char}else{'='});s.push(if c.len()>2{BASE[(n&63)as usize]as char}else{'='});}s}

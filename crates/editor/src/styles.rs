@@ -190,4 +190,366 @@ impl EditorState{
     pub fn set_tab_stops(&mut self, tabs: Vec<TabStop>) -> Result<(), String> {
         self.set_tab_settings(Some(tabs), None)
     }
+
+    /// The paragraph style governing the focused paragraph, if present in the stylesheet.
+    pub fn active_paragraph_style_id(&self) -> Option<StyleId> {
+        let focus = self.focus_position()?;
+        let paragraph = self.paragraph(&focus.node_id)?;
+        let id = paragraph
+            .style
+            .clone()
+            .or_else(|| self.document.styles.default_paragraph_style.clone())
+            .unwrap_or_else(|| StyleId::from(STYLE_NORMAL));
+        self.document
+            .styles
+            .get(&id)
+            .filter(|style| style.kind == StyleKind::Paragraph)
+            .map(|_| id)
+    }
+
+    /// Resolved paragraph properties of the active paragraph style (without direct overrides).
+    pub fn active_style_paragraph_properties(&self) -> Option<ParagraphProperties> {
+        let id = self.active_paragraph_style_id()?;
+        Some(self.document.styles.resolve_paragraph(Some(&id)))
+    }
+
+    /// Apply ruler spacing/indent adjustments to the active paragraph style and
+    /// clear conflicting direct overrides on selected paragraphs using that style.
+    pub fn apply_style_paragraph_properties(
+        &mut self,
+        patch: &ParagraphProperties,
+    ) -> Result<(), String> {
+        for v in [
+            patch.space_before_pt,
+            patch.space_after_pt,
+            patch.line_spacing,
+            patch.left_indent_mm,
+            patch.right_indent_mm,
+            patch.first_line_indent_mm,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !v.is_finite() {
+                return Err("Paragraph measurements must be finite numbers.".into());
+            }
+        }
+        if patch.line_spacing.is_some_and(|v| !(0.5..=10.0).contains(&v)) {
+            return Err("Line spacing must be between 0.5 and 10.".into());
+        }
+        let Some(style_id) = self.active_paragraph_style_id() else {
+            return self.apply_paragraph_properties(patch);
+        };
+        let default_style = self
+            .document
+            .styles
+            .default_paragraph_style
+            .clone()
+            .unwrap_or_else(|| StyleId::from(STYLE_NORMAL));
+        let before_styles = self.document.styles.clone();
+        let mut after_styles = before_styles.clone();
+        if let Some(style) = after_styles.styles.get_mut(&style_id) {
+            style.paragraph.overlay(patch);
+        }
+        validate_styles(&after_styles)?;
+        let mut changes = Vec::new();
+        if after_styles != before_styles {
+            changes.push(Mutation::StylesChanged {
+                before: before_styles,
+                after: after_styles,
+            });
+        }
+        for id in self.selected_paragraph_ids() {
+            let before = self.paragraph(&id).cloned().ok_or("Paragraph not found")?;
+            let mut after = before.clone();
+            let effective_style = before.style.as_ref().unwrap_or(&default_style);
+            if *effective_style == style_id {
+                if after.style.is_none() {
+                    after.style = Some(style_id.clone());
+                }
+                clear_patched_paragraph_fields(&mut after.properties, patch);
+            } else {
+                after.properties.overlay(patch);
+            }
+            if after != before {
+                changes.push(Mutation::ParagraphChanged { id, before, after });
+            }
+        }
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let mut staged = self.clone();
+        for change in &changes {
+            apply_mutation(&mut staged.document, change, true)?;
+        }
+        staged.commit("Ruler style spacing", changes, self.selection.clone(), None)?;
+        *self = staged;
+        Ok(())
+    }
+
+    /// Add, move, or remove a tab stop on the active paragraph style in one undo step.
+    pub fn edit_style_tab_stop(
+        &mut self,
+        old_mm: Option<f32>,
+        stop: Option<TabStop>,
+    ) -> Result<(), String> {
+        let Some(style_id) = self.active_paragraph_style_id() else {
+            return self.edit_tab_stop(old_mm, stop);
+        };
+        let default_style = self
+            .document
+            .styles
+            .default_paragraph_style
+            .clone()
+            .unwrap_or_else(|| StyleId::from(STYLE_NORMAL));
+        let mut tabs = self
+            .paragraph_properties_at_caret()
+            .and_then(|p| p.tabs)
+            .unwrap_or_else(|| {
+                self.document
+                    .styles
+                    .resolve_paragraph(Some(&style_id))
+                    .tabs
+                    .unwrap_or_default()
+            });
+        tabs.retain(|tab| {
+            !old_mm.is_some_and(|position| {
+                (position - tab.position_mm).abs() < model::TAB_POSITION_EPSILON_MM
+            }) && !stop.as_ref().is_some_and(|new| {
+                (new.position_mm - tab.position_mm).abs() < model::TAB_POSITION_EPSILON_MM
+            })
+        });
+        if let Some(stop) = &stop {
+            tabs.push(stop.clone());
+        }
+        tabs.sort_by(|a, b| a.position_mm.total_cmp(&b.position_mm));
+        validate_tabs(&tabs)?;
+
+        let before_styles = self.document.styles.clone();
+        let mut after_styles = before_styles.clone();
+        if let Some(style) = after_styles.styles.get_mut(&style_id) {
+            style.paragraph.tabs = Some(tabs.clone());
+        }
+        validate_styles(&after_styles)?;
+        let mut changes = Vec::new();
+        if after_styles != before_styles {
+            changes.push(Mutation::StylesChanged {
+                before: before_styles,
+                after: after_styles,
+            });
+        }
+        for id in self.selected_paragraph_ids() {
+            let before = self.paragraph(&id).cloned().ok_or("Paragraph not found")?;
+            let mut after = before.clone();
+            let effective_style = before.style.as_ref().unwrap_or(&default_style);
+            if *effective_style == style_id {
+                if after.style.is_none() {
+                    after.style = Some(style_id.clone());
+                }
+                after.properties.tabs = None;
+            } else {
+                after.properties.tabs = Some(tabs.clone());
+            }
+            if after != before {
+                changes.push(Mutation::ParagraphChanged { id, before, after });
+            }
+        }
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let mut staged = self.clone();
+        for change in &changes {
+            apply_mutation(&mut staged.document, change, true)?;
+        }
+        staged.commit("Ruler style tab stop", changes, self.selection.clone(), None)?;
+        *self = staged;
+        Ok(())
+    }
+}
+
+fn clear_patched_paragraph_fields(target: &mut ParagraphProperties, patch: &ParagraphProperties) {
+    if patch.left_indent_mm.is_some() {
+        target.left_indent_mm = None;
+    }
+    if patch.right_indent_mm.is_some() {
+        target.right_indent_mm = None;
+    }
+    if patch.first_line_indent_mm.is_some() {
+        target.first_line_indent_mm = None;
+    }
+    if patch.space_before_pt.is_some() {
+        target.space_before_pt = None;
+    }
+    if patch.space_after_pt.is_some() {
+        target.space_after_pt = None;
+    }
+    if patch.line_spacing.is_some() {
+        target.line_spacing = None;
+    }
+    if patch.tabs.is_some() {
+        target.tabs = None;
+    }
+}
+
+#[cfg(test)]
+mod ruler_style_tests {
+    use super::*;
+    use model::{Block, Document, Paragraph, TabAlignment, TabLeader, TabStop};
+
+    #[test]
+    fn ruler_indent_edit_updates_active_style_clears_override_and_undoes_atomically() {
+        let mut doc = Document::default();
+        let mut first = Paragraph::plain("First body");
+        first.style = Some(StyleId::from(STYLE_NORMAL));
+        first.properties.left_indent_mm = Some(5.0);
+        let first_id = first.id.clone();
+
+        let mut second = Paragraph::plain("Second body");
+        second.style = Some(StyleId::from(STYLE_NORMAL));
+        let second_id = second.id.clone();
+
+        let mut heading = Paragraph::plain("Title");
+        heading.style = Some(StyleId::from(STYLE_HEADING_1));
+        let heading_id = heading.id.clone();
+
+        doc.sections[0].blocks = vec![
+            Block::Paragraph(first),
+            Block::Paragraph(second),
+            Block::Paragraph(heading),
+        ]
+        .into();
+
+        let mut editor = EditorState::new(doc);
+        editor.set_caret(first_id.clone(), 0);
+
+        let mut patch = ParagraphProperties::default();
+        patch.left_indent_mm = Some(12.0);
+        editor.apply_style_paragraph_properties(&patch).unwrap();
+
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_NORMAL))
+                .unwrap()
+                .paragraph
+                .left_indent_mm,
+            Some(12.0)
+        );
+        assert_eq!(
+            editor.paragraph(&first_id).unwrap().properties.left_indent_mm,
+            None
+        );
+        assert_eq!(
+            editor.paragraph_properties_at_caret().unwrap().left_indent_mm,
+            Some(12.0)
+        );
+        editor.set_caret(second_id.clone(), 0);
+        assert_eq!(
+            editor.paragraph_properties_at_caret().unwrap().left_indent_mm,
+            Some(12.0)
+        );
+
+        // Editing Heading 1 only mutates Heading 1, not Normal.
+        editor.set_caret(heading_id.clone(), 0);
+        let mut heading_patch = ParagraphProperties::default();
+        heading_patch.left_indent_mm = Some(4.0);
+        editor.apply_style_paragraph_properties(&heading_patch).unwrap();
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_HEADING_1))
+                .unwrap()
+                .paragraph
+                .left_indent_mm,
+            Some(4.0)
+        );
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_NORMAL))
+                .unwrap()
+                .paragraph
+                .left_indent_mm,
+            Some(12.0)
+        );
+
+        // Undo restores Heading 1, then Normal + the original direct override in one step each.
+        assert!(editor.undo());
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_HEADING_1))
+                .unwrap()
+                .paragraph
+                .left_indent_mm,
+            None
+        );
+        assert!(editor.undo());
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_NORMAL))
+                .unwrap()
+                .paragraph
+                .left_indent_mm,
+            None
+        );
+        assert_eq!(
+            editor.paragraph(&first_id).unwrap().properties.left_indent_mm,
+            Some(5.0)
+        );
+    }
+
+    #[test]
+    fn ruler_tab_stop_edit_updates_active_style_and_undoes_atomically() {
+        let mut doc = Document::default();
+        let mut first = Paragraph::plain("First");
+        first.style = Some(StyleId::from(STYLE_NORMAL));
+        let first_id = first.id.clone();
+        let mut second = Paragraph::plain("Second");
+        second.style = Some(StyleId::from(STYLE_NORMAL));
+        let second_id = second.id.clone();
+        doc.sections[0].blocks = vec![Block::Paragraph(first), Block::Paragraph(second)].into();
+
+        let mut editor = EditorState::new(doc);
+        editor.set_caret(first_id, 0);
+        let stop = TabStop {
+            position_mm: 25.0,
+            alignment: TabAlignment::Left,
+            leader: TabLeader::None,
+        };
+        editor.edit_style_tab_stop(None, Some(stop.clone())).unwrap();
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_NORMAL))
+                .unwrap()
+                .paragraph
+                .tabs,
+            Some(vec![stop.clone()])
+        );
+        editor.set_caret(second_id, 0);
+        assert_eq!(
+            editor.paragraph_properties_at_caret().unwrap().tabs,
+            Some(vec![stop])
+        );
+
+        assert!(editor.undo());
+        assert_eq!(
+            editor
+                .document
+                .styles
+                .get(&StyleId::from(STYLE_NORMAL))
+                .unwrap()
+                .paragraph
+                .tabs,
+            None
+        );
+    }
 }

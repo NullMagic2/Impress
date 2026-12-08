@@ -7,7 +7,29 @@ struct Writer<'a>{doc:&'a Document,out:String,fonts:BTreeMap<String,usize>,color
 impl Writer<'_>{
     fn bounded(&self)->Result<(),String>{if self.out.len()>MAX_INPUT{Err("Encoded RTF exceeds 32 MiB".into())}else{Ok(())}}
     fn controls(&mut self,p:&CharacterProperties){self.out.push_str("\\plain");if let Some(f)=&p.font_family{if let Some(i)=self.fonts.get(f){let _=write!(self.out,"\\f{i}");}}if let Some(s)=p.font_size_pt{let _=write!(self.out,"\\fs{}",(s.clamp(1.0,400.0)*2.0).round()as i32);}if let Some(v)=p.bold{self.out.push_str(if v{"\\b"}else{"\\b0"});}if let Some(v)=p.italic{self.out.push_str(if v{"\\i"}else{"\\i0"});}if let Some(v)=p.underline{self.out.push_str(if v{"\\ul"}else{"\\ulnone"});}if let Some(c)=&p.color{if let Some(i)=self.colors.get(c){let _=write!(self.out,"\\cf{i}");}}if let Some(c)=&p.highlight{if c=="none"{self.out.push_str("\\highlight0");}else if let Some(i)=self.colors.get(c){let _=write!(self.out,"\\highlight{i}");}}self.out.push(' ');}
-    fn image(&mut self,id:&ResourceId,width:f32,height:f32)->Result<(),String>{let r=self.doc.resources.get(id).ok_or("RTF picture resource missing")?;let tag=match r.media_type.as_str(){"image/png"=>"pngblip","image/jpeg"=>"jpegblip",_=>return Err("RTF writer supports PNG/JPEG only; use a native copy for other images".into())};if !width.is_finite()||!height.is_finite()||width<=0.0||height<=0.0{return Err("Invalid RTF picture size".into());}if r.data.len()>MAX_INPUT/2||self.out.len()+r.data.len()*2>MAX_INPUT{return Err("RTF picture exceeds export size limit".into());}let _=write!(self.out,"{{\\pict\\{tag}\\picwgoal{}\\pichgoal{} ",(width*1440.0/25.4).round()as i32,(height*1440.0/25.4).round()as i32);for b in r.data.iter(){let _=write!(self.out,"{b:02x}");}self.out.push('}');Ok(())}
+    fn image(&mut self, id: &ResourceId, width: f32, height: f32) -> Result<(), String> {
+        let resource = self.doc.resources.get(id).ok_or("RTF picture resource missing")?;
+        let png;
+        let (tag, bytes) = match resource.media_type.as_str() {
+            "image/png" => ("pngblip", resource.data.as_slice()),
+            "image/jpeg" => ("jpegblip", resource.data.as_slice()),
+            "image/webp" => {
+                png = webp_to_png(&resource.data)?;
+                ("pngblip", png.as_slice())
+            }
+            _ => return Err("Unsupported RTF picture format".into()),
+        };
+        if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+            return Err("Invalid RTF picture size".into());
+        }
+        if bytes.len() > MAX_INPUT.saturating_sub(self.out.len()) / 2 {
+            return Err("RTF picture exceeds export size limit".into());
+        }
+        let _ = write!(self.out, "{{\\pict\\{tag}\\picwgoal{}\\pichgoal{} ", (width*1440.0/25.4).round() as i32, (height*1440.0/25.4).round() as i32);
+        for b in bytes { let _ = write!(self.out, "{b:02x}"); }
+        self.out.push('}');
+        Ok(())
+    }
     fn inlines(&mut self,items:&[Inline],style:Option<&StyleId>,depth:usize)->Result<(),String>{if depth>64{return Err("RTF inline nesting too deep".into());}for item in items{match item{
         Inline::Text(t)=>{self.out.push('{');let p=self.doc.styles.resolve_run(style,t.style.as_ref(),&t.properties);self.controls(&p);self.out.push_str(&escape(&t.text));self.out.push('}');},
         Inline::Hyperlink(h)=>self.inlines(&h.content,style,depth+1)?,Inline::Tab{..}=>self.out.push_str("\\tab "),Inline::PaginationBreak{break_kind,..}=>self.out.push_str(match break_kind{model::PaginationBreakKind::Page=>"\\page ",model::PaginationBreakKind::Column=>"\\column "}),Inline::LineBreak{..}=>self.out.push_str("\\line "),

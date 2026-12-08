@@ -40,6 +40,8 @@ const TABLE_ITEMS: [(TableOp, &str); 7] = [
 ];
 const EDIT_FIRST_ID: i32 = TABLE_FIRST_ID + TABLE_ITEMS.len() as i32;
 
+const INSERT_CAPTION_ID: i32 = EDIT_FIRST_ID + ITEMS.len() as i32;
+
 pub(super) struct TableMenuTarget {
     position: editor::DocumentPosition,
     revision: u64,
@@ -167,6 +169,25 @@ fn rect(pixmap: &mut tiny_skia::Pixmap, x: i32, y: i32, width: i32, height: i32,
     }
 }
 
+/// Select the hit picture before a nearby word or table cell can claim the click.
+fn select_picture_at(state: &mut CanvasState, point: render::Point) -> bool {
+    if state.display_generation != Some(state.layout_generation) { return false; }
+    let Some((page, region)) = objects_ui::picture_or_equation(state, point) else { return false; };
+    let render::ObjectKind::Picture { source } = region.kind else { return false; };
+    let id = NodeId::from(region.node_id.as_str());
+    if let Some((paragraph, offset)) = source {
+        let paragraph = NodeId::from(paragraph.as_str());
+        state.editor.set_caret(paragraph.clone(), offset);
+        state.editor.extend_selection(paragraph, offset + editor::INLINE_OBJECT_MARKER.len());
+    } else if let Some(anchor) = state.editor.picture_body_paragraph(&id) {
+        state.editor.set_caret(anchor, 0);
+    }
+    state.selected_object = Some(objects_ui::SelectedObject::Picture(id));
+    state.caret_page_hint = Some(page);
+    refresh_overlay(state);
+    true
+}
+
 /// Moves the caret to a right-click outside the selection, as a left click
 /// would; a click inside the selected text or cells keeps the selection.
 fn place_caret(state: &mut CanvasState, view_point: render::Point) {
@@ -196,24 +217,37 @@ impl Ribbon {
             let Some(position) = mouse.get_position() else { return; };
             let Some(ribbon) = weak.upgrade() else { return; };
             if ribbon.mode.get() == ViewMode::Typst { event.skip(true); return; }
-            let target = {
+            let (target, picture) = {
                 let mut state = ribbon.state.borrow_mut();
                 if state.dragging_selection || state.object_drag.is_some() { return; }
                 if equation_ui::previewing(&state) {
-                    None
+                    (None, false)
                 } else {
                     let view_point = logical_to_view(position, state.pixel_scale);
-                    place_caret(&mut state, view_point);
-                    TableMenuTarget::at(&state, view_point)
+                    if select_picture_at(&mut state, view_point) {
+                        (None, true)
+                    } else {
+                        place_caret(&mut state, view_point);
+                        (TableMenuTarget::at(&state, view_point), false)
+                    }
                 }
             };
             focus_canvas(&canvas);
             canvas.refresh(false, None);
-            show(&ribbon, crate::gtk_native::to_screen(&canvas, position), target);
+            let at = crate::gtk_native::to_screen(&canvas, position);
+            if picture {
+                show_native_edit_menu(&ribbon, at, false, true);
+            } else {
+                show(&ribbon, at, target);
+            }
         });
     }
 
-    pub(super) fn handle_table_context_menu(&self, id: i32) -> bool {
+    pub(super) fn handle_native_context_menu(&self, id: i32) -> bool {
+        if id == INSERT_CAPTION_ID {
+            self.run(Action::InsertCaption);
+            return true;
+        }
         if let Some(&(op, _)) = TABLE_ITEMS.get(id.wrapping_sub(TABLE_FIRST_ID) as usize) {
             {
                 let context = self.table_context_menu.borrow();
@@ -230,7 +264,8 @@ impl Ribbon {
             self.focus_document();
             true
         } else if let Some(item) = ITEMS.get(id.wrapping_sub(EDIT_FIRST_ID) as usize) {
-            if self.table_context_menu.borrow().is_none() && !contents_menu::contains_paragraph(self) { return false; }
+            if self.table_context_menu.borrow().is_none() && !contents_menu::contains_paragraph(self)
+                && picture_layout::selected_picture(self).is_none() { return false; }
             item.activate(self);
             self.focus_document();
             true
@@ -245,7 +280,7 @@ fn show(ribbon: &Ribbon, at: Point, target: Option<TableMenuTarget>) {
     if !ribbon.show_spelling_context(at) {
         let contents = contents_menu::contains_paragraph(ribbon);
         if ribbon.table_context_menu.borrow().is_some() || contents {
-            show_native_edit_menu(ribbon, at, contents);
+            show_native_edit_menu(ribbon, at, contents, false);
         } else {
             show_edit_menu(ribbon, at);
         }
@@ -253,7 +288,7 @@ fn show(ribbon: &Ribbon, at: Point, target: Option<TableMenuTarget>) {
     ribbon.table_context_menu.take();
 }
 
-fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool) {
+fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool, picture: bool) {
     let mut menu = Menu::builder().build();
     let has_control = ribbon.selected_content_control().is_some();
     let has_selection = {
@@ -274,6 +309,10 @@ fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool) {
     }
     if contents {
         contents_menu::append_context(&menu);
+    }
+    if picture {
+        menu.append_separator();
+        menu.append(INSERT_CAPTION_ID, &crate::i18n::text("Insert caption"), "", wxdragon::menus::menuitem::ItemKind::Normal);
     }
     ribbon.ui.main_frame.popup_menu(&mut menu, Some(at));
 }

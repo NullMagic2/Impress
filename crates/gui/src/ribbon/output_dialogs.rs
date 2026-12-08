@@ -54,6 +54,7 @@ pub(super) struct PagePreview {
     cache: RefCell<Option<((usize, i32, i32), Pixmap)>>,
     loader: RefCell<Option<PreviewLoader>>,
     svg_pages: RefCell<Option<Vec<String>>>,
+    ruler_edges: Cell<Option<(usize, f32, f32)>>,
     text_pick: RefCell<Option<Box<dyn Fn(usize, render::Point)>>>,
 }
 
@@ -68,7 +69,7 @@ struct PreviewLoader {
 
 impl PagePreview {
     pub(super) fn install(panel: Panel, document: Arc<VectorDocument>) -> Rc<Self> {
-        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None), svg_pages: RefCell::new(None), text_pick: RefCell::new(None) });
+        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None), svg_pages: RefCell::new(None), ruler_edges: Cell::new(None), text_pick: RefCell::new(None) });
         panel.set_background_style(BackgroundStyle::Paint);
         panel.on_erase_background(|_| {});
         let p = Rc::downgrade(&preview);
@@ -94,6 +95,10 @@ impl PagePreview {
     pub(super) fn on_text_pick(&self, callback: impl Fn(usize,render::Point)+'static) {
         *self.text_pick.borrow_mut()=Some(Box::new(callback));
     }
+    pub(super) fn set_ruler_edges(&self, edges: Option<(usize, f32, f32)>) {
+        if self.ruler_edges.replace(edges) != edges { self.panel.refresh(false, None); }
+    }
+
     fn page_point(&self, px:i32, py:i32)->Option<(usize,render::Point)> {
         let size=self.panel.get_client_size();
         let index=*self.pages.borrow().get(self.index.get())?;
@@ -194,12 +199,32 @@ impl PagePreview {
     }
 
     pub(super) fn show_svg_document(&self, scene: Arc<VectorDocument>, svg: Vec<String>) {
-        let current=self.index.get();
-        self.clear_output();
-        self.show_document(scene);
-        self.index.set(current.min(svg.len().saturating_sub(1)));
+        if let Some(loader) = self.loader.borrow_mut().take() {
+            loader.timer.stop();
+        }
+        let index = self.index.get().min(svg.len().saturating_sub(1));
+        let previous = self.svg_pages.borrow();
+        let page_unchanged = |page: usize| {
+            previous.as_ref().and_then(|old| old.get(page))
+                .zip(svg.get(page)).is_some_and(|(old, new)| old == new)
+        };
+        let same_page = self.index.get() == index && page_unchanged(index);
+        let mut cache = self.cache.borrow_mut();
+        if cache.as_ref().is_some_and(|((page, _, _), _)| !page_unchanged(*page)) {
+            cache.take();
+        }
+        drop(cache);
+        drop(previous);
+        let count_changed = self.pages.borrow().len() != svg.len();
+        if count_changed {
+            *self.pages.borrow_mut() = (0..svg.len()).collect();
+        }
         *self.svg_pages.borrow_mut() = Some(svg);
-        self.panel.refresh(false, None);
+        *self.document.borrow_mut() = scene;
+        self.index.set(index);
+        if count_changed || !same_page {
+            self.panel.refresh(false, None);
+        }
     }
 
     pub(super) fn set_pages(&self, pages: Vec<usize>) {
@@ -257,6 +282,24 @@ impl PagePreview {
             fill_rect(&mut pixmap, (x as f32, y as f32, tw as f32, th as f32), (255, 255, 255), 255);
             if let Some((_, thumb)) = cache.as_ref().filter(|(cached, _)| *cached == key) {
                 pixmap.draw_pixmap(x, y, thumb.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+            }
+            if let Some((_, left, right)) = self.ruler_edges.get().filter(|(p,_,_)| *p == index) {
+                for edge in [left,right] {
+                    let cx = x as f32 + edge * tw as f32 / page.size.width;
+                    let tip = y as f32 - 2.0 * k;
+                    let mut path = PathBuilder::new();
+                    path.move_to(cx, tip);
+                    path.line_to(cx - 5.0*k, tip - 8.0*k);
+                    path.line_to(cx + 5.0*k, tip - 8.0*k);
+                    path.close();
+                    if let Some(path) = path.finish() {
+                        let mut paint = Paint::default();
+                        paint.set_color_rgba8(255,255,255,255);
+                        pixmap.fill_path(&path,&paint,FillRule::Winding,Transform::identity(),None);
+                        paint.set_color_rgba8(25,30,38,255);
+                        pixmap.stroke_path(&path,&paint,&tiny_skia::Stroke {width:k,..Default::default()},Transform::identity(),None);
+                    }
+                }
             }
         }
         if let Some(bitmap) = wxdragon::Bitmap::from_rgba(pixmap.data(), pw as u32, ph as u32) {

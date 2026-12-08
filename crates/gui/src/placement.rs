@@ -5,6 +5,33 @@ use wxdragon::prelude::*;
 
 thread_local! { static APP: RefCell<Option<Frame>> = const { RefCell::new(None) }; }
 
+pub fn show_main(frame: &Frame) {
+    #[cfg(windows)]
+    {
+        use wxdragon::display::Display;
+        if let Some(area) = Display::from_window(frame).or_else(|| Display::new(0))
+            .map(|display| display.client_area()).filter(|r| r.width > 0 && r.height > 0)
+        {
+            // Windows remembers this rectangle for Restore Down. Leave room for
+            // the taskbar even when the original XRC size exceeds the screen.
+            let min = frame.get_min_size();
+            let preferred = frame.get_size();
+            let fit = |wanted: i32, minimum: i32, available: i32| {
+                wanted.min(available - available / 10).max(minimum).min(available)
+            };
+            let width = fit(preferred.width, min.width, area.width);
+            let height = fit(preferred.height, min.height, area.height);
+            frame.set_min_size(Size::new(min.width.min(area.width), min.height.min(area.height)));
+            frame.set_size_with_pos(area.x + (area.width - width) / 2,
+                                    area.y + (area.height - height) / 2, width, height);
+        }
+        frame.maximize(true);
+    }
+    frame.show(true);
+    #[cfg(not(windows))]
+    frame.centre();
+}
+
 /// Remembers the main window that dialogs centre on.
 pub fn set_app(frame: &Frame) { APP.with(|app| *app.borrow_mut() = Some(frame.clone())); }
 

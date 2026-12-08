@@ -21,7 +21,9 @@ impl Ribbon{
     match found.result{Ok((entries,report))=>{
      self.ui.navigation_list.freeze();self.ui.navigation_list.clear();for entry in entries.iter().take(500){self.ui.navigation_list.append(&entry.label);}self.ui.navigation_list.thaw();
      let suffix=if report.as_ref().is_some_and(|r|r.truncated){" · incomplete; narrow scope before Replace All"}else if entries.len()>500{" · first 500 listed; Next reaches later matches"}else{""};
-     self.ui.navigation_hint.set_label(&crate::i18n::text(&(&format!("{} {}{}",entries.len(),if found.query.is_empty(){"headings"}else{"matches"},suffix))));
+     let count = if found.query.is_empty() { format!("{} headings", entries.len()) } else { format!("{} matches", entries.len()) };
+     let caption = crate::i18n::text(&count) + &crate::i18n::text(suffix);
+     self.ui.navigation_hint.set_label(&caption);
      self.navigation.replace(entries);self.search_report.replace(report);self.search_cursor.set(None);
     },Err(e)=>{self.navigation.borrow_mut().clear();self.search_report.borrow_mut().take();self.search_cursor.set(None);self.ui.navigation_list.clear();self.ui.navigation_hint.set_label(&crate::i18n::text(&(&e)));}}
     self.navigation_revision.set(Some(current));self.state.borrow_mut().search_marks=None;

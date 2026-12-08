@@ -93,7 +93,7 @@ pub fn export_warnings(document:&Document)->Vec<String> {
     // raster images. Font payloads are decoded by the typography catalog.
     for resource in document.resources.values() {
         let media_type=resource.media_type.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        if media_type.starts_with("image/") && !matches!(media_type.as_str(),"image/png"|"image/jpeg"|"image/jpg"|"image/gif"|"image/bmp") {
+        if media_type.starts_with("image/") && !matches!(media_type.as_str(),"image/png"|"image/jpeg"|"image/jpg"|"image/gif"|"image/bmp"|"image/webp") {
             warnings.push(format!("The canvas cannot decode every image of type {}. Its original bytes remain in the document.",resource.media_type));
         }
     }

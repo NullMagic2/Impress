@@ -29,7 +29,7 @@ fn greek_link_includes_the_trailing_half_of_its_last_character_but_not_neighbors
     let viewport=ViewportState::default();
     for offset in [start,end-2] {
         let p=point(&scene,&viewport,&id,offset,0.85);
-        assert_eq!(target_at(&doc,&scene,&viewport,p).as_deref(),Some("https://example.org/real-target"));
+        assert_eq!(target_at(&doc,&scene,&viewport,p).as_ref().map(|hit|hit.target.as_str()),Some("https://example.org/real-target"));
     }
     for offset in [start-1,end,end+1] {
         assert_eq!(target_at(&doc,&scene,&viewport,point(&scene,&viewport,&id,offset,0.85)),None);
@@ -51,10 +51,35 @@ fn wrapped_links_in_table_cells_work_after_zoom_and_scrolling() {
     }]})].into();
     let scene=layout::LayoutEngine::default().layout_document(&doc).unwrap();
     let viewport=ViewportState{dpi:144.0,zoom:1.7,scroll_px:Point::new(17.0,40.0),..Default::default()};
-    assert_eq!(target_at(&doc,&scene,&viewport,point(&scene,&viewport,&id,label_end-2,0.8)).as_deref(),Some("https://example.org/real-target"));
+    assert_eq!(target_at(&doc,&scene,&viewport,point(&scene,&viewport,&id,label_end-2,0.8)).as_ref().map(|hit|hit.target.as_str()),Some("https://example.org/real-target"));
 }
 #[test]
 fn url_validation_keeps_email_and_web_urls_and_rejects_commands() {
     for target in ["https://example.org/a?q=b#part","HTTP://example.org","mailto:person@example.org"] {assert_eq!(browser_url(target).unwrap(),target);}
     for target in ["javascript:alert(1)","data:text/html,test","file:///tmp/program","https://example.org/\n--flag",""] {assert!(browser_url(target).is_err());}
+}
+
+#[test]
+fn bare_url_wraps_after_a_label_but_copies_and_opens_as_one_address() {
+    let url = format!("https://example.org/{}?utm_source=test#page=8", "abcdef12345".repeat(30));
+    let prefix = "Σύνδεση: ";
+    let mut doc = Document::default();
+    let mut paragraph = Paragraph::plain(&format!("{prefix}{url}."));
+    paragraph.properties.hyphenation = Some(true);
+    let id = paragraph.id.clone();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let scene = layout::LayoutEngine::default().layout_document(&doc).unwrap();
+    let viewport = ViewportState::default();
+    let start = point(&scene, &viewport, &id.0, prefix.len(), 0.4);
+    assert_eq!(point(&scene, &viewport, &id.0, 0, 0.4).y, start.y);
+    let last = point(&scene, &viewport, &id.0, prefix.len() + url.len() - 1, 0.4);
+    assert!(last.y > start.y);
+    let hit = target_at(&doc, &scene, &viewport, last).unwrap();
+    assert_eq!(hit.target, url);
+    assert!(hit.follows(false, true));
+    let mut editor = editor::EditorState::new(doc);
+    editor.set_caret(id.clone(), prefix.len());
+    editor.extend_selection(id, prefix.len() + url.len());
+    assert_eq!(editor.selected_text().as_deref(), Some(url.as_str()));
+    assert!(!LinkHit { target: url, hyphenation: false }.follows(false, true));
 }

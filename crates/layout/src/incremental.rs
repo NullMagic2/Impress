@@ -140,11 +140,11 @@ impl LayoutCache {
             section_index,global_start,initial,extents,engine.options.show_page_background),KEY_BUDGET);
         let markers=compute_list_markers(section,&document.lists,&document.styles);
         let mut remaining=KEY_BUDGET;
-        let keys=section.blocks.iter().map(|b| { let marker=block_node_id(b).and_then(|id|markers.get(id));let bytes=key(&(b,marker),remaining)?;remaining-=bytes.len();Some(bytes) })
+        let keys=section.blocks.iter().map(|b| { let marker=block_node_id(b).and_then(|id|markers.get(id));let bytes=key(&(b,marker,self.derived_notes.number(section,b)),remaining)?;remaining-=bytes.len();Some(bytes) })
             .collect::<Option<Vec<_>>>();
         let (Some(env_key),Some(keys))=(env_key,keys) else {
             self.work.conservative_sections+=1;self.work.sections_rebuilt+=1;self.work.blocks_paginated+=section.blocks.len();
-            return engine.layout_section(section,document,section_index,global_start,initial,extents,paint,cancel);
+            return engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,extents,paint,cancel);
         };
         let dependencies=resource_dependencies(section,document,has_notes);
         let environment=Environment { key:env_key, resources:dependencies.into_iter().filter_map(|id|document.resources.get(&id).map(|r|
@@ -178,14 +178,14 @@ impl LayoutCache {
                     }
                 }
                 let marker=block_node_id(b).and_then(|id|markers.get(id));
-                preparation_cache::prepare(b,geometry.column_width,&document.styles,&document.resources,marker,&fields)
+                references::prepare_numbered(b, geometry.column_width, document, marker, &fields, self.derived_notes.number(section,b))
             }).collect::<Vec<_>>().into_iter().collect::<Result<Vec<_>,_>>()?;
             let (pages,cursor,bounds)=resume(&prepared,&keys,&geometry,initial,engine.options.show_page_background,
                 old.filter(|entry| entry.paint == paint),cancel,&mut self.work)?;
             (pages,cursor,Some(bounds),Some(prepared))
         } else {
             self.work.conservative_sections+=1;self.work.blocks_paginated+=section.blocks.len();
-            let (pages,cursor)=engine.layout_section(section,document,section_index,global_start,initial,extents,paint,cancel)?;
+            let (pages,cursor)=engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,extents,paint,cancel)?;
             (pages,cursor,None,None)
         };
         check_cancel(cancel)?;

@@ -16,7 +16,7 @@ CHOICE_W = 120
 RELATIVE_W = 120
 # The radios share a width, so the controls after them line up.
 RADIO_W = 150
-STYLES_W, STYLES_H = 6 * 76, 92
+STYLES_W, STYLES_H = 456, 180
 COLUMNS = Columns(label1=140, cell1=CHOICE_W + 40)
 
 

@@ -110,11 +110,13 @@ impl TypstTypesetter {
             }).collect::<Vec<_>>().join("\n"),
             error => error.to_string(),
         }))?;
-        engine.with_world(|world| document.pages().iter().map(|page| SourcePreviewPage {
+        engine.with_world(|world| {
+            let paragraphs = source_inspection::paragraph_index(world);
+            document.pages().iter().map(|page| SourcePreviewPage {
             size: Size::new(page.frame.size().x.to_pt() as f32, page.frame.size().y.to_pt() as f32),
             svg: typst_svg::svg(page, &Default::default()),
-            text: source_inspection::inspect(&page.frame, world),
-        }).collect()).map_err(|error|TypesetError::Compilation(error.to_string()))
+            text: source_inspection::inspect(&page.frame, world, &paragraphs),
+        }).collect() }).map_err(|error|TypesetError::Compilation(error.to_string()))
     }
 
     fn compile_equation(&self, equation: &Equation, font_size_pt: f32) -> Result<PagedDocument, TypesetError> {

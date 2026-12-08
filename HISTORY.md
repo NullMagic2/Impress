@@ -1,5 +1,12 @@
 ## 0.8.7
 
+- Add drop caps, image captions, and distinct Picture and Shape commands.
+- Add Find and Replace to Home and improve Windows startup sizing and recent-file storage.
+
+- Align both horizontal ruler arrows with the active paragraph’s rendered text, including centered titles, and update them after edits in the graphical and Typst views.
+
+- Show the focused paragraph’s resolved indents, custom/default tab stops and text boundaries on the rulers; include inherited styles, direct overrides, list levels, column origins and asymmetric table-cell padding. Mark paragraph start/end and surrounding spacing on the vertical ruler. Keep indent/tab drags local to selected paragraphs with atomic Undo/Redo.
+
 - Align paragraph-indent arrows on the same physical-pixel grid as page text, preserving fractional logical positions on high-DPI displays; keep the left handle symmetric about the paragraph boundary. Snap right and first-line indent values relative to their own boundaries, and show their actual values while dragging. Center horizontal ruler labels and prevent collisions with indent handles.
 
 - Wait for an in-progress save before closing a document or window; keep newer edits and failed saves open, and clear failed deferred-close requests before retries.

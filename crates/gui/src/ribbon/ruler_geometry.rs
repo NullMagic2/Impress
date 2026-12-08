@@ -1,6 +1,22 @@
 //! Rulers use exactly the same rounded page rectangles as the canvas.
 use render::{Point, Rect, VectorDocument, ViewportState};
 
+/// Match the layout engine's asymmetric cell padding, including inherited
+/// table margins and the proportional clamp for very narrow cells.
+pub(super) fn table_text_band(rect: Rect, table: &model::Table, cell: &model::TableCell) -> (f32, f32) {
+    let margins = cell.margins.unwrap_or_default().over(table.properties.cell_margins.unwrap_or_default());
+    let padding = |mm: Option<f32>| mm.filter(|v| v.is_finite() && *v >= 0.0)
+        .map_or(model::TABLE_TEXT_PADDING_PT, |v| v * 72.0 / 25.4);
+    let mut left = padding(margins.left_mm);
+    let mut right = padding(margins.right_mm);
+    if left + right > (rect.width - 1.0).max(0.0) {
+        let factor = (rect.width - 1.0).max(0.0) / (left + right);
+        left *= factor;
+        right *= factor;
+    }
+    (rect.x + left, (rect.width - left - right).max(1.0))
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct PageScale {
     pub index: usize,

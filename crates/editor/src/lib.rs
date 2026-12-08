@@ -27,6 +27,7 @@ pub use header_footer::{HeaderFooterContext, HeaderFooterTemplate, HeaderFooterT
 mod columns;
 pub use columns::{ColumnLayout, ColumnPreset, ColumnScope, DEFAULT_COLUMN_SPACING_MM, MAX_COLUMNS, MIN_COLUMN_WIDTH_MM};
 mod objects;
+mod picture_caption;
 mod floating_pictures;
 mod picture_rotation;
 pub use picture_rotation::{normalized_degrees, rotated_bounds};
@@ -453,10 +454,10 @@ impl EditorState {
     /// Carry the active proofing language across Enter, independently of the
     /// following paragraph's font/style. A front end can supply script inference.
     pub fn split_paragraph_with_language(&mut self, language: Option<&str>) -> Result<(), String> {
+        let caret = self.effective_caret_properties();
         let language = language.map(str::to_owned)
-            .or_else(|| self.typing_properties.language.clone())
-            .or_else(|| self.effective_caret_properties().language)
-            .or_else(|| self.document.metadata.language.clone());
+            .or_else(|| self.typing_properties.proofing_language.clone())
+            .or(caret.proofing_language);
         if self.focus_position().is_some_and(|p|self.note_for_paragraph(&p.node_id).is_some()){return self.split_note_paragraph(language.as_deref());}
         let before_selection = self.selection.clone();
         let mut mutations = Vec::new();
@@ -505,7 +506,7 @@ impl EditorState {
             mutations.push(Mutation::SectionChanged { section_id: section_after.id.clone(), before: section_before, after: section_after });
             self.commit("New paragraph", mutations, before_selection, None)?;
             if changed_style { self.reset_typing_properties_from_caret(); }
-            else if let Some(language) = language { self.typing_properties.language = Some(language); }
+            else if let Some(language) = language { self.typing_properties.proofing_language = Some(language); }
             return Ok(());
         }
         let (section_index, block_index) = self.locate_paragraph(&position.node_id).ok_or("paragraph not found")?;
@@ -527,7 +528,7 @@ impl EditorState {
         self.selection = Some(Selection::collapsed(DocumentPosition::new(new_paragraph.id, 0)));
         self.commit("New paragraph", mutations, before_selection, None)?;
         if changed_style { self.reset_typing_properties_from_caret(); }
-        else if let Some(language) = language { self.typing_properties.language = Some(language); }
+        else if let Some(language) = language { self.typing_properties.proofing_language = Some(language); }
         Ok(())
     }
 
@@ -1809,8 +1810,7 @@ fn find_paragraph_in_blocks<'a>(blocks: &'a [Block], id: &NodeId) -> Option<&'a 
 
 fn insert_paragraph_after_in_boxes(items:&mut[Inline],id:&NodeId,paragraph:Paragraph)->bool{
     for item in items{match item{
-        Inline::TextBox(boxed) if find_paragraph_in_blocks(&boxed.blocks,id).is_some()=>
-            return insert_paragraph_after_in_blocks(&mut boxed.blocks,id,paragraph),
+        Inline::TextBox(boxed) => if insert_paragraph_after_in_blocks(&mut boxed.blocks,id,paragraph.clone()){return true;},
         Inline::Hyperlink(link)=>if insert_paragraph_after_in_boxes(&mut link.content,id,paragraph.clone()){return true;},
         _=>{}
     }}false
@@ -1858,6 +1858,10 @@ fn insert_paragraph_after_in_blocks(blocks: &mut Vec<Block>, id: &NodeId, paragr
     let mut index = 0usize;
     while index < blocks.len() {
         match &mut blocks[index] {
+            Block::Image(image) if &image.id == id => {
+                blocks.insert(index + 1, Block::Paragraph(paragraph));
+                return true;
+            }
             Block::Paragraph(existing) if &existing.id == id => {
                 blocks.insert(index + 1, Block::Paragraph(paragraph));
                 return true;

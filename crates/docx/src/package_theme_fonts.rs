@@ -67,7 +67,13 @@ pub(super) fn properties(properties: &CharacterProperties) -> String {
         });
     }
     let mut languages = String::new();
-    if let Some(language) = &properties.language {
+    if properties.proofing_language.is_some() {
+        // Word uses w:lang for its dictionary. Preserve the independent text
+        // language (including inheritance) when Impress reopens the file.
+        languages.push_str(&format!(r#" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:imp="urn:impress:proofing:1" mc:Ignorable="imp" mc:PreserveAttributes="imp:textLanguage" imp:textLanguage="{}""#,
+            xml_escape(properties.language.as_deref().unwrap_or(""))));
+    }
+    if let Some(language) = properties.proofing_language.as_ref().or(properties.language.as_ref()) {
         attribute(&mut languages, "val", language);
     }
     if let Some(slots) = &properties.font_slots {

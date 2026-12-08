@@ -25,3 +25,23 @@ fn asynchronous_native_capture_is_decoded_on_the_worker() {
     bytes.extend_from_slice(&[255, 17, 98, 0]); assert_eq!(decode(&bytes).unwrap().plain_text, fragment.plain_text);
     assert!(decode(&bytes[..len - 1]).is_none()); bytes[8..16].copy_from_slice(&u64::MAX.to_le_bytes()); assert!(decode(&bytes).is_none());
 }
+
+#[test]
+fn browser_picture_uses_clipboard_pixels_while_mixed_content_keeps_its_text() {
+    let pixel = clipboard::bitmap::Bitmap { width: 1, height: 1, rgba: vec![255, 17, 23, 127] };
+    for (prefix, picture_only) in [("", true), ("Caption ", false)] {
+        let html = format!("<p>{prefix}<img src='https://example.invalid/photo.jpg' alt='Photo'></p>");
+        let captured = Captured {
+            html: Some(html.into_bytes()),
+            encoded_image: Some(pixel.png().unwrap()),
+            ..Default::default()
+        };
+        let Content::Rich(fragment) = decode_captured(captured).unwrap() else { panic!("expected rich content") };
+        if picture_only {
+            let resource = clipboard::bitmap::single_picture(&fragment).unwrap();
+            assert_eq!(clipboard::bitmap::decode_image(&resource.data).unwrap(), pixel);
+        } else {
+            assert_eq!(fragment.plain_text, "Caption Photo");
+        }
+    }
+}

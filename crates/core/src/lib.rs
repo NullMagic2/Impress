@@ -39,3 +39,6 @@ pub mod content_control_dates;
 pub use content_control_dates::*;
 pub mod content_control_images;
 pub use content_control_images::*;
+
+mod url_text;
+pub use url_text::url_ranges;

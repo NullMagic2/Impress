@@ -128,6 +128,7 @@ pub fn asset(name: &str) -> Option<(&'static str, &'static [u8], u32, u32)> {
         "references" => Some(("references", include_bytes!("../../assets/ribbon/references.png"), 64, 64)),
         "refresh" => Some(("refresh", include_bytes!("../../assets/ribbon/refresh.png"), 64, 64)),
         "reject" => Some(("reject", include_bytes!("../../assets/ribbon/reject.png"), 64, 64)),
+        "replace" => Some(("replace", include_bytes!("../../assets/ribbon/replace.png"), 64, 64)),
         "review" => Some(("review", include_bytes!("../../assets/ribbon/review.png"), 64, 64)),
         "rotate" => Some(("rotate", include_bytes!("../../assets/ribbon/rotate.png"), 64, 64)),
         "rtl" => Some(("rtl", include_bytes!("../../assets/ribbon/rtl.png"), 64, 64)),

@@ -115,8 +115,9 @@ impl FindDialog {
     fn query(&self)->String {if self.replacing.get(){self.controls.replace_query.get_value()}else{self.controls.find_query.get_value()}}
     fn message(&self,text:&str) {
         if self.status.borrow().as_str()==text{return;}
-        self.controls.find_status.set_label(&crate::i18n::text(&(&text.chars().take(180).collect::<String>())));
-        self.controls.find_status.set_tooltip(&crate::i18n::text(&(text)));self.status.replace(text.to_owned());
+        let localized = crate::i18n::text(text);
+        self.controls.find_status.set_label(&localized.chars().take(180).collect::<String>());
+        self.controls.find_status.set_tooltip(&localized);self.status.replace(text.to_owned());
     }
 }
 fn scope_label(scope:SearchScope)->&'static str {

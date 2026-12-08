@@ -287,6 +287,46 @@ impl EditorState {
         Some(properties)
     }
 
+    /// Measurements shown by the ruler follow the same inherited properties,
+    /// list indents and default tab fallback used by paragraph layout.
+    pub fn ruler_paragraph_properties_at_caret(&self) -> Option<ParagraphProperties> {
+        let position = self.focus_position()?;
+        let paragraph = self.paragraph(&position.node_id)?;
+        let styles = &self.document.styles;
+        let mut properties = self.paragraph_properties_at_caret()?;
+        let format = styles.resolve_formatting(paragraph.style.as_ref());
+        let numbered = !format.get("par_suppress_numbers").is_some_and(|v| v == "true")
+            && (properties.list_id.as_ref().is_some_and(|id| {
+                styles.list_definition(&self.document.lists, id).is_some()
+            }) || ["num_bullets", "num_numbers"].iter().any(|key| {
+                format.get(*key).and_then(|v| v.parse::<usize>().ok()).is_some_and(|v| v > 0)
+            }));
+        if numbered {
+            let named_level = properties.list_id.as_ref()
+                .and_then(|id| styles.list_styles.get(id))
+                .and_then(|list| list.definition.levels.iter()
+                    .find(|level| level.level == properties.list_level.unwrap_or(0)));
+            if let Some(level) = named_level {
+                if paragraph.properties.left_indent_mm.is_none() {
+                    properties.left_indent_mm = Some(level.left_indent_mm);
+                }
+                if paragraph.properties.first_line_indent_mm.is_none() {
+                    properties.first_line_indent_mm = Some(-level.hanging_indent_mm);
+                }
+            } else {
+                let level = format.get("num_level")
+                    .and_then(|v| v.split_whitespace().last())
+                    .and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0).clamp(1.0, 9.0);
+                properties.left_indent_mm = Some(properties.left_indent_mm.unwrap_or(0.0)
+                    .max((18.0 + (level - 1.0) * 12.0) * 25.4 / 72.0));
+            }
+        }
+        properties.default_tab_mm = Some(properties.default_tab_mm.or_else(|| {
+            styles.resolve_paragraph(Some(&model::StyleId::from(model::STYLE_NORMAL))).default_tab_mm
+        }).unwrap_or(model::DEFAULT_TAB_INTERVAL_MM));
+        Some(properties)
+    }
+
     pub fn section_properties_at_caret(&self) -> Option<SectionProperties> {
         let position = self.focus_position()?;
         let si = self.section_index_for_paragraph(&position.node_id)?;
@@ -1392,11 +1432,17 @@ impl EditorState {
     /// Insert a real resource-backed inline image. Raster decoding is a render
     /// concern; the editor only owns bytes, dimensions and semantic placement.
     pub fn insert_inline_image(&mut self, media_type: String, original_name: Option<String>, data: Vec<u8>, width_mm: f32, height_mm: f32, alt_text: Option<String>) -> Result<(), String> {
+        let before = self.selection.clone();
+        let mut mutations = Vec::new();
+        self.insert_inline_image_into(media_type, original_name, data, width_mm, height_mm, alt_text, &mut mutations)?;
+        self.commit("Insert picture", mutations, before, None)?;
+        Ok(())
+    }
+
+    pub(super) fn insert_inline_image_into(&mut self, media_type: String, original_name: Option<String>, data: Vec<u8>, width_mm: f32, height_mm: f32, alt_text: Option<String>, mutations: &mut Vec<Mutation>) -> Result<NodeId, String> {
         if data.is_empty() { return Err("Image file is empty.".into()); }
         if !width_mm.is_finite() || !height_mm.is_finite() || width_mm <= 0.0 || height_mm <= 0.0 { return Err("Invalid image dimensions.".into()); }
-        let before_selection = self.selection.clone();
-        let mut mutations = Vec::new();
-        self.delete_selection_into(&mut mutations)?;
+        self.delete_selection_into(mutations)?;
         let pos = self.focus_position().ok_or("no active caret")?;
         let before = self.paragraph(&pos.node_id).cloned().ok_or("paragraph not found")?;
         let resource_id = ResourceId::new();
@@ -1404,14 +1450,14 @@ impl EditorState {
         self.document.resources.insert(resource_id.clone(), resource.clone());
         mutations.push(Mutation::ResourceInserted { id: resource_id.clone(), resource });
         let (mut left, right) = split_content(&before.content, pos.byte_offset)?;
-        left.push(Inline::Image(InlineImage { id: NodeId::new(), resource: resource_id, width_mm, height_mm, alt_text, effects: Default::default() }));
+        let picture = NodeId::new();
+        left.push(Inline::Image(InlineImage { id: picture.clone(), resource: resource_id, width_mm, height_mm, alt_text, effects: Default::default() }));
         left.extend(right);
         let mut after = before.clone(); after.content = (normalized_content(left)).into();
         self.replace_paragraph(&after)?;
         mutations.push(Mutation::ParagraphChanged { id: after.id.clone(), before, after });
         self.selection = Some(Selection::collapsed(DocumentPosition::new(pos.node_id, pos.byte_offset + INLINE_OBJECT_MARKER.len())));
-        self.commit("Insert picture", mutations, before_selection, None)?;
-        Ok(())
+        Ok(picture)
     }
 
     pub fn formatting_summary(&self) -> FormattingSummary {
@@ -1834,7 +1880,7 @@ fn collect_common_runs(styles: &model::StyleSheet, paragraph_style: Option<&Styl
                 let current = normalized_effective(styles.resolve_run(paragraph_style, run.style.as_ref(), &run.properties));
                 if let Some(common) = result {
                     macro_rules! intersect { ($($field:ident),*) => { $(if common.$field != current.$field { common.$field = None; })* }; }
-                    intersect!(font_family, font_size_pt, bold, italic, underline, color, highlight, language, typography);
+                    intersect!(font_family, font_size_pt, bold, italic, underline, color, highlight, language, proofing_language, typography);
                 } else { *result = Some(current); }
             }
             Inline::Hyperlink(link) => collect_common_runs(styles, paragraph_style, &link.content, result),

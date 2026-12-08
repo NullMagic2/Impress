@@ -6368,8 +6368,8 @@
   "Top and Bottom": [
     "Πάνω και κάτω",
     "Arriba y abajo",
-    "Superior e inferior",
-    "Superior e inferior"
+    "Acima e abaixo",
+    "Acima e abaixo"
   ],
   "Track paragraph text": [
     "Παρακολουθήστε το κείμενο της παραγράφου",
@@ -6635,11 +6635,11 @@
     "Cabeçalho DIB não suportado ou truncado",
     "Cabeçalho DIB não suportado ou truncado"
   ],
-  "Unsupported picture format. Use PNG, JPEG, GIF or BMP.": [
-    "Μη υποστηριζόμενη μορφή εικόνας. Χρησιμοποιήστε PNG, JPEG, GIF ή BMP.",
-    "Formato de imagen sin soporte. Utilice PNG, JPEG, GIF o BMP.",
-    "Formato de imagem não suportado. Use PNG, JPEG, GIF ou BMP.",
-    "Formato de imagem não suportado. Use PNG, JPEG, GIF ou BMP."
+  "Unsupported picture format. Use WebP, PNG, JPEG, GIF or BMP.": [
+    "Μη υποστηριζόμενη μορφή εικόνας. Χρησιμοποιήστε WebP, PNG, JPEG, GIF ή BMP.",
+    "Formato de imagen sin soporte. Utilice WebP, PNG, JPEG, GIF o BMP.",
+    "Formato de imagem não suportado. Use WebP, PNG, JPEG, GIF ou BMP.",
+    "Formato de imagem não suportado. Use WebP, PNG, JPEG, GIF ou BMP."
   ],
   "Unterminated HTML comment": [
     "Μη τερματισμένο σχόλιο HTML",

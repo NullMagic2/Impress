@@ -6,6 +6,7 @@ use std::{collections::BTreeMap, fs, io::Write, path::{Path, PathBuf}};
 #[derive(Default, Serialize, Deserialize)]
 struct NormalTemplate {
     #[serde(default)] language: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] proofing_language: Option<String>,
     #[serde(default)] shortcuts: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] styles: Option<StyleSheet>,
 }
@@ -44,7 +45,7 @@ fn update(edit: impl FnOnce(&mut NormalTemplate)) -> Result<(), String> {
 
 pub fn update_template(language: Option<&str>, shortcuts: Option<&BTreeMap<String, String>>) -> Result<(), String> {
     update(|template| {
-        if let Some(language) = language { template.language = Some(language.to_owned()); }
+        if let Some(language) = language { template.proofing_language = Some(language.to_owned()); }
         if let Some(shortcuts) = shortcuts { template.shortcuts = shortcuts.clone(); }
     })
 }
@@ -73,6 +74,7 @@ pub fn new_document() -> Document {
     }
     if let Some(normal) = document.styles.styles.get_mut(&StyleId::from(STYLE_NORMAL)) {
         if let Some(language) = template.language { normal.character.language = Some(language); }
+        if let Some(language) = template.proofing_language { normal.character.proofing_language = Some(language); }
         normal.formatting.extend(template.shortcuts);
     }
     document

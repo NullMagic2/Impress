@@ -34,7 +34,7 @@ class CompactRibbonTests(unittest.TestCase):
         pages = [page for page in pages if page.get('name') not in contextual]
         self.assertEqual(len(pages), 8)
         self.assertTrue(all(page.get('class') == 'wxScrolledWindow' for page in pages))
-        self.assertEqual(len(UI['groups']), 41 + 5)
+        self.assertEqual(len(UI['groups']), 42 + 5)
 
     def test_formatting_and_style_contract_is_compact(self):
         for spec in UI['buttons']:
@@ -79,7 +79,7 @@ class CompactRibbonTests(unittest.TestCase):
         code = rust_source(ROOT / 'crates/layout/src/lib.rs')
         self.assertIn('normalized_shaping_properties(styles.resolve_run', code)
         self.assertIn('if props!=next_props {break;}', code)
-        self.assertIn('shaped.glyphs.iter().any(|g| g.cluster==*p)', code)
+        self.assertIn('shaped.glyphs.iter().map(|g| g.cluster).collect()', code)
         self.assertIn('shaped_slice(shaped,previous,point)', code)
         self.assertIn('reshape_line_text(&tokens[start..end],fonts)?', rust_source(ROOT / 'crates/layout/src/line_fitting.rs'))
         self.assertLess(code.index('apply_bidi_levels(&mut hard_lines'), code.index('apply_hyphenation(&mut hard_lines'))

@@ -23,15 +23,12 @@ pub fn decode_content_picture(value: &str) -> Result<Resource, String> {
     let media_type = match reader.format() {
         Some(image::ImageFormat::Png) => "image/png",
         Some(image::ImageFormat::Jpeg) => "image/jpeg",
+        Some(image::ImageFormat::WebP) => "image/webp",
         Some(image::ImageFormat::Gif) => "image/gif",
         Some(image::ImageFormat::Bmp) => "image/bmp",
-        _ => return Err("The bound picture must be PNG, JPEG, GIF or BMP".into()),
+        _ => return Err("The bound picture must be WebP, PNG, JPEG, GIF or BMP".into()),
     };
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(MAX_IMAGE_DIMENSION);
-    limits.max_image_height = Some(MAX_IMAGE_DIMENSION);
-    limits.max_alloc = Some(MAX_IMAGE_ALLOC_BYTES);
-    reader.limits(limits);
+    reader.limits(picture_limits());
     reader
         .decode()
         .map_err(|_| "The bound picture is damaged or exceeds its decoded size limit")?;
@@ -42,6 +39,24 @@ pub fn decode_content_picture(value: &str) -> Result<Resource, String> {
         font_faces: Vec::new(),
         data: bytes.into(),
     })
+}
+
+fn picture_limits() -> image::Limits {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_IMAGE_DIMENSION);
+    limits.max_image_height = Some(MAX_IMAGE_DIMENSION);
+    limits.max_alloc = Some(MAX_IMAGE_ALLOC_BYTES);
+    limits
+}
+
+/// Encode a still frame for interchange formats with no interoperable WebP representation.
+pub fn webp_to_png(data: &[u8]) -> Result<Vec<u8>, String> {
+    let mut reader = image::ImageReader::with_format(Cursor::new(data), image::ImageFormat::WebP);
+    reader.limits(picture_limits());
+    let frame = reader.decode().map_err(|e| e.to_string())?;
+    let mut output = Cursor::new(Vec::new());
+    frame.write_to(&mut output, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    Ok(output.into_inner())
 }
 pub fn encode_content_picture(resource: &Resource) -> String {
     base64::engine::general_purpose::STANDARD.encode(resource.data.as_slice())

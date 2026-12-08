@@ -698,7 +698,15 @@ fn parse_character_properties(rpr: Option<&XmlNode>, context: &ImportContext) ->
         if let Some(color) = rpr.child("w:color").and_then(|n| n.attr("w:val")) { props.color = Some(format!("#{color}")); }
         if let Some(fill)=rpr.child("w:shd").and_then(|n|n.attr("w:fill")){props.highlight=if fill=="auto"{Some("none".into())}else if fill.len()==6&&fill.bytes().all(|b|b.is_ascii_hexdigit()){Some(format!("#{fill}"))}else{None};}
         if let Some(name)=rpr.child("w:highlight").and_then(|n|n.attr("w:val")){props.highlight=docx_highlight(name).map(str::to_owned).or(props.highlight);}
-        if let Some(lang) = rpr.child("w:lang").and_then(|n| n.attr("w:val")) { props.language = Some(lang.to_owned()); }
+        if let Some(lang) = rpr.child("w:lang") {
+            let value = lang.attr("w:val").map(str::to_owned);
+            if let Some(original) = lang.attr("imp:textLanguage") {
+                props.language = (!original.is_empty()).then(|| original.to_owned());
+                props.proofing_language = value;
+            } else {
+                props.language = value;
+            }
+        }
     }
     props
 }
@@ -1260,6 +1268,7 @@ fn parse_twips_mm(value: &str) -> Option<f32> { value.parse::<f32>().ok().map(|v
 fn media_type_for_name(name: &str) -> &'static str {
     let lower = name.to_ascii_lowercase();
     if lower.ends_with(".jpg") || lower.ends_with(".jpeg") { "image/jpeg" }
+    else if lower.ends_with(".webp") { "image/webp" }
     else if lower.ends_with(".gif") { "image/gif" }
     else if lower.ends_with(".bmp") { "image/bmp" }
     else if lower.ends_with(".tif") || lower.ends_with(".tiff") { "image/tiff" }

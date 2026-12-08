@@ -54,6 +54,7 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.clear_direct_button, name: "clear_direct_button", label: "Clear direct", icon: "clear", action: Action::ClearDirect, segment: "single", kind: "small", tip: "Clear direct formatting (Ctrl+M)", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.typography_menu_button, name: "typography_menu_button", label: "Typography", icon: "kern", action: Action::Typography, segment: "single", kind: "typography-menu", tip: "Choose kerning and ligatures", disabled: false, width_dip: 132, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.hyphenation_button, name: "hyphenation_button", label: "Hyphenation", icon: "hyph", action: Action::Hyphenation, segment: "single", kind: "typography-menu", tip: "Choose hyphenation for the selected paragraphs or the whole document", disabled: false, width_dip: 132, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
+        ButtonSpec { button: ui.drop_cap_button, name: "drop_cap_button", label: "Drop Cap", icon: "grow", action: Action::DropCap, segment: "single", kind: "small", tip: "Format the initial letter of a paragraph", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.home_table_button, name: "home_table_button", label: "Table", icon: "table", action: Action::InsertTable, segment: "single", kind: "large", tip: "Insert a semantic table", disabled: false, width_dip: 68, height_dip: 66, art_width_dip: 30, art_height_dip: 30 },
         ButtonSpec { button: ui.home_picture_button, name: "home_picture_button", label: "Picture", icon: "picture", action: Action::InsertImage, segment: "single", kind: "large", tip: "Insert picture", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.inline_equation_button, name: "inline_equation_button", label: "Equation", icon: "equation", action: Action::Editor(AppCommand::InsertEquation), segment: "single", kind: "large", tip: "Insert an equation with the equation editor (Ctrl+Shift+M)", disabled: false, width_dip: 68, height_dip: 66, art_width_dip: 30, art_height_dip: 30 },
@@ -75,7 +76,7 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.footnote_button, name: "footnote_button", label: "Footnotes", icon: "references", action: Action::Footnotes, segment: "single", kind: "wide", tip: "Footnotes", disabled: false, width_dip: 98, height_dip: 66, art_width_dip: 30, art_height_dip: 30 },
         ButtonSpec { button: ui.bookmark_button, name: "bookmark_button", label: "Bookmark", icon: "bookmark", action: Action::Bookmarks, segment: "single", kind: "small", tip: "Bookmark", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.compatibility_button, name: "compatibility_button", label: "Compatibility", icon: "review", action: Action::Compatibility, segment: "single", kind: "small", tip: "Review document format limitations", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.find_button, name: "find_button", label: "Find…", icon: "search", action: Action::Find, segment: "single", kind: "large", tip: "Find…", disabled: false, width_dip: 68, height_dip: 66, art_width_dip: 30, art_height_dip: 30 },
+        ButtonSpec { button: ui.find_button, name: "find_button", label: "Find", icon: "search", action: Action::Find, segment: "single", kind: "small", tip: "Find (Ctrl+F)", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.word_count_button, name: "word_count_button", label: "Word count", icon: "word-count", action: Action::WordCount, segment: "single", kind: "small", tip: "Word count", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.spelling_button, name: "spelling_button", label: "Spelling", icon: "spell", action: Action::Spelling, segment: "single", kind: "large", tip: "Check spelling (F7)", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.comment_button, name: "comment_button", label: "Show comments", icon: "comment", action: Action::Comments, segment: "single", kind: "wide", tip: "Show comments", disabled: false, width_dip: 98, height_dip: 66, art_width_dip: 30, art_height_dip: 30 },
@@ -141,13 +142,13 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.ribbon_review_tab, name: "ribbon_review_tab", label: "Review", icon: "help", action: Action::SelectRibbonTab(5), segment: "single", kind: "tab", tip: "Review ribbon", disabled: false, width_dip: 78, height_dip: 36, art_width_dip: 1, art_height_dip: 1 },
         ButtonSpec { button: ui.ribbon_view_tab, name: "ribbon_view_tab", label: "View", icon: "help", action: Action::SelectRibbonTab(6), segment: "single", kind: "tab", tip: "View ribbon", disabled: false, width_dip: 62, height_dip: 36, art_width_dip: 1, art_height_dip: 1 },
         ButtonSpec { button: ui.ribbon_typst_tab, name: "ribbon_typst_tab", label: "Typst", icon: "help", action: Action::SelectRibbonTab(7), segment: "single", kind: "tab", tip: "Typst ribbon", disabled: false, width_dip: 68, height_dip: 36, art_width_dip: 1, art_height_dip: 1 },
+        ButtonSpec { button: ui.home_replace_button, name: "home_replace_button", label: "Replace", icon: "replace", action: Action::OpenReplace, segment: "single", kind: "small", tip: "Replace (Ctrl+H)", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.blank_page_button, name: "blank_page_button", label: "Blank page", icon: "new", action: Action::PageBreak, segment: "single", kind: "small", tip: "Blank page", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.insert_picture_button, name: "insert_picture_button", label: "Picture", icon: "picture", action: Action::InsertImage, segment: "single", kind: "large", tip: "Insert picture", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
-        ButtonSpec { button: ui.insert_figure_button, name: "insert_figure_button", label: "Figure", icon: "figure", action: Action::Unavailable, segment: "single", kind: "large", tip: "Insert figure with caption — Not available in this alpha", disabled: true, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
-        ButtonSpec { button: ui.shapes_button, name: "shapes_button", label: "Shapes", icon: "shapes", action: Action::Unavailable, segment: "single", kind: "small", tip: "Shapes — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.chart_button, name: "chart_button", label: "Chart", icon: "chart", action: Action::Unavailable, segment: "single", kind: "small", tip: "Chart — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.link_button, name: "link_button", label: "Link", icon: "link", action: Action::Unavailable, segment: "single", kind: "small", tip: "Insert link (Ctrl+K) — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.cross_reference_button, name: "cross_reference_button", label: "Cross-reference", icon: "crossref", action: Action::Unavailable, segment: "single", kind: "small", tip: "Cross-reference — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
+        ButtonSpec { button: ui.shapes_button, name: "shapes_button", label: "Shapes", icon: "shapes", action: Action::InsertShape, segment: "single", kind: "large", tip: "Shapes", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
+        ButtonSpec { button: ui.chart_button, name: "chart_button", label: "Chart", icon: "chart", action: Action::InsertChart, segment: "single", kind: "large", tip: "Chart", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
+        ButtonSpec { button: ui.link_button, name: "link_button", label: "Link", icon: "link", action: Action::InsertLink, segment: "single", kind: "small", tip: "Insert link (Ctrl+K)", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
+        ButtonSpec { button: ui.cross_reference_button, name: "cross_reference_button", label: "Cross-reference", icon: "crossref", action: Action::CrossReference, segment: "single", kind: "small", tip: "Cross-reference", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.text_box_button, name: "text_box_button", label: "Text box", icon: "textbox", action: Action::Unavailable, segment: "single", kind: "large", tip: "Insert text box — Not available in this alpha", disabled: true, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.date_time_button, name: "date_time_button", label: "Date & time", icon: "calendar", action: Action::InsertField(2), segment: "single", kind: "small", tip: "Date & time", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.field_button, name: "field_button", label: "Field", icon: "field", action: Action::Unavailable, segment: "single", kind: "small", tip: "Field — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
@@ -175,9 +176,9 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.show_notes_button, name: "show_notes_button", label: "Show notes", icon: "eye", action: Action::ShowNotes, segment: "single", kind: "small", tip: "Show notes", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.insert_citation_button, name: "insert_citation_button", label: "Citation", icon: "cite", action: Action::CitationManager, segment: "single", kind: "large", tip: "Citation manager: insert citations, manage sources and styles (Ctrl+Shift+C)", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.bibliography_button, name: "bibliography_button", label: "Bibliography", icon: "book", action: Action::Unavailable, segment: "single", kind: "large", tip: "Insert bibliography — Not available in this alpha", disabled: true, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
-        ButtonSpec { button: ui.insert_caption_button, name: "insert_caption_button", label: "Caption", icon: "caption", action: Action::Unavailable, segment: "single", kind: "large", tip: "Insert caption — Not available in this alpha", disabled: true, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
+        ButtonSpec { button: ui.insert_caption_button, name: "insert_caption_button", label: "Caption", icon: "caption", action: Action::InsertCaption, segment: "single", kind: "large", tip: "Insert caption", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.table_of_figures_button, name: "table_of_figures_button", label: "Table of figures", icon: "table-figures", action: Action::Unavailable, segment: "single", kind: "small", tip: "Table of figures — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.caption_cross_reference_button, name: "caption_cross_reference_button", label: "Cross-reference", icon: "crossref", action: Action::Unavailable, segment: "single", kind: "small", tip: "Cross-reference — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
+        ButtonSpec { button: ui.caption_cross_reference_button, name: "caption_cross_reference_button", label: "Cross-reference", icon: "crossref", action: Action::CrossReference, segment: "single", kind: "small", tip: "Cross-reference", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.update_figures_button, name: "update_figures_button", label: "Update table", icon: "refresh", action: Action::Unavailable, segment: "single", kind: "small", tip: "Update table — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.mark_entry_button, name: "mark_entry_button", label: "Mark entry", icon: "mark", action: Action::Unavailable, segment: "single", kind: "large", tip: "Mark index entry (Alt+Shift+X) — Not available in this alpha", disabled: true, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.insert_index_button, name: "insert_index_button", label: "Insert index", icon: "index", action: Action::Unavailable, segment: "single", kind: "small", tip: "Insert index — Not available in this alpha", disabled: true, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
@@ -288,6 +289,7 @@ pub fn scale_controls(ui: &MainUi) {
     ui.clear_direct_button.set_min_size(ui.clear_direct_button.from_dip(Size::new(68, 24)));
     ui.typography_menu_button.set_min_size(ui.typography_menu_button.from_dip(Size::new(132, 24)));
     ui.hyphenation_button.set_min_size(ui.hyphenation_button.from_dip(Size::new(132, 24)));
+    ui.drop_cap_button.set_min_size(ui.drop_cap_button.from_dip(Size::new(68, 24)));
     ui.home_table_button.set_min_size(ui.home_table_button.from_dip(Size::new(68, 66)));
     ui.home_picture_button.set_min_size(ui.home_picture_button.from_dip(Size::new(62, 78)));
     ui.inline_equation_button.set_min_size(ui.inline_equation_button.from_dip(Size::new(68, 66)));
@@ -317,7 +319,7 @@ pub fn scale_controls(ui: &MainUi) {
     ui.bookmark_button.set_min_size(ui.bookmark_button.from_dip(Size::new(68, 24)));
     ui.compatibility_button.set_min_size(ui.compatibility_button.from_dip(Size::new(68, 24)));
     ui.ribbon_review.set_min_size(ui.ribbon_review.from_dip(Size::new(1, 118)));
-    ui.find_button.set_min_size(ui.find_button.from_dip(Size::new(68, 66)));
+    ui.find_button.set_min_size(ui.find_button.from_dip(Size::new(68, 24)));
     ui.word_count_button.set_min_size(ui.word_count_button.from_dip(Size::new(68, 24)));
     ui.spelling_button.set_min_size(ui.spelling_button.from_dip(Size::new(62, 78)));
     ui.comment_button.set_min_size(ui.comment_button.from_dip(Size::new(98, 66)));
@@ -415,14 +417,15 @@ pub fn scale_controls(ui: &MainUi) {
     ui.style_gallery.set_min_size(ui.style_gallery.from_dip(Size::new(239, 70)));
     ui.home_typography_4_group_caption.set_min_size(ui.home_typography_4_group_caption.from_dip(Size::new(-1, 18)));
     ui.home_objects_5_group_caption.set_min_size(ui.home_objects_5_group_caption.from_dip(Size::new(-1, 18)));
+    ui.home_editing_6_group_caption.set_min_size(ui.home_editing_6_group_caption.from_dip(Size::new(-1, 18)));
+    ui.home_replace_button.set_min_size(ui.home_replace_button.from_dip(Size::new(68, 24)));
     ui.insert_pages_0_group_caption.set_min_size(ui.insert_pages_0_group_caption.from_dip(Size::new(-1, 18)));
     ui.blank_page_button.set_min_size(ui.blank_page_button.from_dip(Size::new(68, 24)));
     ui.insert_tables_1_group_caption.set_min_size(ui.insert_tables_1_group_caption.from_dip(Size::new(-1, 18)));
     ui.insert_illustrations_2_group_caption.set_min_size(ui.insert_illustrations_2_group_caption.from_dip(Size::new(-1, 18)));
     ui.insert_picture_button.set_min_size(ui.insert_picture_button.from_dip(Size::new(62, 78)));
-    ui.insert_figure_button.set_min_size(ui.insert_figure_button.from_dip(Size::new(62, 78)));
-    ui.shapes_button.set_min_size(ui.shapes_button.from_dip(Size::new(68, 24)));
-    ui.chart_button.set_min_size(ui.chart_button.from_dip(Size::new(68, 24)));
+    ui.shapes_button.set_min_size(ui.shapes_button.from_dip(Size::new(62, 78)));
+    ui.chart_button.set_min_size(ui.chart_button.from_dip(Size::new(62, 78)));
     ui.insert_links_3_group_caption.set_min_size(ui.insert_links_3_group_caption.from_dip(Size::new(-1, 18)));
     ui.link_button.set_min_size(ui.link_button.from_dip(Size::new(68, 24)));
     ui.cross_reference_button.set_min_size(ui.cross_reference_button.from_dip(Size::new(68, 24)));
@@ -570,8 +573,10 @@ pub fn install_group_relief(ui: &MainUi) {
     super::group_relief::install_caption(ui.home_styles_3_group_caption, "Styles", false, false, true);
     super::group_relief::install(ui.home_typography_4_group, false, false);
     super::group_relief::install_caption(ui.home_typography_4_group_caption, "Typography", false, false, false);
-    super::group_relief::install(ui.home_objects_5_group, false, true);
-    super::group_relief::install_caption(ui.home_objects_5_group_caption, "Objects", false, true, false);
+    super::group_relief::install(ui.home_objects_5_group, false, false);
+    super::group_relief::install_caption(ui.home_objects_5_group_caption, "Objects", false, false, false);
+    super::group_relief::install(ui.home_editing_6_group, false, true);
+    super::group_relief::install_caption(ui.home_editing_6_group_caption, "Editing", false, true, false);
     super::group_relief::install(ui.insert_pages_0_group, true, false);
     super::group_relief::install_caption(ui.insert_pages_0_group_caption, "Pages", true, false, false);
     super::group_relief::install(ui.insert_tables_1_group, false, false);
@@ -659,6 +664,7 @@ pub fn layout_groups(ui: &MainUi) {
     super::group_relief::measure_caption(ui.home_styles_3_group_caption, "Styles", true);
     super::group_relief::measure_caption(ui.home_typography_4_group_caption, "Typography", false);
     super::group_relief::measure_caption(ui.home_objects_5_group_caption, "Objects", false);
+    super::group_relief::measure_caption(ui.home_editing_6_group_caption, "Editing", false);
     super::group_relief::measure_caption(ui.insert_pages_0_group_caption, "Pages", false);
     super::group_relief::measure_caption(ui.insert_tables_1_group_caption, "Tables", false);
     super::group_relief::measure_caption(ui.insert_illustrations_2_group_caption, "Illustrations", false);
@@ -705,6 +711,7 @@ pub fn layout_groups(ui: &MainUi) {
     super::group_relief::layout(ui.home_styles_3_group);
     super::group_relief::layout(ui.home_typography_4_group);
     super::group_relief::layout(ui.home_objects_5_group);
+    super::group_relief::layout(ui.home_editing_6_group);
     super::group_relief::layout(ui.insert_pages_0_group);
     super::group_relief::layout(ui.insert_tables_1_group);
     super::group_relief::layout(ui.insert_illustrations_2_group);
@@ -756,6 +763,7 @@ pub fn groups(ui: &MainUi) -> Vec<Panel> {
         ui.home_styles_3_group,
         ui.home_typography_4_group,
         ui.home_objects_5_group,
+        ui.home_editing_6_group,
         ui.insert_pages_0_group,
         ui.insert_tables_1_group,
         ui.insert_illustrations_2_group,
@@ -807,6 +815,7 @@ pub fn group_height(ui: &MainUi) -> i32 {
         ui.home_styles_3_group.get_best_size().height,
         ui.home_typography_4_group.get_best_size().height,
         ui.home_objects_5_group.get_best_size().height,
+        ui.home_editing_6_group.get_best_size().height,
         ui.insert_pages_0_group.get_best_size().height,
         ui.insert_tables_1_group.get_best_size().height,
         ui.insert_illustrations_2_group.get_best_size().height,

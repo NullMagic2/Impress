@@ -37,3 +37,49 @@ fn crop_shape_edits_inside_table_cells_preserve_other_effects_and_undo() {
     assert_eq!(editor.picture_shape(&picture), Some(&shape));
     assert!(editor.set_picture_shape(&picture, ImageShape { preset: "invalid shape".into(), ..Default::default() }).is_err());
 }
+
+#[test]
+fn inserting_a_paragraph_before_a_picture_anchor_follows_the_original_text() {
+    let paragraph = Paragraph::plain("Photo description");
+    let owner = paragraph.id.clone();
+    let mut doc = Document::default();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let mut editor = EditorState::new(doc);
+    editor.set_caret(owner.clone(), 0);
+    editor.insert_inline_image("image/png".into(), None, vec![137,80,78,71,13,10,26,10], 20.0, 10.0, None).unwrap();
+    let picture = match &editor.document.sections[0].blocks[0] {
+        Block::Paragraph(p) => p.content.iter().find_map(|i| match i {
+            Inline::Image(image) => Some(image.id.clone()), _ => None,
+        }).unwrap(),
+        _ => unreachable!(),
+    };
+    editor.set_floating_wrap(&picture, model::ImageWrap::TopAndBottom).unwrap();
+    editor.set_caret(owner.clone(), 0);
+    editor.split_paragraph().unwrap();
+    let new_owner = editor.selection.as_ref().unwrap().focus.node_id.clone();
+    assert_ne!(new_owner, owner);
+    assert_eq!(editor.picture_anchor(&picture).unwrap().paragraph, new_owner);
+    assert!(editor.undo());
+    assert_eq!(editor.picture_anchor(&picture).unwrap().paragraph, owner);
+    assert!(editor.redo());
+    assert_eq!(editor.picture_anchor(&picture).unwrap().paragraph, new_owner);
+}
+
+#[test]
+fn figure_inserts_picture_and_focused_caption_in_one_undo_step() {
+    let paragraph = Paragraph::plain("");
+    let owner = paragraph.id.clone();
+    let mut doc = Document::default();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let mut editor = EditorState::new(doc);
+    editor.set_caret(owner, 0);
+    let before = editor.document.sections[0].blocks.clone();
+    editor.insert_figure("image/png".into(), None, vec![137,80,78,71,13,10,26,10], 20.0, 10.0).unwrap();
+    let after = editor.document.sections[0].blocks.clone();
+    assert!(matches!(&after[0], Block::Paragraph(p) if p.content.iter().any(|item| matches!(item, Inline::Image(_)))));
+    assert!(matches!(&after[1], Block::Paragraph(p) if p.style.as_ref().unwrap().0 == "Caption" && p.id == editor.selection.as_ref().unwrap().focus.node_id));
+    assert!(editor.undo());
+    assert_eq!(editor.document.sections[0].blocks, before);
+    assert!(editor.redo());
+    assert_eq!(editor.document.sections[0].blocks, after);
+}

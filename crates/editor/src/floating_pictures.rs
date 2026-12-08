@@ -3,7 +3,7 @@
 use super::*;
 use model::{ImageAnchor,ImageWrap,AnchorReference,BlockImage,ImageAlignment};
 impl EditorState{
-    /// Paragraph anchors follow explicit joins/splices, never substring guesses.
+    /// Paragraph anchors follow explicit splits/joins/splices, never substring guesses.
     /// Deleting an anchor through an unknown structural operation is rejected.
     pub(super) fn synchronize_picture_anchors(&mut self,changes:&mut Vec<Mutation>)->Result<(),String>{
         let mut updates=Vec::new();
@@ -11,6 +11,8 @@ impl EditorState{
             if image.wrap==ImageWrap::Inline{continue;}
             let mut target=anchor.paragraph.clone();
             for change in changes.iter(){if let Mutation::AnchorsTransformed{mapping,..}=change{match mapping{
+                anchor_maps::AnchorMapping::Split { left, right, at: 0 }
+                    if anchor.reference == AnchorReference::Paragraph && &target == left => target = right.clone(),
                 anchor_maps::AnchorMapping::Join{left,right,..} if &target==right=>target=left.clone(),
                 anchor_maps::AnchorMapping::Splice{start,end,interior} if target==end.paragraph||interior.contains(&target)=>target=start.paragraph.clone(),_=>{}
             }}}

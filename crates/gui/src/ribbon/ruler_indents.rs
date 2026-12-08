@@ -75,6 +75,23 @@ impl Indents {
         let snapped = origin + (amount / step).round() * step * direction;
         self.moved(handle, snapped, width)
     }
+    pub fn dragged_centered(self, handle: Handle, delta: f32, width: f32, step: f32, markers: Self) -> Self {
+        // Center alignment places ink halfway between the two indent boundaries.
+        let shift = (delta / step).round() * step;
+        if handle == Handle::FirstLine {
+            let start = markers.position(handle, width);
+            let max_first = (width - self.left - self.right - MIN_TEXT_WIDTH_MM).max(self.first);
+            let change = (2.0 * shift.max(-start)).min(max_first - self.first);
+            return Self { first: self.first + change, ..self };
+        }
+        // Use the opposite inset once the near inset reaches zero. This also
+        // allows moving a centered title outward from its original zero indents.
+        let shift = shift.clamp(-markers.left.max(0.0), markers.right.max(0.0));
+        let common = self.left.min(self.right);
+        let limit = (width - 2.0 * common - self.first.max(0.0) - MIN_TEXT_WIDTH_MM).max(0.0);
+        let difference = (self.left - self.right + 2.0 * shift).clamp(-limit, limit);
+        Self { left: common + difference.max(0.0), right: common + (-difference).max(0.0), ..self }
+    }
     pub fn value(self, handle: Handle) -> f32 {
         match handle {
             Handle::FirstLine => self.first,
@@ -104,6 +121,9 @@ pub(super) enum Handle {
     Right,
 }
 impl Handle {
+    pub fn drag_action(self, shift: bool) -> Self {
+        if self == Self::Hanging && !shift { Self::Left } else { self }
+    }
     pub fn label(self) -> &'static str {
         match self {
             Self::FirstLine => "First-line indent",
@@ -187,7 +207,7 @@ pub(super) fn paint(
         }
         path.close();
         let Some(path) = path.finish() else { continue; };
-        pixels.fill_path(&path, if active == Some(handle) { &ink } else { &paper },
+        pixels.fill_path(&path, if active == Some(handle) || (active == Some(Handle::Left) && handle == Handle::Hanging) { &ink } else { &paper },
             tiny_skia::FillRule::Winding, crate::crisp::transform(), None);
         pixels.stroke_path(&path, &ink, &tiny_skia::Stroke { width: d(1).max(1.0), ..Default::default() },
             crate::crisp::transform(), None);

@@ -14,3 +14,4 @@ typst-layout.workspace = true
 typst-as-lib.workspace = true
 typst-svg.workspace = true
 render = { path = "../render" }
+ttf-parser.workspace = true

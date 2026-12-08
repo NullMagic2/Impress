@@ -270,3 +270,24 @@ Saved {h} hour{} ago	Αποθηκεύτηκε πριν από {h} ώρες{}	Gua
 Saved {m} minute{} ago	Αποθηκεύτηκε πριν από {m} λεπτά{}	Guardado {m} minuto{} hace	Gravado há {m} minuto{}	Guardado há {m} minuto{}
 Saved revision {} to {}; newer edits remain unsaved	Η αναθεώρηση {} αποθηκεύτηκε στο {}· οι νεότερες αλλαγές παραμένουν μη αποθηκευμένες	Revisión guardada {} a {}; las ediciones más recientes permanecen sin salvar	Revisão {} gravada em {}; as alterações mais recentes ainda não foram gravadas	Revisão {} guardada em {}; as alterações mais recentes ainda não foram guardadas
 Saved, but could not start Open: {error}	Αποθηκεύτηκε, αλλά δεν ήταν δυνατή η έναρξη ανοίγματος: {error}	Guardado, pero no se pudo iniciar Abrir: {error}	Gravado, mas não foi possível iniciar a abertura: {error}	Guardado, mas não foi possível iniciar a abertura: {error}
+Ctrl+click or Alt+click to follow link	Ctrl+κλικ ή Alt+κλικ για άνοιγμα του συνδέσμου	Ctrl+clic o Alt+clic para abrir el enlace	Ctrl+clique ou Alt+clique para abrir o link	Ctrl+clique ou Alt+clique para abrir a ligação
+Enter a caption.	Εισαγάγετε μια λεζάντα.	Escriba un título de ilustración.	Digite uma legenda.	Introduza uma legenda.
+Unsupported RTF picture format	Μη υποστηριζόμενη μορφή εικόνας RTF	Formato de imagen RTF no compatible	Formato de imagem RTF sem suporte	Formato de imagem RTF não suportado
+Editing	Επεξεργασία	Edición	Edição	Edição
+{} headings	{} επικεφαλίδες	{} encabezados	{} títulos	{} títulos
+No table cells selected	Δεν έχουν επιλεγεί κελιά πίνακα	No hay celdas seleccionadas	Nenhuma célula da tabela selecionada	Nenhuma célula da tabela selecionada
+Enter one category and value per line, for example A = 12.	Εισαγάγετε μία κατηγορία και τιμή ανά γραμμή, π.χ. A = 12.	Introduzca una categoría y un valor por línea, por ejemplo A = 12.	Insira uma categoria e um valor por linha, por exemplo A = 12.	Introduza uma categoria e um valor por linha, por exemplo A = 12.
+Enter between 1 and 32 categories, each with a name and a finite numeric value.	Εισαγάγετε από 1 έως 32 κατηγορίες, καθεμία με όνομα και πεπερασμένη αριθμητική τιμή.	Introduzca entre 1 y 32 categorías, cada una con un nombre y un valor numérico finito.	Insira de 1 a 32 categorias, cada uma com um nome e um valor numérico finito.	Introduza entre 1 e 32 categorias, cada uma com um nome e um valor numérico finito.
+Web address, email link, or #bookmark:	Διεύθυνση ιστού, σύνδεσμος email ή #σελιδοδείκτης:	Dirección web, enlace de correo o #marcador:	Endereço da web, link de e-mail ou #indicador:	Endereço Web, ligação de e-mail ou #marcador:
+Add a bookmark to the text you want to reference.	Προσθέστε έναν σελιδοδείκτη στο κείμενο στο οποίο θέλετε να παραπέμψετε.	Añada un marcador al texto al que desea hacer referencia.	Adicione um indicador ao texto que deseja referenciar.	Adicione um marcador ao texto que pretende referenciar.
+Insert the page number for:	Εισαγωγή αριθμού σελίδας για:	Insertar el número de página de:	Inserir o número da página de:	Inserir o número da página de:
+Select text for the link	Επιλέξτε κείμενο για τον σύνδεσμο	Seleccione el texto del enlace	Selecione o texto do link	Selecione o texto da ligação
+Enter a link target	Εισαγάγετε τον προορισμό του συνδέσμου	Introduzca el destino del enlace	Insira o destino do link	Introduza o destino da ligação
+Unable to draw chart	Δεν ήταν δυνατή η σχεδίαση του γραφήματος	No se pudo dibujar el gráfico	Não foi possível desenhar o gráfico	Não foi possível desenhar o gráfico
+Unable to draw shape	Δεν ήταν δυνατή η σχεδίαση του σχήματος	No se pudo dibujar la forma	Não foi possível desenhar a forma	Não foi possível desenhar a forma
+Drop Cap	Αρχίγραμμα	Letra capital	Letra capitular	Capitular
+Format the initial letter of a paragraph	Μορφοποίηση του αρχικού γράμματος μιας παραγράφου	Dar formato a la letra inicial de un párrafo	Formatar a letra inicial de um parágrafo	Formatar a letra inicial de um parágrafo
+Dropped	Μέσα στο κείμενο	En texto	No texto	No texto
+In margin	Στο περιθώριο	En el margen	Na margem	Na margem
+Lines to drop	Ύψος σε γραμμές	Altura en líneas	Altura em linhas	Altura em linhas
+Distance from text (mm)	Απόσταση από το κείμενο (mm)	Distancia al texto (mm)	Distância do texto (mm)	Distância do texto (mm)

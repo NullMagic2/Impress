@@ -413,3 +413,108 @@ fn kerning_selection_updates_every_paragraph_without_changing_other_properties()
     }
     assert!(e.undo());assert!(e.undo());assert!(e.undo());assert_eq!(e.document,before);
 }
+
+#[test]
+fn ruler_follows_inherited_style_direct_overrides_and_focused_paragraph() {
+    let mut e = editor("first");
+    let first = e.focus_position().unwrap().node_id;
+    let base_id = StyleId::from(model::STYLE_NORMAL);
+    let mut child = e.document.styles.get(&base_id).unwrap().clone();
+    child.id = StyleId::from("RulerChild");
+    child.name = "Ruler child".into();
+    child.based_on = Some(base_id.clone());
+    child.paragraph = ParagraphProperties { right_indent_mm: Some(8.0), ..Default::default() };
+    let child_id = child.id.clone();
+    e.document.styles.styles.insert(child_id.clone(), child);
+    let base = &mut e.document.styles.styles.get_mut(&base_id).unwrap().paragraph;
+    base.left_indent_mm = Some(12.0);
+    base.first_line_indent_mm = Some(-3.0);
+    base.space_before_pt = Some(9.0);
+    base.default_tab_mm = Some(15.0);
+    base.tabs = Some(vec![model::TabStop { position_mm: 40.0,
+        alignment: model::TabAlignment::Decimal, leader: model::TabLeader::Dots }]);
+    let mut p = e.paragraph(&first).unwrap().clone();
+    p.style = Some(child_id.clone());
+    p.properties.left_indent_mm = Some(20.0);
+    p.properties.default_tab_mm = Some(10.0);
+    e.replace_paragraph(&p).unwrap();
+    let second = Paragraph::plain("second");
+    let second_id = second.id.clone();
+    e.document.sections[0].blocks.push(Block::Paragraph(Paragraph {
+        style: Some(child_id), ..second
+    }));
+    let before = e.document.clone();
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!((props.left_indent_mm, props.right_indent_mm, props.first_line_indent_mm),
+        (Some(20.0), Some(8.0), Some(-3.0)));
+    assert_eq!(props.default_tab_mm, Some(10.0));
+    assert_eq!(props.space_before_pt, Some(9.0));
+    assert_eq!(props.tabs.unwrap()[0].position_mm, 40.0);
+    e.set_caret(second_id, 0);
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!(props.left_indent_mm, Some(12.0));
+    assert_eq!(props.default_tab_mm, Some(15.0));
+    assert_eq!(e.document, before, "Reading rulers cannot alter styles or paragraphs");
+}
+
+#[test]
+fn ruler_edits_affect_only_selection_and_undo_redo() {
+    let mut e = editor("first");
+    let first = e.focus_position().unwrap().node_id;
+    let second = Paragraph::plain("second");
+    let second_id = second.id.clone();
+    e.document.sections[0].blocks.push(Block::Paragraph(second));
+    let before = e.document.clone();
+    let sheet = before.styles.clone();
+    e.apply_paragraph_properties(&ParagraphProperties {
+        left_indent_mm: Some(15.0), first_line_indent_mm: Some(4.0), ..Default::default()
+    }).unwrap();
+    e.edit_tab_stop(None, Some(model::TabStop { position_mm: 30.0,
+        alignment: model::TabAlignment::Right, leader: model::TabLeader::None })).unwrap();
+    let after = e.document.clone();
+    assert_eq!(e.document.styles, sheet);
+    assert_eq!(e.paragraph(&second_id), model::document_paragraphs(&before).into_iter().find(|p| p.id == second_id));
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!(props.left_indent_mm, Some(15.0));
+    assert_eq!(props.tabs.unwrap()[0].position_mm, 30.0);
+    for _ in 0..2 { assert!(e.undo()); }
+    assert_eq!(e.document, before);
+    for _ in 0..2 { assert!(e.redo()); }
+    assert_eq!(e.document, after);
+    e.set_caret(first, 0);
+}
+
+#[test]
+fn ruler_default_tabs_fall_back_to_normal_without_ignoring_explicit_empty_stops() {
+    let mut e = editor("tabs");
+    e.document.styles.styles.get_mut(&StyleId::from(model::STYLE_NORMAL)).unwrap()
+        .paragraph.default_tab_mm = Some(18.0);
+    assert_eq!(e.ruler_paragraph_properties_at_caret().unwrap().default_tab_mm, Some(18.0));
+    e.set_tab_settings(Some(vec![]), Some(6.0)).unwrap();
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!(props.tabs, Some(vec![]));
+    assert_eq!(props.default_tab_mm, Some(6.0));
+}
+
+#[test]
+fn ruler_resolves_named_list_indents_and_keeps_direct_list_overrides() {
+    let mut e = editor("nested item");
+    let id = model::NodeId::new();
+    e.document.styles.list_styles.insert(id.clone(), model::NamedListStyle {
+        name: "Nested list".into(), headings: Default::default(),
+        definition: model::ListDefinition { id: id.clone(), levels: vec![model::ListLevel {
+            level: 1, format: model::ListFormat::Decimal, text: "%2.".into(), start_at: 1,
+            left_indent_mm: 18.0, hanging_indent_mm: 5.0,
+        }] },
+    });
+    e.apply_paragraph_properties(&ParagraphProperties {
+        list_id: Some(id), list_level: Some(1), ..Default::default()
+    }).unwrap();
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!((props.left_indent_mm, props.first_line_indent_mm), (Some(18.0),Some(-5.0)));
+    e.apply_paragraph_properties(&ParagraphProperties {
+        left_indent_mm: Some(22.0), first_line_indent_mm: Some(-3.0), ..Default::default()
+    }).unwrap();
+    let props = e.ruler_paragraph_properties_at_caret().unwrap();
+    assert_eq!((props.left_indent_mm, props.first_line_indent_mm), (Some(22.0),Some(-3.0)));
+}

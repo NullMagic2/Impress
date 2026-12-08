@@ -277,8 +277,8 @@ impl Ribbon {
         Ok(())
     }
     pub(super) fn update_source_visibility(&self) {
-        let preview = self.mode.get() != ViewMode::Typst
-            && (self.source_is_edited() || (self.mode.get()==ViewMode::Split && self.source_workspace.borrow().preview));
+        let preview = self.mode.get() == ViewMode::Split
+            && (self.source_is_edited() || self.source_workspace.borrow().preview);
         let canvas =
             self.mode.get() != ViewMode::Typst && !preview && !self.ui.original_panel.is_shown();
         if self.ui.typst_preview_panel.is_shown() != preview
@@ -349,16 +349,20 @@ impl Ribbon {
                             self.ui
                                 .typst_preview_caption
                                 .set_label(&crate::i18n::text("Typst preview"));
-                            self.ui.typst_diagnostics.hide();
-                            self.ui.source_panel.layout();
+                            if self.ui.typst_diagnostics.is_shown() {
+                                self.ui.typst_diagnostics.hide();
+                                self.ui.source_panel.layout();
+                            }
                         }
                         Err(error) => {
                             self.ui
                                 .typst_preview_caption
                                 .set_label(&crate::i18n::text("Typst source has errors"));
                             self.ui.typst_diagnostics.change_value(&error);
-                            self.ui.typst_diagnostics.show(true);
-                            self.ui.source_panel.layout();
+                            if !self.ui.typst_diagnostics.is_shown() {
+                                self.ui.typst_diagnostics.show(true);
+                                self.ui.source_panel.layout();
+                            }
                         }
                     }
                 }

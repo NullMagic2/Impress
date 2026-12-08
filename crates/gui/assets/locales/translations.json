@@ -1271,6 +1271,12 @@
     "Adicionar",
     "Adicionar"
   ],
+  "Add a bookmark to the text you want to reference.": [
+    "Προσθέστε έναν σελιδοδείκτη στο κείμενο στο οποίο θέλετε να παραπέμψετε.",
+    "Añada un marcador al texto al que desea hacer referencia.",
+    "Adicione um indicador ao texto que deseja referenciar.",
+    "Adicione um marcador ao texto que pretende referenciar."
+  ],
   "Add bookmark": [
     "Προσθήκη σελιδοδείκτη",
     "Añadir marcador",
@@ -1804,12 +1810,6 @@
     "Compilación automática",
     "Compilação automática",
     "Compilação automática"
-  ],
-  "Auto-compile — Not available in this alpha": [
-    "Αυτόματη μεταγλώττιση — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Compilación automática — No disponible en esta versión alfa",
-    "Compilação automática — Não disponível nesta versão alfa",
-    "Compilação automática — Não disponível nesta versão alfa"
   ],
   "Automatic": [
     "Αυτόματο",
@@ -2711,12 +2711,6 @@
     "Gráfico x",
     "Gráfico x"
   ],
-  "Chart — Not available in this alpha": [
-    "Γράφημα — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Gráfico — No disponible en esta versión alfa",
-    "Gráfico — Não disponível nesta versão alfa",
-    "Gráfico — Não disponível nesta versão alfa"
-  ],
   "Check document": [
     "Έλεγχος εγγράφου",
     "Revisar documento",
@@ -3112,12 +3106,6 @@
     "Borrar caché",
     "Limpar cache",
     "Limpar cache"
-  ],
-  "Clear cache — Not available in this alpha": [
-    "Εκκαθάριση προσωρινής μνήμης — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Borrar caché — No disponible en esta versión alfa",
-    "Limpar cache — Não disponível nesta versão alfa",
-    "Limpar cache — Não disponível nesta versão alfa"
   ],
   "Clear direct": [
     "Απαλοιφή άμεσης μορφοποίησης",
@@ -4355,12 +4343,6 @@
     "Referência cruzada",
     "Referência cruzada"
   ],
-  "Cross-reference — Not available in this alpha": [
-    "Παραπομπή — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Referencia cruzada — No disponible en esta versión alfa",
-    "Referência cruzada — Não disponível nesta versão alfa",
-    "Referência cruzada — Não disponível nesta versão alfa"
-  ],
   "Ctrl+A": [
     "Ctrl+A",
     "Ctrl+A",
@@ -4384,6 +4366,12 @@
     "Ctrl+X",
     "Ctrl+X",
     "Ctrl+X"
+  ],
+  "Ctrl+click or Alt+click to follow link": [
+    "Ctrl+κλικ ή Alt+κλικ για άνοιγμα του συνδέσμου",
+    "Ctrl+clic o Alt+clic para abrir el enlace",
+    "Ctrl+clique ou Alt+clique para abrir o link",
+    "Ctrl+clique ou Alt+clique para abrir a ligação"
   ],
   "Ctrl+click to follow link": [
     "Ctrl+κλικ για άνοιγμα του συνδέσμου",
@@ -5333,6 +5321,12 @@
     "Distância do texto",
     "Distância do texto"
   ],
+  "Distance from text (mm)": [
+    "Απόσταση από το κείμενο (mm)",
+    "Distancia al texto (mm)",
+    "Distância do texto (mm)",
+    "Distância do texto (mm)"
+  ],
   "Distance from text is 0 to 5 cm": [
     "Απόσταση από το κείμενο είναι 0 έως 5 cm",
     "Distancia del texto es de 0 a 5 cm",
@@ -5651,6 +5645,12 @@
     "As âncoras de desenhos e a disposição do texto não se estabilizaram após doze passagens; ajuste a posição da âncora ou o tamanho do desenho",
     "As âncoras de desenhos e a moldagem do texto não estabilizaram após doze passagens; ajuste a posição da âncora ou o tamanho do desenho"
   ],
+  "Drop Cap": [
+    "Αρχίγραμμα",
+    "Letra capital",
+    "Letra capitular",
+    "Capitular"
+  ],
   "Drop the picture on a page with text to anchor it to.": [
     "Ρίξτε την εικόνα σε μια σελίδα με κείμενο για να την αγκυροβολήσετε.",
     "Dejar la imagen en una página con texto para anclarla.",
@@ -5668,6 +5668,12 @@
     "Suelte la tabla en una página con texto para anclarla.",
     "Largue a tabela numa página com texto para ancla-la.",
     "Largue a tabela numa página com texto para a ancorar."
+  ],
+  "Dropped": [
+    "Μέσα στο κείμενο",
+    "En texto",
+    "No texto",
+    "No texto"
   ],
   "Duplicate clipboard cell ID": [
     "Διπλό αναγνωριστικό κελιού στο πρόχειρο",
@@ -5752,6 +5758,12 @@
     "Editar el encabezado o pie de página usado en la mayoría de las páginas",
     "Editar o cabeçalho ou rodapé usado na maioria das páginas",
     "Editar o cabeçalho ou rodapé utilizado na maioria das páginas"
+  ],
+  "Editing": [
+    "Επεξεργασία",
+    "Edición",
+    "Edição",
+    "Edição"
   ],
   "Effects": [
     "Εφέ",
@@ -5915,6 +5927,12 @@
     "Insira a espessura da borda em pontos.",
     "Introduza a espessura do limite em pontos."
   ],
+  "Enter a caption.": [
+    "Εισαγάγετε μια λεζάντα.",
+    "Escriba un título de ilustración.",
+    "Digite uma legenda.",
+    "Introduza uma legenda."
+  ],
   "Enter a comment of at most 64 KiB": [
     "Εισάγετε ένα σχόλιο από το πολύ 64 KiB",
     "Introduzca un comentario de 64 KiB como máximo",
@@ -5950,6 +5968,12 @@
     "Introduzca primero un encabezado o pie de página",
     "Digite primeiro um cabeçalho ou rodapé",
     "Digite primeiro um cabeçalho ou pé de página"
+  ],
+  "Enter a link target": [
+    "Εισαγάγετε τον προορισμό του συνδέσμου",
+    "Introduzca el destino del enlace",
+    "Insira o destino do link",
+    "Introduza o destino da ligação"
   ],
   "Enter a number for start and both indents.": [
     "Εισαγάγετε έναν αριθμό για την αρχή και για κάθε εσοχή.",
@@ -6004,6 +6028,18 @@
     "Introduzca una ecuación",
     "Digite uma equação",
     "Introduza uma equação"
+  ],
+  "Enter between 1 and 32 categories, each with a name and a finite numeric value.": [
+    "Εισαγάγετε από 1 έως 32 κατηγορίες, καθεμία με όνομα και πεπερασμένη αριθμητική τιμή.",
+    "Introduzca entre 1 y 32 categorías, cada una con un nombre y un valor numérico finito.",
+    "Insira de 1 a 32 categorias, cada uma com um nome e um valor numérico finito.",
+    "Introduza entre 1 e 32 categorias, cada uma com um nome e um valor numérico finito."
+  ],
+  "Enter one category and value per line, for example A = 12.": [
+    "Εισαγάγετε μία κατηγορία και τιμή ανά γραμμή, π.χ. A = 12.",
+    "Introduzca una categoría y un valor por línea, por ejemplo A = 12.",
+    "Insira uma categoria e um valor por linha, por exemplo A = 12.",
+    "Introduza uma categoria e um valor por linha, por exemplo A = 12."
   ],
   "Enter the horizontal position in centimetres": [
     "Εισάγετε την οριζόντια θέση σε εκατοστά",
@@ -6371,6 +6407,12 @@
     "Localizar",
     "Localizar"
   ],
+  "Find (Ctrl+F)": [
+    "Εύρεση (Ctrl+F)",
+    "Buscar (Ctrl+F)",
+    "Localizar (Ctrl+F)",
+    "Localizar (Ctrl+F)"
+  ],
   "Find Next": [
     "Εύρεση επόμενου",
     "Buscar siguiente",
@@ -6436,12 +6478,6 @@
     "Buscar:",
     "Localizar:",
     "Localizar:"
-  ],
-  "Find…": [
-    "Εύρεση…",
-    "Buscar…",
-    "Localizar…",
-    "Localizar…"
   ],
   "Finish \\{name} with Space or Enter.": [
     "Ολοκληρώστε το \\{name} με Space ή Enter.",
@@ -7024,6 +7060,12 @@
     "Dar formato al documento (Shift+Alt+F) — No disponible en esta versión alfa",
     "Formatar documento (Shift+Alt+F) — Não disponível nesta versão alfa",
     "Formatar documento (Shift+Alt+F) — Não disponível nesta versão alfa"
+  ],
+  "Format the initial letter of a paragraph": [
+    "Μορφοποίηση του αρχικού γράμματος μιας παραγράφου",
+    "Dar formato a la letra inicial de un párrafo",
+    "Formatar a letra inicial de um parágrafo",
+    "Formatar a letra inicial de um parágrafo"
   ],
   "Format ▾": [
     "Μορφή ▾",
@@ -7823,11 +7865,11 @@
     "Estouro de tamanho da imagem",
     "Excesso de tamanho da imagem"
   ],
-  "Images (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp": [
-    "Εικόνες (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
-    "Imágenes (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
-    "Imagens (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
-    "Imagens (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp"
+  "Images (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp": [
+    "Εικόνες (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp",
+    "Imágenes (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp",
+    "Imagens (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp",
+    "Imagens (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp"
   ],
   "Import": [
     "Εισαγωγή",
@@ -7972,6 +8014,12 @@
     "En línea con el texto",
     "Em linha com texto",
     "Em Linha com Texto"
+  ],
+  "In margin": [
+    "Στο περιθώριο",
+    "En el margen",
+    "Na margem",
+    "Na margem"
   ],
   "In this document": [
     "Σε αυτό το έγγραφο",
@@ -8261,12 +8309,6 @@
     "Inserir legenda",
     "Inserir legenda"
   ],
-  "Insert caption — Not available in this alpha": [
-    "Εισαγωγή λεζάντας — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Insertar título de ilustración — No disponible en esta versión alfa",
-    "Inserir legenda — Não disponível nesta versão alfa",
-    "Inserir legenda — Não disponível nesta versão alfa"
-  ],
   "Insert cells (shift down)": [
     "Εισαγωγή κελιών (μετατόπιση προς τα κάτω)",
     "Insertar las celdas (desplazarse hacia abajo)",
@@ -8333,12 +8375,6 @@
     "Inserir figura com legenda",
     "Inserir figura com legenda"
   ],
-  "Insert figure with caption — Not available in this alpha": [
-    "Εισαγωγή εικόνας με λεζάντα — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Insertar figura con título — No disponible en esta versión alfa",
-    "Inserir figura com legenda — Não disponível nesta versão alfa",
-    "Inserir figura com legenda — Não disponível nesta versão alfa"
-  ],
   "Insert footer template": [
     "Εισαγωγή προτύπου υποσέλιδου",
     "Insertar plantilla de pie de página",
@@ -8393,11 +8429,11 @@
     "Inserir link",
     "Inserir ligação"
   ],
-  "Insert link (Ctrl+K) — Not available in this alpha": [
-    "Εισαγωγή συνδέσμου (Ctrl+K) — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Insertar vínculo (Ctrl+K) — No disponible en esta versión alfa",
-    "Inserir link (Ctrl+K) — Não disponível nesta versão alfa",
-    "Inserir ligação (Ctrl+K) — Não disponível nesta versão alfa"
+  "Insert link (Ctrl+K)": [
+    "Εισαγωγή συνδέσμου (Ctrl+K)",
+    "Insertar vínculo (Ctrl+K)",
+    "Inserir link (Ctrl+K)",
+    "Inserir ligação (Ctrl+K)"
   ],
   "Insert page break": [
     "Εισαγωγή διακοπής σελίδας",
@@ -8536,6 +8572,12 @@
     "Insertar el número de página",
     "Inserir o número da página",
     "Inserir o número da página"
+  ],
+  "Insert the page number for:": [
+    "Εισαγωγή αριθμού σελίδας για:",
+    "Insertar el número de página de:",
+    "Inserir o número da página de:",
+    "Inserir o número da página de:"
   ],
   "Insert today's date": [
     "Εισαγωγή σημερινής ημερομηνίας",
@@ -9808,6 +9850,12 @@
     "Interlineado:",
     "Espaçamento entre linhas:",
     "Espaçamento entre linhas:"
+  ],
+  "Lines to drop": [
+    "Ύψος σε γραμμές",
+    "Altura en líneas",
+    "Altura em linhas",
+    "Altura em linhas"
   ],
   "Lining": [
     "Ισοϋψείς",
@@ -11260,6 +11308,12 @@
     "Sin sugerencias",
     "Sem sugestões",
     "Sem sugestões"
+  ],
+  "No table cells selected": [
+    "Δεν έχουν επιλεγεί κελιά πίνακα",
+    "No hay celdas seleccionadas",
+    "Nenhuma célula da tabela selecionada",
+    "Nenhuma célula da tabela selecionada"
   ],
   "No text differences remain. Formatting history is not reconstructed.": [
     "Δεν απομένουν διαφορές κειμένου. Το ιστορικό μορφοποίησης δεν ανακατασκευάζεται.",
@@ -13259,6 +13313,12 @@
     "Recentes",
     "Recentes"
   ],
+  "Recent colors": [
+    "Πρόσφατα χρώματα",
+    "Colores recientes",
+    "Cores recentes",
+    "Cores recentes"
+  ],
   "Recent files": [
     "Πρόσφατα αρχεία",
     "Archivos recientes",
@@ -13666,6 +13726,12 @@
     "Reemplazar",
     "Substituir",
     "Substituir"
+  ],
+  "Replace (Ctrl+H)": [
+    "Αντικατάσταση (Ctrl+H)",
+    "Reemplazar (Ctrl+H)",
+    "Substituir (Ctrl+H)",
+    "Substituir (Ctrl+H)"
   ],
   "Replace All": [
     "Αντικατάσταση όλων",
@@ -14819,6 +14885,12 @@
     "Selecionar linha",
     "Selecionar linha"
   ],
+  "Select text for the link": [
+    "Επιλέξτε κείμενο για τον σύνδεσμο",
+    "Seleccione el texto del enlace",
+    "Selecione o texto do link",
+    "Selecione o texto da ligação"
+  ],
   "Select text or place the caret first": [
     "Επιλέξτε κείμενο ή τοποθετήστε πρώτα τον δρομέα",
     "Seleccione texto o coloque primero el cursor",
@@ -14998,12 +15070,6 @@
     "Formas",
     "Formas",
     "Formas"
-  ],
-  "Shapes — Not available in this alpha": [
-    "Σχήματα — Δεν διατίθεται σε αυτή την έκδοση άλφα",
-    "Formas — No disponible en esta versión alfa",
-    "Formas — Não disponível nesta versão alfa",
-    "Formas — Não disponível nesta versão alfa"
   ],
   "Shift unlocks proportions; ": [
     "Το Shift ξεκλειδώνει τις αναλογίες· ",
@@ -16577,11 +16643,11 @@
     "A imagem vinculada não contém dados de imagem base64 válidos",
     "A imagem associada não contém dados de imagem base64 válidos"
   ],
-  "The bound picture must be PNG, JPEG, GIF or BMP": [
-    "Η συνδεδεμένη εικόνα πρέπει να είναι PNG, JPEG, GIF ή BMP",
-    "La imagen vinculada debe ser PNG, JPEG, GIF o BMP",
-    "A imagem vinculada deve ser PNG, JPEG, GIF ou BMP",
-    "A imagem associada tem de ser PNG, JPEG, GIF ou BMP"
+  "The bound picture must be WebP, PNG, JPEG, GIF or BMP": [
+    "Η συνδεδεμένη εικόνα πρέπει να είναι WebP, PNG, JPEG, GIF ή BMP",
+    "La imagen vinculada debe ser WebP, PNG, JPEG, GIF o BMP",
+    "A imagem vinculada deve ser WebP, PNG, JPEG, GIF ou BMP",
+    "A imagem associada tem de ser WebP, PNG, JPEG, GIF ou BMP"
   ],
   "The bound text container is missing": [
     "Λείπει ο περιέκτης του συνδεδεμένου κειμένου",
@@ -17696,8 +17762,8 @@
   "Top and Bottom": [
     "Πάνω και κάτω",
     "Arriba y abajo",
-    "Superior e inferior",
-    "Superior e inferior"
+    "Acima e abaixo",
+    "Acima e abaixo"
   ],
   "Top bevel": [
     "Επάνω λοξότμηση",
@@ -18095,6 +18161,18 @@
     "Ucraniano",
     "Ucraniano"
   ],
+  "Unable to draw chart": [
+    "Δεν ήταν δυνατή η σχεδίαση του γραφήματος",
+    "No se pudo dibujar el gráfico",
+    "Não foi possível desenhar o gráfico",
+    "Não foi possível desenhar o gráfico"
+  ],
+  "Unable to draw shape": [
+    "Δεν ήταν δυνατή η σχεδίαση του σχήματος",
+    "No se pudo dibujar la forma",
+    "Não foi possível desenhar a forma",
+    "Não foi possível desenhar a forma"
+  ],
   "Unanchored bookmarks cannot be placed in DOCX. Their metadata remains available in the native .impress file.": [
     "Οι απροσδιόριστοι σελιδοδείκτες δεν μπορούν να τοποθετηθούν σε DOCX. Τα μεταδεδομένα τους παραμένουν διαθέσιμα στο εγγενές αρχείο .impress.",
     "Los marcadores no anclados no pueden colocarse en DOCX. Sus metadatos permanecen disponibles en el archivo nativo .impress.",
@@ -18269,6 +18347,12 @@
     "Página de código RTF {cp} não compatível",
     "Página de códigos RTF {cp} não suportada"
   ],
+  "Unsupported RTF picture format": [
+    "Μη υποστηριζόμενη μορφή εικόνας RTF",
+    "Formato de imagen RTF no compatible",
+    "Formato de imagem RTF sem suporte",
+    "Formato de imagem RTF não suportado"
+  ],
   "Unsupported RTF picture type was omitted": [
     "Παραλείφθηκε μη υποστηριζόμενος τύπος εικόνας RTF",
     "Se omitió un tipo de imagen RTF no compatible",
@@ -18317,11 +18401,11 @@
     "Cabeçalho DIB não suportado ou truncado",
     "Cabeçalho DIB não suportado ou truncado"
   ],
-  "Unsupported picture format. Use PNG, JPEG, GIF or BMP.": [
-    "Μη υποστηριζόμενη μορφή εικόνας. Χρησιμοποιήστε PNG, JPEG, GIF ή BMP.",
-    "Formato de imagen sin soporte. Utilice PNG, JPEG, GIF o BMP.",
-    "Formato de imagem não suportado. Use PNG, JPEG, GIF ou BMP.",
-    "Formato de imagem não suportado. Use PNG, JPEG, GIF ou BMP."
+  "Unsupported picture format. Use WebP, PNG, JPEG, GIF or BMP.": [
+    "Μη υποστηριζόμενη μορφή εικόνας. Χρησιμοποιήστε WebP, PNG, JPEG, GIF ή BMP.",
+    "Formato de imagen sin soporte. Utilice WebP, PNG, JPEG, GIF o BMP.",
+    "Formato de imagem não suportado. Use WebP, PNG, JPEG, GIF ou BMP.",
+    "Formato de imagem não suportado. Use WebP, PNG, JPEG, GIF ou BMP."
   ],
   "Unterminated HTML comment": [
     "Μη τερματισμένο σχόλιο HTML",
@@ -18700,6 +18784,12 @@
     "Ondulado",
     "Ondulado",
     "Ondulado"
+  ],
+  "Web address, email link, or #bookmark:": [
+    "Διεύθυνση ιστού, σύνδεσμος email ή #σελιδοδείκτης:",
+    "Dirección web, enlace de correo o #marcador:",
+    "Endereço da web, link de e-mail ou #indicador:",
+    "Endereço Web, ligação de e-mail ou #marcador:"
   ],
   "Web layout": [
     "Διάταξη web",
@@ -20026,6 +20116,12 @@
     "{} no terminó.",
     "{} não terminou.",
     "{} não terminou."
+  ],
+  "{} headings": [
+    "{} επικεφαλίδες",
+    "{} encabezados",
+    "{} títulos",
+    "{} títulos"
   ],
   "{} hours ago": [
     "Πριν από {} ώρες",
