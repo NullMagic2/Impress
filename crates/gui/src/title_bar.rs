@@ -1,49 +1,35 @@
-//! On Linux, Impress's top strip is the window's title bar, as in GNOME apps
-//! and Word: the desktop's own title bar is replaced, so the document
-//! switcher sits in it. GTK keeps drawing the window's shadow and resize
-//! edges (client-side decorations). Dragging the strip moves the window,
-//! double-clicking it maximizes or restores, and the strip ends with
-//! minimize, maximize and close buttons. Windows keeps its native title bar.
+//! The document switcher and quick-access controls share the main window's title bar.
+#[cfg(windows)]
+mod windows;
 use super::*;
 use crate::ribbon::{mix, title_bar, title_ink};
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 use wxdragon::{geometry::Size, sizers::SizerFlag, widgets::panel::Panel, window::BackgroundStyle, BrushStyle, Colour, PenStyle};
 #[cfg(target_os = "linux")]
 use std::time::{Duration, Instant};
 
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 /// Sizes in device-independent pixels.
 const BUTTON: i32 = 30;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 const BUTTON_GAP: i32 = 4;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 const END_GAP: i32 = 8;
 #[cfg(target_os = "linux")]
 /// Two presses this close together are a double-click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(450);
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 #[derive(Clone, Copy, PartialEq)]
 enum Kind { Minimize, Maximize, Close }
 
 /// Replaces the desktop's title bar with the top strip. Call before the
 /// frame is first shown; GTK cannot change a window that is already on screen.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub fn install(ui: &MainUi) {
-    let frame = ui.main_frame;
-    if !crate::gtk_native::hide_system_title_bar(&frame) { return; }
+    if !install_chrome(ui) { return; }
     let strip = ui.title_strip;
-    let last_press = Rc::new(Cell::new(None::<Instant>));
-    strip.on_mouse_left_down(move |_| {
-        let now = Instant::now();
-        if last_press.replace(Some(now)).is_some_and(|before| now.duration_since(before) < DOUBLE_CLICK) {
-            last_press.set(None);
-            frame.maximize(!frame.is_maximized());
-            return;
-        }
-        crate::gtk_native::begin_move(&frame);
-    });
     if let Some(sizer) = strip.get_sizer() {
         for (index, kind) in [Kind::Minimize, Kind::Maximize, Kind::Close].into_iter().enumerate() {
             let button = window_button(ui, kind);
@@ -55,11 +41,32 @@ pub fn install(ui: &MainUi) {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "linux")]
+fn install_chrome(ui: &MainUi) -> bool {
+    let frame = ui.main_frame;
+    if !crate::gtk_native::hide_system_title_bar(&frame) { return false; }
+    let strip = ui.title_strip;
+    let last_press = Rc::new(Cell::new(None::<Instant>));
+    strip.on_mouse_left_down(move |_| {
+        let now = Instant::now();
+        if last_press.replace(Some(now)).is_some_and(|before| now.duration_since(before) < DOUBLE_CLICK) {
+            last_press.set(None);
+            frame.maximize(!frame.is_maximized());
+            return;
+        }
+        crate::gtk_native::begin_move(&frame);
+    });
+    true
+}
+
+#[cfg(windows)]
+use windows::install_chrome;
+
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn install(_ui: &MainUi) {}
 
 /// A round window button, drawn like GNOME's: a symbol, a grey disc on hover.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 fn window_button(ui: &MainUi, kind: Kind) -> Panel {
     use wxdragon::{dc::AutoBufferedPaintDC, event::window_events::WindowEvents, DeviceContext};
     let strip = ui.title_strip;

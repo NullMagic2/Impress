@@ -2,7 +2,7 @@
 
 Impress is a desktop word processor for writing, formatting and printing documents. It combines a ribbon interface and paginated editing with an integrated Typst equation editor.
 
-![Impress with the Home ribbon and an empty document](docs/images/impress-empty-document.png)
+![Impress on Windows 11 with the unified title bar, Home ribbon and an empty document](docs/images/impress-empty-document.png)
 
 ## What you can do
 
@@ -21,9 +21,10 @@ Choose the download for your system. These packages target 64-bit x86 (x64 / amd
 
 | System | Download |
 | --- | --- |
-| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-6) |
+| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-20) |
 | Linux Mint 22.x | [Mint package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-6-mint22) |
-| Ubuntu 24.04 and 26.04 LTS | [Ubuntu packages](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-6-ubuntu) |
+| Ubuntu 26.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-20) |
+| Ubuntu 24.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-6-ubuntu) |
 | Debian 13 | [Debian package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-6-debian13) |
 
 Each download includes the desktop editor and command-line converter. Extract the Windows ZIP and run `Impress.exe`. For Linux, see [package installation and validation](docs/LINUX-PACKAGES.md).
