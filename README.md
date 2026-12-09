@@ -4,9 +4,8 @@ Impress is a desktop word processor for writing, formatting and printing documen
 
 ![Impress on Windows 11 with the unified title bar, Home ribbon and an empty document](docs/images/impress-empty-document.png)
 
-## What you can do
+## Features
 
-- **Write and format visually.** Work with paragraph and character styles, headings, lists, page margins, columns, headers and footers.
 - **Build structured documents.** Insert pictures, edit tables directly on the page, and add equations through the integrated editor.
 - **Control typography.** Choose font families, adjust kerning and ligatures, check spelling in multiple languages, and optionally embed fonts when saving `.impress` or DOCX files.
 - **Exchange files.** Open and save native `.impress`, DOCX, Word 97–2003 DOC, RTF and structured Typst documents. Import PDFs as editable content, export PDFs, and print.
