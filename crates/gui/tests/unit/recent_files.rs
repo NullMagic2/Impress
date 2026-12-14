@@ -11,7 +11,8 @@ impl Temp {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&path).unwrap();
-        Self(path)
+        // Windows TEMP can use an 8.3 alias; History stores canonical paths.
+        Self(path.canonicalize().unwrap())
     }
     fn file(&self, name: &str) -> PathBuf {
         let path = self.0.join(name);

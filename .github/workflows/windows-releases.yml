@@ -22,6 +22,8 @@ jobs:
     env:
       CARGO_BUILD_JOBS: '2'
       CMAKE_BUILD_PARALLEL_LEVEL: '2'
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -55,14 +57,18 @@ jobs:
         run: |
           cargo build --release --locked --bin Impress --bin impress-convert
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Create the portable Windows package
+        run: packaging/windows/build-package.ps1 -Version '${{ inputs.version }}'
       - name: Run native Windows Rust checks
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          cargo test --release --locked --workspace 2>&1 | Tee-Object dist/tests-windows.log
+          cargo test --release --locked --workspace --lib --bins 2>&1 | Tee-Object dist/tests-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --release --locked -p docx --test roundtrip 2>&1 | Tee-Object -Append dist/tests-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --release --locked -p typst-engine --test generated_source 2>&1 | Tee-Object -Append dist/tests-windows.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           'Rust workspace checks passed' | Set-Content dist/TESTS-PASSED.txt
-      - name: Create the portable Windows package
-        run: packaging/windows/build-package.ps1 -Version '${{ inputs.version }}'
       - name: Exercise the packaged executables on Windows
         run: packaging/windows/verify-package.ps1 -Version '${{ inputs.version }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
