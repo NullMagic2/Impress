@@ -41,6 +41,8 @@ const TABLE_ITEMS: [(TableOp, &str); 7] = [
 const EDIT_FIRST_ID: i32 = TABLE_FIRST_ID + TABLE_ITEMS.len() as i32;
 
 const INSERT_CAPTION_ID: i32 = EDIT_FIRST_ID + ITEMS.len() as i32;
+const EDIT_LINK_ID: i32 = INSERT_CAPTION_ID + 1;
+const REMOVE_LINK_ID: i32 = INSERT_CAPTION_ID + 2;
 
 pub(super) struct TableMenuTarget {
     position: editor::DocumentPosition,
@@ -217,18 +219,20 @@ impl Ribbon {
             let Some(position) = mouse.get_position() else { return; };
             let Some(ribbon) = weak.upgrade() else { return; };
             if ribbon.mode.get() == ViewMode::Typst { event.skip(true); return; }
-            let (target, picture) = {
+            let (target, picture, link) = {
                 let mut state = ribbon.state.borrow_mut();
                 if state.dragging_selection || state.object_drag.is_some() { return; }
                 if equation_ui::previewing(&state) {
-                    (None, false)
+                    (None, false, None)
                 } else {
                     let view_point = logical_to_view(position, state.pixel_scale);
                     if select_picture_at(&mut state, view_point) {
-                        (None, true)
+                        (None, true, None)
                     } else {
+                        let link = (!state.revisions.is_original()).then(|| crate::hyperlinks::under(&state, view_point))
+                            .flatten().and_then(|hit| hit.location);
                         place_caret(&mut state, view_point);
-                        (TableMenuTarget::at(&state, view_point), false)
+                        (TableMenuTarget::at(&state, view_point), false, link)
                     }
                 }
             };
@@ -238,12 +242,21 @@ impl Ribbon {
             if picture {
                 show_native_edit_menu(&ribbon, at, false, true);
             } else {
-                show(&ribbon, at, target);
+                show(&ribbon, at, target, link);
             }
         });
     }
 
     pub(super) fn handle_native_context_menu(&self, id: i32) -> bool {
+        if matches!(id, EDIT_LINK_ID | REMOVE_LINK_ID) {
+            let Some(location) = self.link_context_menu.borrow().clone() else { return false; };
+            if id == EDIT_LINK_ID {
+                self.edit_link(location);
+            } else if let Err(error) = self.edit(|editor| editor.remove_hyperlink(&location.paragraph, &location.link)) {
+                self.state.borrow_mut().action_status = Some(error);
+            }
+            return true;
+        }
         if id == INSERT_CAPTION_ID {
             self.run(Action::InsertCaption);
             return true;
@@ -265,7 +278,7 @@ impl Ribbon {
             true
         } else if let Some(item) = ITEMS.get(id.wrapping_sub(EDIT_FIRST_ID) as usize) {
             if self.table_context_menu.borrow().is_none() && !contents_menu::contains_paragraph(self)
-                && picture_layout::selected_picture(self).is_none() { return false; }
+                && self.link_context_menu.borrow().is_none() && picture_layout::selected_picture(self).is_none() { return false; }
             item.activate(self);
             self.focus_document();
             true
@@ -275,17 +288,20 @@ impl Ribbon {
     }
 }
 
-fn show(ribbon: &Ribbon, at: Point, target: Option<TableMenuTarget>) {
+fn show(ribbon: &Ribbon, at: Point, target: Option<TableMenuTarget>, link: Option<crate::hyperlinks::LinkLocation>) {
     ribbon.table_context_menu.replace(target);
-    if !ribbon.show_spelling_context(at) {
+    let has_link = link.is_some();
+    ribbon.link_context_menu.replace(link);
+    if has_link || !ribbon.show_spelling_context(at) {
         let contents = contents_menu::contains_paragraph(ribbon);
-        if ribbon.table_context_menu.borrow().is_some() || contents {
+        if has_link || ribbon.table_context_menu.borrow().is_some() || contents {
             show_native_edit_menu(ribbon, at, contents, false);
         } else {
             show_edit_menu(ribbon, at);
         }
     }
     ribbon.table_context_menu.take();
+    ribbon.link_context_menu.take();
 }
 
 fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool, picture: bool) {
@@ -313,6 +329,12 @@ fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool, picture: bo
     if picture {
         menu.append_separator();
         menu.append(INSERT_CAPTION_ID, &crate::i18n::text("Insert caption"), "", wxdragon::menus::menuitem::ItemKind::Normal);
+    }
+    if ribbon.link_context_menu.borrow().is_some() {
+        menu.append_separator();
+        for (id, label) in [(EDIT_LINK_ID, "Edit Link…"), (REMOVE_LINK_ID, "Remove Hyperlink")] {
+            menu.append(id, &crate::i18n::text(label), "", wxdragon::menus::menuitem::ItemKind::Normal);
+        }
     }
     ribbon.ui.main_frame.popup_menu(&mut menu, Some(at));
 }

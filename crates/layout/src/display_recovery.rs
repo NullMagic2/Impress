@@ -17,7 +17,7 @@ pub(super) fn section(
     let mut cursor = FlowCursor {
         page_index: 0,
         column_index,
-        y,
+        y, notes: NoteTail::default(),
     };
     let markers = compute_list_markers(section, &document.lists, &document.styles);
     let fallback_styles = StyleSheet::default();

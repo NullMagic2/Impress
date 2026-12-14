@@ -4,7 +4,10 @@ use super::*;
 
 impl EditorState {
     pub(super) fn split_paragraph_pair(&self, before: &Paragraph, at: usize, language: Option<&str>) -> Result<(Paragraph, Paragraph), String> {
-        let (left, right) = split_content(&before.content, at)?;
+        let (mut left, right) = split_content(&before.content, at)?;
+        if let Some(linked) = link_at_terminator(&left, &paragraph_flat_text(before), at) {
+            left = linked;
+        }
         // A split inside existing text continues the same paragraph style.
         // The configured following style applies when starting a new one at
         // the end, e.g. Heading 1 -> Normal, or Body -> Body.
@@ -42,6 +45,21 @@ impl EditorState {
         if let Some(language) = language { mark.properties.proofing_language = Some(language.to_owned()); }
         vec![Inline::Text(mark)]
     }
+}
+
+/// Link a completed address without rewriting its text or nesting hyperlinks.
+pub(super) fn link_at_terminator(items: &[Inline], text: &str, at: usize) -> Option<Vec<Inline>> {
+    let (range, target) = model::trailing_url(text, at)?;
+    let (through_link, suffix) = split_content(items, range.end).ok()?;
+    let (mut prefix, label) = split_content(&through_link, range.start).ok()?;
+    if !label.iter().all(|item| matches!(item, Inline::Text(run) if !run.properties.suppress_implicit_link)) {
+        return None;
+    }
+    prefix.push(Inline::Hyperlink(model::Hyperlink {
+        id: NodeId::new(), target, content: label.into(),
+    }));
+    prefix.extend(suffix);
+    Some(prefix)
 }
 
 #[cfg(test)] #[path = "../tests/unit/paragraph_break.rs"] mod tests;

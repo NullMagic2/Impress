@@ -54,6 +54,7 @@ pub(crate) fn rotate_rgba(source: &image::RgbaImage, degrees: f32) -> Result<ima
     }))
 }
 
+
 /// Premultiplied bilinear sample at a pixel-centre coordinate; outside the
 /// bitmap is transparent, so edges fade instead of smearing.
 fn bilinear(source: &image::RgbaImage, x: f32, y: f32) -> [u8; 4] {
@@ -104,6 +105,36 @@ impl EditorState {
             .or_else(|| section.header_footers().find_map(|hf| picture_frame(&hf.stream.blocks, id))))
     }
 
+    pub fn picture_resource(&self, id: &NodeId) -> Option<&Resource> {
+        let (resource, _, _) = self.find_picture_frame(id)?;
+        self.document.resources.get(&resource)
+    }
+
+    /// Change the selected shape's artwork without changing any other object
+    /// that happens to reference the same image resource.
+    pub fn update_shape_artwork(&mut self, id: &NodeId, data: Vec<u8>) -> Result<(), String> {
+        let (resource, width, height) = self.find_picture_frame(id)
+            .ok_or("The selected picture is no longer in the document")?;
+        let mut replacement = self.document.resources.get(&resource)
+            .ok_or("The picture's image data is missing")?.clone();
+        if replacement.data.as_slice() == data {
+            return Ok(());
+        }
+        let new_id = ResourceId::new();
+        replacement.id = new_id.clone();
+        replacement.data = data.into();
+        self.edit_picture_bitmap("Format shape", id, Some(replacement), &new_id, width, height)
+    }
+
+    /// Replaces the artwork of several shapes as one undoable step, as when
+    /// a multiple selection is recoloured together.
+    pub fn update_shape_artworks(&mut self, changes: Vec<(NodeId, Vec<u8>)>) -> Result<(), String> {
+        let depth = self.undo.len();
+        let result = changes.into_iter().try_for_each(|(id, data)| self.update_shape_artwork(&id, data));
+        self.group_undo_since(depth, "Format shape");
+        result
+    }
+
     /// Turns the picture clockwise by `degrees` (negative: anticlockwise) in
     /// one undoable step. The picture keeps its scale; its frame becomes the
     /// rotated bounds.
@@ -119,30 +150,37 @@ impl EditorState {
         let (new_width, new_height) = rotated_bounds(origin.width_mm * scale, origin.height_mm * scale, total);
         if total.abs() < NEGLIGIBLE_TURN_DEG {
             // Back upright: the original bitmap again.
-            return self.edit_picture_bitmap(id, None, &origin.resource, new_width, new_height);
+            return self.edit_picture_bitmap("Rotate picture", id, None, &origin.resource, new_width, new_height);
         }
         let source = self.document.resources.get(&origin.resource).ok_or("The picture's image data is missing")?;
         let decoded = image::load_from_memory(source.data.as_slice()).map_err(|_| "This picture's format cannot be rotated")?;
         let rotated = rotate_rgba(&decoded.to_rgba8(), total)?;
-        let mut png = Vec::new();
-        rotated.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).map_err(|e| format!("Could not store the rotated picture: {e}"))?;
+        let png = if let Some(mut shape) = crate::ShapeAppearance::from_png(source.data.as_slice()) {
+            shape.rotation = normalized_degrees(shape.rotation + total);
+            shape.encode_frame(&rotated)?
+        } else {
+            let mut png = Vec::new();
+            rotated.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+                .map_err(|e| format!("Could not store the rotated picture: {e}"))?;
+            png
+        };
         let new_id = ResourceId::new();
         let new_resource = Resource { font_faces: Vec::new(),  id: new_id.clone(), media_type: ROTATED_MEDIA_TYPE.into(), original_name: source.original_name.clone(), data: png.into() };
-        self.edit_picture_bitmap(id, Some(new_resource), &new_id, new_width, new_height)?;
+        self.edit_picture_bitmap("Rotate picture", id, Some(new_resource), &new_id, new_width, new_height)?;
         self.rotation_origins.insert(new_id, RotationOrigin { degrees: total, ..origin });
         Ok(())
     }
 
     /// Points the picture at `resource` with a new frame size, adding
     /// `inserted` first, as one undo step.
-    fn edit_picture_bitmap(&mut self, id: &NodeId, inserted: Option<Resource>, resource: &ResourceId, width_mm: f32, height_mm: f32) -> Result<(), String> {
+    fn edit_picture_bitmap(&mut self, label: &'static str, id: &NodeId, inserted: Option<Resource>, resource: &ResourceId, width_mm: f32, height_mm: f32) -> Result<(), String> {
         let mut extra = Vec::new();
         let added = inserted.as_ref().map(|r| r.id.clone());
         if let Some(new_resource) = inserted {
             self.document.resources.insert(new_resource.id.clone(), new_resource.clone());
             extra.push(Mutation::ResourceInserted { id: new_resource.id.clone(), resource: new_resource });
         }
-        let result = self.edit_object_with("Rotate picture", extra, |blocks| blocks.iter_mut().any(|block| match block {
+        let result = self.edit_object_with(label, extra, |blocks| blocks.iter_mut().any(|block| match block {
             Block::Image(p) if &p.id == id => { p.resource = resource.clone(); p.width_mm = width_mm; p.height_mm = height_mm; true }
             Block::Paragraph(p) => set_inline_bitmap(&mut p.content, id, resource, width_mm, height_mm),
             _ => false,

@@ -878,5 +878,25 @@
     "preset": "wedgeRoundRectCallout",
     "label": "Rounded speech bubble",
     "group": "Callouts"
+  },
+  {
+    "preset": "line",
+    "label": "Diagonal line",
+    "group": "Lines and connectors"
+  },
+  {
+    "preset": "lineInv",
+    "label": "Rising diagonal line",
+    "group": "Lines and connectors"
+  },
+  {
+    "preset": "bentConnector3",
+    "label": "Elbow connector",
+    "group": "Lines and connectors"
+  },
+  {
+    "preset": "curvedConnector3",
+    "label": "Curved connector",
+    "group": "Lines and connectors"
   }
 ]

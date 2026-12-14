@@ -164,7 +164,7 @@ fn exchange(s: &mut CanvasState, p: &mut Parked) {
 /// Forgets what the pointer and selection tools were doing in the previous
 /// document and lays out the one now shown.
 fn shown(s: &mut CanvasState) {
-    s.selected_object = None; s.object_drag = None; s.layout_menu_request = None;
+    s.selected_object = None; s.object_drag = None; s.object_select_mode = false; s.layout_menu_request = None;
     s.table_pointer = None; s.table_hover = None; s.picture_hover = None; s.table_band = None;
     s.table_drag = None; s.band_drag = None; s.cell_drag_anchor = None;
     s.key_repeat = None; s.dragging_selection = false; s.wheel_glide = (0.0, 0.0);

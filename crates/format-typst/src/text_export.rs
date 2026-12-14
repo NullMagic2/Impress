@@ -4,6 +4,7 @@
 //! each run only how it differs from its paragraph. Text is escaped Typst
 //! markup (never code): bold and italic runs become `*…*` and `_…_` where
 //! that reads naturally. Paragraph bodies are indented inside their blocks.
+use crate::structured::Context;
 use model::{CharacterProperties, Inline, LigatureMode, Paragraph, ParagraphAlignment,
     ParagraphDirection, ParagraphProperties, StyleId, StyleSheet, STYLE_HEADING_1, STYLE_NORMAL, STYLE_TITLE};
 use std::collections::BTreeSet;
@@ -237,10 +238,10 @@ fn text_args(properties: &CharacterProperties) -> Args {
 }
 
 pub(crate) fn paragraph_to_typst(paragraph: &Paragraph, styles: &StyleSheet) -> String {
-    paragraph_with_defaults(paragraph, styles, &Defaults::of(styles))
+    paragraph_with_defaults(paragraph, styles, &Defaults::of(styles), None)
 }
 
-pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet, defaults: &Defaults) -> String {
+pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet, defaults: &Defaults, context: Option<Context<'_>>) -> String {
     let normal = StyleId::from(STYLE_NORMAL);
     let id = paragraph.style.as_ref().unwrap_or(&normal);
     let base = effective_text(paragraph, styles, id);
@@ -259,6 +260,8 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
     let mut body = Vec::new();
     let mut paragraph_args = differences(&paragraph_text_args(&p), &defaults.paragraph);
     let align = alignment(&p);
+    // A block is only as wide as its text: aligned lines need the full width.
+    if align != "left" { block.push(("width", "100%".into())); }
     if align != defaults.align { body.push(format!("#set align({align})")); }
     let mut par = Args::new();
     let lines = line_spacing(&p);
@@ -276,7 +279,12 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
     if first_line != 0.0 { par.push(("first-line-indent", indent_value(first_line))); }
     if !par.is_empty() { body.push(call("#set par", &par)); }
 
-    let content = inlines_to_typst(&paragraph.content, styles, id, &base_args);
+    let write = |items: &[Inline]| inlines_to_typst(items, styles, id, &base_args, context);
+    let height = fixed_height.map(points).unwrap_or_else(|| em(lines));
+    let drop_cap = p.drop_cap
+        .and_then(|settings| crate::drop_cap::export(settings, &paragraph.content, &height, write));
+    let is_drop_cap = drop_cap.is_some();
+    let content = drop_cap.unwrap_or_else(|| write(&paragraph.content));
     match role {
         // Typst's headings and titles set their own size and weight, so those
         // are always given; spacing comes from the paragraph's block.
@@ -299,7 +307,7 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
             text.append(&mut paragraph_args);
             // Bold or italic throughout reads best as markup around the text.
             let content = match emphasis(&text) {
-                Some((open, close)) if !content.is_empty() => { text.clear(); format!("{open}{content}{close}") }
+                Some((open, close)) if !content.is_empty() && !is_drop_cap && !content.contains("#impress-text-box(") => { text.clear(); format!("{open}{content}{close}") }
                 _ => content,
             };
             // An empty paragraph has no text for settings to apply to.
@@ -325,7 +333,7 @@ pub(crate) fn paragraph_with_defaults(paragraph: &Paragraph, styles: &StyleSheet
     format!("{opening}[\n{}\n]", indented(&body.join("\n")))
 }
 
-fn inlines_to_typst(items: &[Inline], styles: &StyleSheet, paragraph_style: &StyleId, base: &Args) -> String {
+fn inlines_to_typst(items: &[Inline], styles: &StyleSheet, paragraph_style: &StyleId, base: &Args, context: Option<Context<'_>>) -> String {
     let mut out = String::new();
     let mut index = 0;
     while let Some(item) = items.get(index) {
@@ -346,16 +354,41 @@ fn inlines_to_typst(items: &[Inline], styles: &StyleSheet, paragraph_style: &Sty
                 out.push_str(&styled_text(&text, &properties, base, before, after));
             }
             Inline::Hyperlink(link) => {
-                out.push_str(&format!("#link({})[{}]", typst_string(&link.target), inlines_to_typst(&link.content, styles, paragraph_style, base)));
+                let mut content = link.content.clone().into_owned();
+                for inline in &mut content {
+                    if let Inline::Text(run) = inline {
+                        let named = run.style.as_ref().map(|style| styles.resolve_character(Some(style)));
+                        if named.as_ref().is_none_or(|s| s.color.is_none()) {
+                            run.properties.color.get_or_insert_with(|| "#0563c1".into());
+                        }
+                        if named.as_ref().is_none_or(|s| s.underline.is_none()) {
+                            run.properties.underline.get_or_insert(true);
+                        }
+                    }
+                }
+                out.push_str(&format!("#link({})[{}]", typst_string(&link.target), inlines_to_typst(&content, styles, paragraph_style, base, context)));
             }
             Inline::Equation(eq) => out.push_str(&crate::equation_to_typst(eq)),
-            Inline::Image(image) => out.push_str(&escape_markup(&format!("[image:{}]", image.resource), out.is_empty())),
-            Inline::EmbeddedObject(object) => out.push_str(&escape_markup(&format!("[embedded object:{}]", object.program.as_deref().unwrap_or("Package")), out.is_empty())),
+            Inline::Image(image) => {
+                if let Some(shape) = crate::shape_images::inline(context.map(|context| context.document), image) {
+                    out.push_str(&format!("#box[{shape}]"));
+                } else if let Some(picture) = context.and_then(|context| crate::pictures::inline(context.document, &image.resource, image.width_mm, image.height_mm)) {
+                    out.push_str(&picture);
+                } else {
+                    out.push_str(&escape_markup(&format!("[image:{}]", image.resource), out.is_empty()));
+                }
+            }
+            Inline::EmbeddedObject(object) => {
+                let preview = object.preview.as_ref().zip(context).and_then(|(preview, context)|
+                    crate::pictures::inline(context.document, preview, object.width_mm, object.height_mm));
+                let label = || escape_markup(&format!("[embedded object:{}]", object.program.as_deref().unwrap_or("Package")), out.is_empty());
+                let markup = preview.unwrap_or_else(label);
+                out.push_str(&markup);
+            }
             Inline::TextBox(boxed) => {
-                let mut paragraphs = Vec::new();
-                model::visit_paragraphs(&boxed.blocks, &mut paragraphs);
-                let text = paragraphs.iter().map(|p| model::inline_text(&p.content)).collect::<Vec<_>>().join("\n");
-                out.push_str(&escape_markup(&text, out.is_empty()));
+                if !context.and_then(|context| context.floating_text_boxes).is_some_and(|boxes| boxes.contains(&boxed.id)) {
+                    out.push_str(&crate::text_boxes::source(boxed, styles, context, false));
+                }
             }
             Inline::Field(field) => match &field.kind {
                 model::FieldKind::PageNumber => out.push_str("#context counter(page).display()"),
@@ -455,7 +488,7 @@ fn at_start_number(chars: &[char], index: usize, line_start: bool) -> bool {
     line_start && index > 0 && chars[..index].iter().all(|c| c.is_ascii_digit())
 }
 
-fn hex_color(value: Option<&str>) -> Option<&str> {
+pub(crate) fn hex_color(value: Option<&str>) -> Option<&str> {
     value.filter(|s| s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(|b| b.is_ascii_hexdigit()))
 }
 
@@ -470,6 +503,11 @@ pub(crate) fn typst_string(text: &str) -> String {
         }
     }
     out.push('"'); out
+}
+
+/// Source markup for a URL pasted into running Typst text.
+pub fn literal_hyperlink(label: &str, target: &str) -> String {
+    format!("#link({})[#underline[#text(fill: rgb(\"#0563c1\"))[{}]]]", typst_string(target), escape_markup(label, false))
 }
 
 #[cfg(test)] #[path = "../tests/unit/text_export.rs"] mod tests;

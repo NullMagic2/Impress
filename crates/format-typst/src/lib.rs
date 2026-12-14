@@ -3,8 +3,18 @@ mod math_input;
 mod structured;
 mod text_export;
 mod source_spacing;
+mod drop_cap;
+mod shape_images;
+mod text_boxes;
+mod paragraph_break;
+mod source_format;
+mod pictures;
 
 pub use equation::{equation_to_typst, is_math_operator, node_to_typst};
 pub use math_input::{is_safe_raw, parse_math_source};
 pub use structured::{export_structured, TypstFormat};
 pub use source_spacing::{preserve_generated_spacing, SpacingUpdate};
+pub use text_export::literal_hyperlink;
+pub use paragraph_break::{backspace, delete_forward, line_break, paragraph_break, replace_range, SourceEdit};
+pub use source_format::{align_paragraphs, format_characters, set_page, CharFormat, FormatEdit, PageSetup, SourceAlign};
+pub use pictures::{preview_files, RESOURCE_FOLDER};

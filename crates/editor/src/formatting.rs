@@ -1439,6 +1439,16 @@ impl EditorState {
         Ok(())
     }
 
+    pub fn insert_shape(&mut self, data: Vec<u8>, label: String) -> Result<NodeId, String> {
+        let before = self.selection.clone();
+        let mut mutations = Vec::new();
+        let id = self.insert_inline_image_into(
+            "image/png".into(), None, data, 40.0, 40.0, Some(label), &mut mutations,
+        )?;
+        self.commit("Insert shape", mutations, before, None)?;
+        Ok(id)
+    }
+
     pub(super) fn insert_inline_image_into(&mut self, media_type: String, original_name: Option<String>, data: Vec<u8>, width_mm: f32, height_mm: f32, alt_text: Option<String>, mutations: &mut Vec<Mutation>) -> Result<NodeId, String> {
         if data.is_empty() { return Err("Image file is empty.".into()); }
         if !width_mm.is_finite() || !height_mm.is_finite() || width_mm <= 0.0 || height_mm <= 0.0 { return Err("Invalid image dimensions.".into()); }

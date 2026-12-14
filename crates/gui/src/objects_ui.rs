@@ -14,7 +14,7 @@ const FREE_PICTURE_GAP_MM: f32 = 3.0;
 const MIN_TURN_DEG: f32 = 0.5;
 #[derive(Clone, Debug, PartialEq)]
 pub enum SelectedObject {
-    Picture(NodeId), Equation(NodeId), Cells { table_id: NodeId, cell_ids: Vec<NodeId> },
+    Picture(NodeId), Equation(NodeId), TextBox(NodeId), Other(NodeId), Cells { table_id: NodeId, cell_ids: Vec<NodeId> },
 }
 #[derive(Clone)]
 pub struct Drag {
@@ -28,13 +28,19 @@ pub struct Drag {
 }
 #[derive(Clone)]
 enum DragKind {
-    Resize { id: NodeId, handle: Handle },
+    /// `text_box`: resizes freely, and Shift keeps the proportions.
+    Resize { id: NodeId, handle: Handle, text_box: bool },
     /// Turning around `center` (page points) by `degrees`, clockwise.
     Rotate { id: NodeId, center: Point, degrees: f32 },
     /// An inline picture: moves freely and floats where it is dropped, or,
     /// with Shift (`in_text`), moves within the text to `target`.
     Move { id: NodeId, target: Option<DocumentPosition>, in_text: bool },
     FloatMove {id:NodeId},
+    /// A text box dragged by its border, or by its inside while it is
+    /// selected: a floating one moves, an inline one floats where it is
+    /// dropped, as in Word. `edit_at` (view pixels): a press inside a
+    /// selected box that is released without dragging types there instead.
+    BoxMove { id: NodeId, floating: bool, edit_at: Option<Point> },
     Column { info: TableCellHit, widths: Vec<f32> },
     Row { info: TableCellHit, height: f32 },
 }
@@ -45,7 +51,7 @@ impl Drag {
         if !self.moved { return None; }
         match self.kind {
             DragKind::Resize { .. } => Some((self.page, self.preview, true)),
-            DragKind::Move { .. } | DragKind::FloatMove { .. } => Some((self.page, self.preview, false)),
+            DragKind::Move { .. } | DragKind::FloatMove { .. } | DragKind::BoxMove { .. } => Some((self.page, self.preview, false)),
             DragKind::Rotate { .. } | DragKind::Column { .. } | DragKind::Row { .. } => None,
         }
     }
@@ -60,6 +66,11 @@ impl Drag {
 }
 /// Shown when a picture is selected; the keys match picture_chrome's controls.
 const PICTURE_SELECTED_STATUS: &str = "Picture selected";
+const TEXT_BOX_SELECTED_STATUS: &str = "Text box selected — drag to move, click to type";
+/// How far inside and outside a text box's edge, in DPI-scaled view pixels,
+/// a press grabs the box to move it instead of placing the caret.
+const TEXT_BOX_BORDER_INSIDE_PX: f32 = 5.0;
+const TEXT_BOX_BORDER_OUTSIDE_PX: f32 = 4.0;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Pointer { Arrow, Text, ResizeNwSe, ResizeNeSw, ResizeColumn, ResizeRow, Move, Hand, Rotate }
 pub(crate) fn contains(r: Rect, p: Point) -> bool { p.x >= r.x && p.x <= r.x+r.width && p.y >= r.y && p.y <= r.y+r.height }
@@ -74,6 +85,299 @@ pub(crate) fn region_for(state: &CanvasState, id: &NodeId) -> Option<(usize, Obj
         .filter_map(|(page,p)| p.object_regions.iter().find(|r| r.node_id==id.0 && matches!(r.kind,ObjectKind::Picture{..}|ObjectKind::Equation{..})).map(|r|(page,r.clone())))
         .min_by_key(|(page,_)| if Some(*page)==preferred {0} else {1})
 }
+/// The page regions use cell IDs for hit-testing; the manager and object
+/// picker address the owning table instead.
+pub(crate) fn object_id(region: &ObjectHitRegion) -> Option<&str> {
+    match &region.kind {
+        ObjectKind::Picture { .. } | ObjectKind::Equation { .. } |
+        ObjectKind::TextBox { .. } | ObjectKind::EmbeddedObject { .. } => Some(&region.node_id),
+        ObjectKind::TableCell(info) => Some(&info.table_id),
+        _ => None,
+    }
+}
+
+pub(crate) fn selected_object_id(state: &CanvasState) -> Option<&NodeId> {
+    match state.selected_object.as_ref()? {
+        SelectedObject::Picture(id) | SelectedObject::Equation(id) | SelectedObject::TextBox(id) | SelectedObject::Other(id) => Some(id),
+        SelectedObject::Cells { table_id, .. } => Some(table_id),
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ShapePartSelection { id: NodeId, index: usize, fx: f32, fy: f32 }
+
+/// One shape, or one part of a shape, in a multiple selection.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct ShapeTarget { pub(crate) id: NodeId, pub(crate) part: Option<usize> }
+
+fn pick_shape_part(state: &mut CanvasState, page: usize, region: &ObjectHitRegion, point: Point) {
+    state.selected_shape_part = shape_part_at(state, page, region, point);
+    state.needs_present = true;
+}
+
+fn shape_part_at(state: &CanvasState, page: usize, region: &ObjectHitRegion, point: Point) -> Option<ShapePartSelection> {
+    (|| {
+        let id = NodeId::from(region.node_id.as_str());
+        let shape = ribbon::picture_shapes::appearance(&state.editor, &id)?;
+        let p = page_point(state, page, point)?;
+        let r = region.rect;
+        if r.width <= 0.0 || r.height <= 0.0 { return None; }
+        let fx = (p.x - r.x) / r.width;
+        let fy = (p.y - r.y) / r.height;
+        let view_size = state.viewport.points_to_pixels() * r.width.min(r.height);
+        let index = ribbon::picture_shapes::part_at(&shape, fx, fy, 5.0 * state.pixel_scale * 512.0 / view_size)?;
+        Some(ShapePartSelection { id, index, fx, fy })
+    })()
+}
+
+/// The selected shape (or shape part) first, then every one Shift+clicked
+/// with it. Edits such as Shape Fill change all of them.
+pub(crate) fn shape_targets(state: &CanvasState) -> Vec<ShapeTarget> {
+    let Some(SelectedObject::Picture(id)) = &state.selected_object else { return Vec::new(); };
+    let is_shape = |id: &NodeId| ribbon::picture_shapes::appearance(&state.editor, id).is_some();
+    if !is_shape(id) { return Vec::new(); }
+    let mut targets = vec![ShapeTarget { id: id.clone(), part: selected_shape_part(state, id) }];
+    if state.multi_anchor.as_ref() == Some(id) {
+        for target in &state.multi_selection {
+            if !targets.contains(target) && is_shape(&target.id) { targets.push(target.clone()); }
+        }
+    }
+    targets
+}
+
+pub(crate) fn clear_multi_selection(state: &mut CanvasState) {
+    if !state.multi_selection.is_empty() { state.needs_present = true; }
+    state.multi_selection.clear();
+    state.multi_anchor = None;
+}
+
+/// Shift+click on a shape: adds it (or the clicked part) to the selection,
+/// or takes it out when it is already selected, as in Word. Returns false
+/// for anything that is not a shape, which then selects as usual.
+pub(crate) fn toggle_shape_target(state: &mut CanvasState, region: &ObjectHitRegion, part: Option<ShapePartSelection>) -> bool {
+    let id = NodeId::from(region.node_id.as_str());
+    if !matches!(region.kind, ObjectKind::Picture { .. })
+        || ribbon::picture_shapes::appearance(&state.editor, &id).is_none() { return false; }
+    let clicked = ShapeTarget { id, part: part.as_ref().map(|part| part.index) };
+    let mut targets = shape_targets(state);
+    if let Some(at) = targets.iter().position(|target| *target == clicked) {
+        targets.remove(at);
+        // The most recently added of the rest becomes the selected one.
+        match targets.pop() {
+            Some(primary) => set_primary_shape(state, primary, None, targets),
+            None => {
+                state.selected_object = None;
+                state.selected_shape_part = None;
+                clear_multi_selection(state);
+                refresh_overlay(state);
+            }
+        }
+    } else {
+        set_primary_shape(state, clicked, part, targets);
+    }
+    state.needs_present = true;
+    true
+}
+
+fn set_primary_shape(state: &mut CanvasState, primary: ShapeTarget, part: Option<ShapePartSelection>, others: Vec<ShapeTarget>) {
+    let Some((page, region)) = region_for(state, &primary.id) else { return; };
+    if let Err(error) = select_region(state, page, &region, false) { state.action_status = Some(error); return; }
+    state.selected_shape_part = part.or_else(|| primary.part.map(|index|
+        ShapePartSelection { id: primary.id.clone(), index, fx: 0.5, fy: 0.5 }));
+    state.multi_anchor = (!others.is_empty()).then(|| primary.id.clone());
+    state.multi_selection = others;
+}
+
+/// Selects `target` alone, or with Shift adds it to (or removes it from) the
+/// selection, as the Object Manager does for a row.
+pub(crate) fn select_shape_target(state: &mut CanvasState, page: usize, region: &ObjectHitRegion, part: Option<usize>, add: bool) -> Result<(), String> {
+    let id = NodeId::from(region.node_id.as_str());
+    let selection = part.map(|index| ShapePartSelection { id: id.clone(), index, fx: 0.5, fy: 0.5 });
+    if add && !shape_targets(state).is_empty() && toggle_shape_target(state, region, selection.clone()) { return Ok(()); }
+    select_region(state, page, region, true)?;
+    state.selected_shape_part = selection;
+    state.needs_present = true;
+    Ok(())
+}
+
+pub(crate) fn selected_shape_part(state: &CanvasState, id: &NodeId) -> Option<usize> {
+    state.selected_shape_part.as_ref().filter(|part| &part.id == id).map(|part| part.index)
+}
+
+/// Outlines each selected part, and frames each Shift+clicked whole shape:
+/// a blue line over a white one, so it reads on any colour. Falls back to a
+/// marker where a part was clicked.
+pub(crate) fn shape_part_chrome(state: &CanvasState) -> Vec<render::ChromeShape> {
+    if state.object_drag.as_ref().is_some_and(|drag| drag.moved) { return Vec::new(); }
+    let scale = state.pixel_scale;
+    let (white, blue) = (render::Color::rgb8(255, 255, 255), render::Color::rgb8(36, 100, 232));
+    let mut chrome = Vec::new();
+    for (n, target) in shape_targets(state).into_iter().enumerate() {
+        let Some((page, region)) = region_for(state, &target.id) else { continue; };
+        let r = region.rect;
+        let view = |(fx, fy): (f32, f32)| state.viewport.page_point_to_view(&state.vector_document, page,
+            Point::new(r.x + r.width * fx, r.y + r.height * fy));
+        let Some(index) = target.part else {
+            // The selected shape has its handles; another one gets a frame.
+            if n > 0 && let (Some(a), Some(b)) = (view((0.0, 0.0)), view((1.0, 1.0))) {
+                let rect = render::Rect::new(a.x, a.y, b.x - a.x, b.y - a.y);
+                chrome.push(render::ChromeShape::RoundRect { rect, radius: 0.0, fill: None, stroke: Some((white, 3.5 * scale)) });
+                chrome.push(render::ChromeShape::RoundRect { rect, radius: 0.0, fill: None, stroke: Some((blue, 1.5 * scale)) });
+            }
+            continue;
+        };
+        let outline = ribbon::picture_shapes::appearance(&state.editor, &target.id)
+            .and_then(|shape| ribbon::picture_shapes::part_outline(&shape, index));
+        let Some(outline) = outline else {
+            let clicked = state.selected_shape_part.as_ref()
+                .filter(|part| n == 0 && part.id == target.id).map_or((0.5, 0.5), |part| (part.fx, part.fy));
+            if let Some(center) = view(clicked) {
+                chrome.push(render::ChromeShape::Circle { center, radius: 4.0 * scale, fill: Some(white), stroke: Some((blue, 1.5 * scale)) });
+            }
+            continue;
+        };
+        let segments: Vec<(Point, Point)> = outline.iter()
+            .flat_map(|line| line.windows(2).filter_map(|pair| Some((view(pair[0])?, view(pair[1])?))))
+            .collect();
+        for (width, color) in [(3.5, white), (1.5, blue)] {
+            chrome.extend(segments.iter().map(|&(from, to)|
+                render::ChromeShape::Line { from, to, width: width * scale, color }));
+        }
+    }
+    chrome
+}
+
+pub(crate) fn set_selection_mode(state: &mut CanvasState, enabled: bool) {
+    state.object_select_mode = enabled;
+    state.action_status = enabled.then(|| "Click an object to select it. Press Esc to exit.".into());
+    state.needs_present = true;
+}
+
+pub(crate) fn select_at(state: &mut CanvasState, p: Point) -> bool {
+    if state.display_generation != Some(state.layout_generation) { return false; }
+    state.table_pointer = Some(p);
+    if picture_handle_hit(state, p).is_some() { return down(state, p) && state.object_drag.is_some(); }
+    if table_ui::down(state, p) { return state.table_drag.is_some() || state.band_drag.is_some(); }
+    let target = state.viewport.visible_pages(&state.vector_document).into_iter().find_map(|page| {
+        let p = page_point(state, page, p)?;
+        let regions = &state.vector_document.pages[page].object_regions;
+        // A picture in a table cell is picked before the table. For nested
+        // tables the innermost cell wins, even for a table behind the text.
+        regions.iter().rev().filter(|r| object_id(r).is_some() && contains(r.rect, p))
+            .min_by(|a, b| {
+                let area = |r: &ObjectHitRegion| r.rect.width * r.rect.height;
+                match (&a.kind, &b.kind) {
+                    (ObjectKind::TableCell(_), ObjectKind::TableCell(_)) => area(a).total_cmp(&area(b)),
+                    (ObjectKind::TableCell(_), _) => std::cmp::Ordering::Greater,
+                    (_, ObjectKind::TableCell(_)) => std::cmp::Ordering::Less,
+                    _ => std::cmp::Ordering::Equal,
+                }
+            }).map(|r| (page, r.clone()))
+    });
+    if let Some((page, region)) = target {
+        if state.shift_click && !shape_targets(state).is_empty() {
+            let part = shape_part_at(state, page, &region, p);
+            if toggle_shape_target(state, &region, part) { return false; }
+        }
+        if let Err(error) = select_region(state, page, &region, false) {
+            state.action_status = Some(error);
+        } else if let ObjectKind::Picture { source } = &region.kind {
+            pick_shape_part(state, page, &region, p);
+            start_picture_move(state, page, &region, source.is_some(), p);
+            return state.object_drag.is_some();
+        }
+        else if matches!(region.kind, ObjectKind::TextBox { .. }) {
+            start_box_move(state, page, &region, p, None);
+            return state.object_drag.is_some();
+        }
+    } else {
+        state.selected_object = None;
+        clear_multi_selection(state);
+        state.table_band = None;
+        set_selection_mode(state, true);
+        refresh_overlay(state);
+    }
+    false
+}
+
+pub(crate) fn select_region(state: &mut CanvasState, page: usize, region: &ObjectHitRegion, reveal: bool) -> Result<(), String> {
+    let Some(id) = object_id(region).map(NodeId::from) else { return Ok(()); };
+    let source = match &region.kind {
+        ObjectKind::Picture { source } | ObjectKind::Equation { source } |
+        ObjectKind::TextBox { source } | ObjectKind::EmbeddedObject { source } => source.as_ref(),
+        _ => None,
+    };
+    let selected = match &region.kind {
+        ObjectKind::Picture { .. } => SelectedObject::Picture(id),
+        ObjectKind::Equation { .. } => SelectedObject::Equation(id),
+        ObjectKind::TextBox { .. } => SelectedObject::TextBox(id),
+        ObjectKind::TableCell(info) => {
+            let cell = NodeId::from(region.node_id.as_str());
+            let cell_ids = state.editor.table_selection_band(&id, &cell, 3)?;
+            state.editor.select_cell(&id, info.row_index, info.cell_index)?;
+            SelectedObject::Cells { table_id: id, cell_ids }
+        }
+        _ => SelectedObject::Other(id),
+    };
+    if let Some((paragraph, offset)) = source {
+        let paragraph = NodeId::from(paragraph.as_str());
+        state.editor.set_caret(paragraph.clone(), *offset);
+        state.editor.extend_selection(paragraph, *offset + editor::INLINE_OBJECT_MARKER.len());
+    } else if !matches!(selected, SelectedObject::Cells { .. }) {
+        state.editor.selection = None;
+    }
+    state.selected_shape_part = None;
+    clear_multi_selection(state);
+    state.selected_object = Some(selected);
+    state.caret_page_hint = Some(page);
+    state.caret_visual_line = None;
+    state.table_band = None;
+    state.comment_selected = None;
+    state.dragging_selection = false;
+    state.cell_drag_anchor = None;
+    state.drag_pointer = None;
+    state.action_status = Some(if state.object_select_mode {
+        "Click an object to select it. Press Esc to exit."
+    } else if matches!(region.kind, ObjectKind::TextBox { .. }) { TEXT_BOX_SELECTED_STATUS }
+    else { "Object selected" }.into());
+    if reveal {
+        let scene = Arc::clone(&state.vector_document);
+        if let Some(at) = state.viewport.page_point_to_view(&scene, page, Point::new(region.rect.x, region.rect.y)) {
+            let margin = state.viewport.outer_margin_px.max(24.0);
+            let adjust = |start: f32, extent: f32, viewport: f32| {
+                let end = start + extent.min((viewport - 2.0 * margin).max(0.0));
+                if start < margin { start - margin }
+                else if end > viewport - margin { end - (viewport - margin) }
+                else { 0.0 }
+            };
+            let scale = state.viewport.points_to_pixels();
+            state.viewport.scroll_by(
+                adjust(at.x, region.rect.width * scale, state.viewport.viewport_px.width),
+                adjust(at.y, region.rect.height * scale, state.viewport.viewport_px.height),
+                &scene);
+        }
+    }
+    refresh_overlay(state);
+    Ok(())
+}
+
+pub(crate) fn other_selection_chrome(state: &CanvasState) -> Option<render::ChromeShape> {
+    let id = match state.selected_object.as_ref()? {
+        SelectedObject::Other(id) => id,
+        SelectedObject::Equation(id) if state.equation_slot.is_none() => id,
+        _ => return None,
+    };
+    let page = state.caret_page_hint?;
+    let scene = &state.vector_document;
+    let r = scene.pages.get(page)?.object_regions.iter().find(|r| object_id(r) == Some(id.0.as_str()))?;
+    let view = state.viewport.page_point_to_view(scene, page, Point::new(r.rect.x, r.rect.y))?;
+    let scale = state.viewport.points_to_pixels();
+    Some(render::ChromeShape::RoundRect {
+        rect: Rect::new(view.x, view.y, r.rect.width * scale, r.rect.height * scale),
+        radius: 0.0, fill: None, stroke: Some((render::Color::rgb8(36, 100, 232), 1.5 * state.pixel_scale)),
+    })
+}
+
 /// A click at `p` on the equation the equation pane edits: where in it, as a
 /// fraction of its size, for the pane to put its cursor there. Typst sets
 /// each equation with a 2 pt margin around it, which is left out.
@@ -117,10 +421,10 @@ fn text_over_behind_picture(state: &CanvasState, page: usize, region: &ObjectHit
 pub(crate) fn corners(rect: Rect) -> [Point;4] { [Point::new(rect.x,rect.y),Point::new(rect.x+rect.width,rect.y),Point::new(rect.x+rect.width,rect.y+rect.height),Point::new(rect.x,rect.y+rect.height)] }
 /// The selected picture's resize or rotate handle under `point`:
 /// (page, region, control).
-fn picture_handle_hit(state: &CanvasState, point: Point) -> Option<(usize,ObjectHitRegion,PictureTarget)> {
+fn picture_handle_hit(state: &CanvasState, point: Point) -> Option<(usize,ObjectHitRegion,PictureTarget,bool)> {
     let target=crate::picture_chrome::target(state,point).filter(|t|*t!=PictureTarget::Delete)?;
-    let (page,region)=selected_picture(state)?;
-    Some((page,region,target))
+    let (page,region,text_box)=selected_frame(state)?;
+    Some((page,region,target,text_box))
 }
 /// The cursor over a resize handle: diagonal on corners, straight on edges.
 fn handle_pointer(handle: Handle) -> Pointer {
@@ -136,10 +440,53 @@ pub(crate) fn selected_picture(state: &CanvasState) -> Option<(usize,ObjectHitRe
     let SelectedObject::Picture(id) = state.selected_object.as_ref()? else {return None;};
     region_for(state,id)
 }
+/// Where the text box `id` is shown, preferring the caret's page.
+pub(crate) fn text_box_region(state: &CanvasState, id: &NodeId) -> Option<(usize, ObjectHitRegion)> {
+    let preferred = state.caret_page_hint;
+    state.vector_document.pages.iter().enumerate()
+        .filter_map(|(page, p)| p.object_regions.iter().find(|r| r.node_id == id.0 && matches!(r.kind, ObjectKind::TextBox { .. })).map(|r| (page, r.clone())))
+        .min_by_key(|(page, _)| if Some(*page) == preferred { 0 } else { 1 })
+}
+/// The text box that shows its frame: the selected one, else the one the
+/// caret is typing in (Word frames a box while you edit its text).
+pub(crate) fn active_text_box(state: &CanvasState) -> Option<NodeId> {
+    match &state.selected_object {
+        Some(SelectedObject::TextBox(id)) => return Some(id.clone()),
+        Some(_) => return None,
+        None => {}
+    }
+    state.editor.text_box_of(&state.editor.selection.as_ref()?.focus.node_id)
+}
+/// The object showing resize handles: the selected picture, or the active
+/// text box. (page, region, is a text box).
+pub(crate) fn selected_frame(state: &CanvasState) -> Option<(usize, ObjectHitRegion, bool)> {
+    if let Some((page, region)) = selected_picture(state) { return Some((page, region, false)); }
+    let id = active_text_box(state)?;
+    text_box_region(state, &id).map(|(page, region)| (page, region, true))
+}
+/// The text box whose border lies under `p` (view pixels): a band just
+/// inside and outside its edge, where Word lets you grab the box to move it.
+pub(crate) fn text_box_border(state: &CanvasState, p: Point) -> Option<(usize, ObjectHitRegion)> {
+    if state.display_generation != Some(state.layout_generation) { return None; }
+    let scale = state.viewport.points_to_pixels().max(0.01);
+    let inner = TEXT_BOX_BORDER_INSIDE_PX * state.pixel_scale / scale;
+    let outer = TEXT_BOX_BORDER_OUTSIDE_PX * state.pixel_scale / scale;
+    for page in state.viewport.visible_pages(&state.vector_document) {
+        let Some(q) = page_point(state, page, p) else { continue; };
+        for region in state.vector_document.pages[page].object_regions.iter().rev() {
+            if !matches!(region.kind, ObjectKind::TextBox { .. }) { continue; }
+            let r = region.rect;
+            let near = q.x >= r.x - outer && q.x <= r.max_x() + outer && q.y >= r.y - outer && q.y <= r.max_y() + outer;
+            let deep = q.x > r.x + inner && q.x < r.max_x() - inner && q.y > r.y + inner && q.y < r.max_y() - inner;
+            if near && !deep { return Some((page, region.clone())); }
+        }
+    }
+    None
+}
 /// Esc on a selected picture or equation: deselects it. Returns false when
 /// neither is selected.
 pub fn deselect(state:&mut CanvasState)->bool {
-    if !matches!(state.selected_object,Some(SelectedObject::Picture(_)|SelectedObject::Equation(_))) {return false;}
+    if !matches!(state.selected_object,Some(SelectedObject::Picture(_)|SelectedObject::Equation(_)|SelectedObject::TextBox(_)|SelectedObject::Other(_))) {return false;}
     state.selected_object=None;state.action_status=None;refresh_overlay(state);state.needs_present=true;true
 }
 fn table_boundary(state:&CanvasState,p:Point)->Option<(usize,ObjectHitRegion,bool)> {
@@ -194,7 +541,7 @@ pub fn hover(state:&CanvasState,p:Point)->Pointer {
         match &drag.kind {
             DragKind::Resize{handle,..}=>return handle_pointer(*handle),
             DragKind::Rotate{..}=>return Pointer::Rotate,
-            DragKind::Move{..}|DragKind::FloatMove{..}=>return Pointer::Move,
+            DragKind::Move{..}|DragKind::FloatMove{..}|DragKind::BoxMove{..}=>return Pointer::Move,
             _=>{}
         }
     }
@@ -204,7 +551,10 @@ pub fn hover(state:&CanvasState,p:Point)->Pointer {
         Some(PictureTarget::Delete|PictureTarget::Layout)=>return Pointer::Hand,
         None=>{}
     }
+    if text_box_border(state,p).is_some() {return Pointer::Move;}
+    if !state.object_select_mode && selected_text_box_at(state,p).is_some() {return Pointer::Move;}
     if let Some(pointer)=crate::table_ui::pointer(state) {return pointer;}
+    if state.object_select_mode { return Pointer::Arrow; }
     if let Some((_,_,column))=table_boundary(state,p){return if column{Pointer::ResizeColumn}else{Pointer::ResizeRow};}
     if picture_or_equation(state,p).is_some_and(|(_,r)|matches!(r.kind,ObjectKind::Picture{source:Some(_)})||state.editor.picture_anchor(&NodeId::from(r.node_id.as_str())).is_some()){return Pointer::Move;}
     paper_pointer(&state.viewport, &state.vector_document, p)
@@ -272,16 +622,27 @@ pub fn down(state:&mut CanvasState,point:Point)->bool {
     for page in state.viewport.visible_pages(&state.vector_document){if let Some(p)=page_point(state,page,point){if let Some(id)=state.vector_document.pages[page].object_regions.iter().rev().find_map(|r|match &r.kind{ObjectKind::CommentThread{comment_id}if contains(r.rect,p)=>Some(comment_id.clone()),_=>None}){state.pending_comment=Some(NodeId::from(id.as_str()));return true;}}}
 
     if state.shift_click&&extend_cell_selection(state,point){return true;}
-    if let Some((page,region,target))=picture_handle_hit(state,point) {
+    if let Some((page,region,target,text_box))=picture_handle_hit(state,point) {
         let Some(start)=page_point(state,page,point) else{return true;};
         let id=NodeId::from(region.node_id.as_str());
         let r=region.rect;
         let kind=match target {
             PictureTarget::Rotate=>DragKind::Rotate{id,center:Point::new(r.x+r.width*0.5,r.y+r.height*0.5),degrees:0.0},
-            PictureTarget::Handle(handle)=>DragKind::Resize{id,handle},
+            PictureTarget::Handle(handle)=>DragKind::Resize{id,handle,text_box},
             PictureTarget::Delete|PictureTarget::Layout=>return true,
         };
         state.object_drag=Some(Drag {page,original:r,preview:r,start,revision:state.editor.revision,moved:false,kind});
+        return true;
+    }
+    if let Some((page,region))=text_box_border(state,point) {
+        if let Err(error)=select_region(state,page,&region,false){state.action_status=Some(error);return true;}
+        start_box_move(state,page,&region,point,None);
+        return true;
+    }
+    // Inside a selected (not text-editing) box, a press starts a move, as in
+    // Word; released without dragging, it places the caret there instead.
+    if let Some((page,region))=selected_text_box_at(state,point).filter(|(_,r)|interior_press_moves_box(state.selected_object.as_ref(),&NodeId::from(r.node_id.as_str()),state.shift_click)) {
+        start_box_move(state,page,&region,point,Some(point));
         return true;
     }
     if let Some((page,region,column))=table_boundary(state,point) {
@@ -298,16 +659,20 @@ pub fn down(state:&mut CanvasState,point:Point)->bool {
         let id=NodeId::from(region.node_id.as_str());state.caret_page_hint=Some(page);
         match &region.kind {
             ObjectKind::Picture{source}=>{
-                state.selected_object=Some(SelectedObject::Picture(id.clone()));
-                state.action_status=Some(PICTURE_SELECTED_STATUS.into());
-                if let Some((paragraph,offset))=source {
-                    state.editor.set_caret(NodeId::from(paragraph.as_str()),*offset);
-                    state.editor.extend_selection(NodeId::from(paragraph.as_str()),*offset+editor::INLINE_OBJECT_MARKER.len());
-                    state.object_drag=Some(Drag {page,original:region.rect,preview:region.rect,start:page_point(state,page,point).unwrap(),revision:state.editor.revision,moved:false,
-                        kind:DragKind::Move{id,target:None,in_text:false}});
-                }else if state.editor.picture_anchor(&id).is_some(){
-                    state.object_drag=Some(Drag{page,original:region.rect,preview:region.rect,start:page_point(state,page,point).unwrap(),revision:state.editor.revision,moved:false,kind:DragKind::FloatMove{id}});
+                // Shift+click adds a shape or shape part to the selection.
+                if state.shift_click && !shape_targets(state).is_empty() {
+                    let part = shape_part_at(state, page, &region, point);
+                    if toggle_shape_target(state, &region, part) { return true; }
                 }
+                clear_multi_selection(state);
+                state.selected_object=Some(SelectedObject::Picture(id.clone()));
+                pick_shape_part(state, page, &region, point);
+                state.action_status=Some(PICTURE_SELECTED_STATUS.into());
+                if let Some((paragraph, offset)) = source {
+                    state.editor.set_caret(NodeId::from(paragraph.as_str()), *offset);
+                    state.editor.extend_selection(NodeId::from(paragraph.as_str()), *offset + editor::INLINE_OBJECT_MARKER.len());
+                }
+                start_picture_move(state, page, &region, source.is_some(), point);
             }
             ObjectKind::Equation{source}=>{
                 // A click on a slot (a box, a numerator, an exponent…)
@@ -335,6 +700,65 @@ pub fn down(state:&mut CanvasState,point:Point)->bool {
     state.selected_object=None;
     false
 }
+/// Whether a press inside text box `id` moves it rather than placing the
+/// caret: Word moves a box that is selected as an object; once you are
+/// typing in it, a press places the caret and a drag selects text. Shift
+/// always extends the text selection.
+pub(crate) fn interior_press_moves_box(selected: Option<&SelectedObject>, id: &NodeId, shift: bool) -> bool {
+    !shift && matches!(selected, Some(SelectedObject::TextBox(selected)) if selected == id)
+}
+/// The selected text box when `p` (view pixels) lies inside it.
+fn selected_text_box_at(state: &CanvasState, p: Point) -> Option<(usize, ObjectHitRegion)> {
+    let Some(SelectedObject::TextBox(id)) = state.selected_object.as_ref() else { return None; };
+    if state.display_generation != Some(state.layout_generation) { return None; }
+    state.viewport.visible_pages(&state.vector_document).into_iter().find_map(|page| {
+        let q = page_point(state, page, p)?;
+        state.vector_document.pages[page].object_regions.iter().rev()
+            .find(|r| r.node_id == id.0 && matches!(r.kind, ObjectKind::TextBox { .. }) && contains(r.rect, q))
+            .map(|r| (page, r.clone()))
+    })
+}
+/// Starts moving the text box `region`; it follows the pointer once it has
+/// moved a few pixels.
+fn start_box_move(state: &mut CanvasState, page: usize, region: &ObjectHitRegion, point: Point, edit_at: Option<Point>) {
+    let Some(start) = page_point(state, page, point) else { return; };
+    let id = NodeId::from(region.node_id.as_str());
+    let floating = state.editor.text_box_floats(&id);
+    state.object_drag = Some(Drag { page, original: region.rect, preview: region.rect, start,
+        revision: state.editor.revision, moved: false, kind: DragKind::BoxMove { id, floating, edit_at } });
+}
+/// Places the caret in the text at `p` (view pixels), ending the box's
+/// object selection, as a click inside a selected text box does in Word.
+fn edit_text_at(state: &mut CanvasState, p: Point) {
+    let Some(hit) = state.viewport.hit_test(&state.vector_document, p) else { return; };
+    state.selected_object = None;
+    state.action_status = None;
+    state.editor.set_caret(NodeId::from(hit.node_id.as_str()), hit.byte_offset);
+    state.preferred_caret_x_pt = None;
+    state.caret_visual_line = Some(hit.visual_line);
+    state.caret_page_hint = Some(hit.page_index);
+    crate::wake_caret(state);
+}
+/// Esc while typing in a text box selects the box itself, as in Word, so
+/// it can then be moved by dragging its inside, or deleted.
+pub fn select_editing_text_box(state: &mut CanvasState) -> bool {
+    if state.selected_object.is_some() { return false; }
+    let Some(id) = active_text_box(state) else { return false; };
+    let Some((page, region)) = text_box_region(state, &id) else { return false; };
+    if let Err(error) = select_region(state, page, &region, false) { state.action_status = Some(error); }
+    refresh_overlay(state); state.needs_present = true; true
+}
+fn start_picture_move(state: &mut CanvasState, page: usize, region: &ObjectHitRegion, inline: bool, point: Point) {
+    let Some(start) = page_point(state, page, point) else { return; };
+    let id = NodeId::from(region.node_id.as_str());
+    let kind = if inline { DragKind::Move { id, target: None, in_text: false } }
+        else if state.editor.picture_anchor(&id).is_some() { DragKind::FloatMove { id } }
+        else { return; };
+    let rect = region.rect;
+    state.object_drag = Some(Drag { page, original: rect, preview: rect, start,
+        revision: state.editor.revision, moved: false, kind });
+}
+
 /// The picture resized by dragging `handle` to `p`. A corner remains
 /// anchored at its opposite corner; Shift temporarily unlocks the aspect
 /// ratio, and normal dragging uses a projected uniform scale (no drift). An
@@ -373,11 +797,20 @@ pub fn motion(state:&mut CanvasState,point:Point,unlock:bool)->bool {
     let dx=p.x-drag.start.x;let dy=p.y-drag.start.y;
     drag.moved|=dx.abs()+dy.abs()>3.0/state.viewport.points_to_pixels().max(0.01);
     match &mut drag.kind {
-        DragKind::Resize{handle,..}=>{
+        DragKind::Resize{handle,text_box,..}=>{
             let handle_start=handle.point(drag.original);
-            drag.preview=resized(drag.original,Point::new(handle_start.x+dx,handle_start.y+dy),*handle,unlock);
-            let hint=if handle.is_corner(){"Shift unlocks proportions; "}else{""};
-            state.action_status=Some(format!("Picture: {:.1} × {:.1} mm — {hint}Escape cancels",drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT));
+            // A text box stretches freely, as in Word; Shift keeps its shape.
+            drag.preview=resized(drag.original,Point::new(handle_start.x+dx,handle_start.y+dy),*handle,unlock!=*text_box);
+            let (name,hint)=match (*text_box,handle.is_corner()) {
+                (true,true)=>("Text box","Shift keeps proportions; "),(false,true)=>("Picture","Shift unlocks proportions; "),
+                (true,false)=>("Text box",""),(false,false)=>("Picture",""),
+            };
+            state.action_status=Some(format!("{name}: {:.1} × {:.1} mm — {hint}Escape cancels",drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT));
+        }
+        DragKind::BoxMove{floating,..}=>{
+            drag.preview=on_page(state,drag.page,Rect::new(drag.original.x+dx,drag.original.y+dy,drag.original.width,drag.original.height));
+            state.action_status=Some(if *floating{"Release to place the text box here. Escape cancels.".into()}
+                else{"Release to place the text box here; text wraps around it. Escape cancels.".into()});
         }
         DragKind::Rotate{center,degrees,..}=>{
             *degrees=crate::picture_chrome::rotation_degrees(*center,drag.start,p,unlock);
@@ -420,15 +853,22 @@ pub fn motion(state:&mut CanvasState,point:Point,unlock:bool)->bool {
 }
 pub fn up(state:&mut CanvasState)->Result<(),String> {
     let Some(drag)=state.object_drag.take() else{return Ok(());};
-    if !drag.moved {refresh_overlay(state);return Ok(());}
+    if !drag.moved {
+        if let DragKind::BoxMove{edit_at:Some(p),..}=drag.kind {edit_text_at(state,p);}
+        refresh_overlay(state);return Ok(());
+    }
     if drag.revision!=state.editor.revision {refresh_overlay(state);return Err("The document changed during the drag; no resize was applied.".into());}
     let done=match &drag.kind {
-        DragKind::Resize{..}=>Some(format!("Picture resized to {:.1} × {:.1} mm",drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT)),
+        DragKind::Resize{text_box,..}=>Some(format!("{} resized to {:.1} × {:.1} mm",if *text_box{"Text box"}else{"Picture"},drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT)),
+        DragKind::BoxMove{..}=>Some(TEXT_BOX_SELECTED_STATUS.to_string()),
         DragKind::Rotate{degrees,..}=>Some(format!("Picture rotated by {degrees:.0}°")),
         _=>None,
     };
     let result=match drag.kind {
+        DragKind::Resize{id,text_box:true,..}=>state.editor.resize_text_box(&id,drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT),
         DragKind::Resize{id,..}=>state.editor.resize_picture(&id,drag.preview.width/MM_TO_PT,drag.preview.height/MM_TO_PT),
+        DragKind::BoxMove{id,floating:true,..}=>state.editor.move_floating_text_box(&id,(drag.preview.x-drag.original.x)/MM_TO_PT,(drag.preview.y-drag.original.y)/MM_TO_PT),
+        DragKind::BoxMove{id,floating:false,..}=>float_text_box(state,&id,drag.page,drag.preview),
         DragKind::Rotate{id,degrees,..}=>if degrees.abs()<MIN_TURN_DEG{Ok(())}else{state.editor.rotate_picture(&id,degrees)},
         DragKind::FloatMove{id}=>state.editor.move_floating_picture(&id,(drag.preview.x-drag.original.x)/MM_TO_PT,(drag.preview.y-drag.original.y)/MM_TO_PT),
         DragKind::Move{id,target,in_text:true}=>match target{Some(target)=>state.editor.move_inline_picture(&id,target),None=>Ok(())},
@@ -495,6 +935,14 @@ fn float_at(state:&mut CanvasState,id:&NodeId,page:usize,rect:Rect,fallback:Opti
         (Err(reason),None)=>Err(reason),
     }
 }
+/// Floats an inline text box where it was dropped, anchored to the paragraph
+/// holding it, with text wrapping round it.
+fn float_text_box(state:&mut CanvasState,id:&NodeId,page:usize,rect:Rect)->Result<(),String> {
+    let paragraph=state.editor.text_box_body_paragraph(id)
+        .ok_or("Only text boxes in the body text can float; boxes in tables, headers or other boxes stay in line")?;
+    let (x,y)=paragraph_origin(state,page,&paragraph).ok_or("Drop the text box on the page where its paragraph starts")?;
+    state.editor.place_text_box(id,(rect.x-x)/MM_TO_PT,(rect.y-y)/MM_TO_PT,FREE_PICTURE_WRAP,FREE_PICTURE_GAP_MM)
+}
 pub fn cancel_drag(state:&mut CanvasState) {
     if state.object_drag.take().is_some(){state.action_status=Some("Drag cancelled — document unchanged".into());refresh_overlay(state);}
 }
@@ -550,7 +998,7 @@ pub fn adorn(state:&mut CanvasState){
     // A selected inline picture or equation also selects its marker in the
     // text (for copy and cut); its outline shows the selection, so the text
     // highlight would only tint the object.
-    if matches!(state.selected_object,Some(SelectedObject::Picture(_)|SelectedObject::Equation(_))){state.overlay.selections.clear();}
+    if state.selected_object.is_some() { state.overlay.selections.clear(); state.overlay.caret = None; }
 }
 /// 0 cell, 1 row, 2 logical column (including intersecting merged cells), 3 table.
 pub fn select_cells(state:&mut CanvasState,mode:u8)->Result<(),String>{
@@ -567,6 +1015,8 @@ pub fn delete_selection(state:&mut CanvasState)->Result<bool,String>{
             if let Some(c)=context{state.editor.select_cell(&table_id,c.row_index,c.cell_index)?;}
         },
         SelectedObject::Equation(id)=>{state.editor.delete_equation(&id)?;},
+        SelectedObject::TextBox(id)=>{state.editor.delete_text_box(&id)?;state.action_status=Some("Text box deleted".into());},
+        SelectedObject::Other(_)=>return Ok(false),
     }
     state.selected_object=None;submit_layout(state);refresh_overlay(state);Ok(true)
 }

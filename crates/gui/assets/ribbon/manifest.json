@@ -675,6 +675,11 @@
     "height": 64
   },
   {
+    "name": "select-object",
+    "width": 96,
+    "height": 96
+  },
+  {
     "name": "shapes",
     "width": 64,
     "height": 64

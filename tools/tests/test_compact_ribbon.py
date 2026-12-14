@@ -77,7 +77,10 @@ class CompactRibbonTests(unittest.TestCase):
 
     def test_line_layout_shapes_continuous_runs_and_protects_clusters(self):
         code = rust_source(ROOT / 'crates/layout/src/lib.rs')
-        self.assertIn('normalized_shaping_properties(styles.resolve_run', code)
+        self.assertIn('let shaping_properties = |run: &model::TextRun|', code)
+        self.assertIn('normalized_shaping_properties(props)', code)
+        self.assertIn('let props = shaping_properties(run)', code)
+        self.assertIn('let next_props = shaping_properties(next)', code)
         self.assertIn('if props!=next_props {break;}', code)
         self.assertIn('shaped.glyphs.iter().map(|g| g.cluster).collect()', code)
         self.assertIn('shaped_slice(shaped,previous,point)', code)

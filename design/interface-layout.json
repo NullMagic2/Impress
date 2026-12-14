@@ -430,6 +430,14 @@
                   "label": "Clear direct",
                   "tip": "Clear direct formatting (Ctrl+M)",
                   "icon": "clear"
+                },
+                {
+                  "kind": "button",
+                  "name": "select_objects_button",
+                  "style": "small-button",
+                  "label": "Select objects",
+                  "tip": "Select objects and show the Object Manager (Esc to exit)",
+                  "icon": "select-object"
                 }
               ]
             }
@@ -768,7 +776,7 @@
             {
               "kind": "button",
               "name": "margins_button",
-              "style": "big-button",
+              "style": "menu-button",
               "label": "Margins",
               "tip": "Margins",
               "icon": "margins"
@@ -776,7 +784,7 @@
             {
               "kind": "button",
               "name": "orientation_button",
-              "style": "big-button",
+              "style": "menu-button",
               "label": "Orientation",
               "tip": "Orientation",
               "icon": "orientation"
@@ -784,7 +792,7 @@
             {
               "kind": "button",
               "name": "page_size_button",
-              "style": "big-button",
+              "style": "menu-button",
               "label": "Size",
               "tip": "Page size",
               "icon": "size"
@@ -792,7 +800,7 @@
             {
               "kind": "button",
               "name": "columns_button",
-              "style": "big-button",
+              "style": "menu-button",
               "label": "Columns",
               "tip": "Columns",
               "icon": "columns"
@@ -800,8 +808,8 @@
             {
               "kind": "button",
               "name": "breaks_button",
-              "style": "big-button",
-              "label": "Breaks ▾",
+              "style": "menu-button",
+              "label": "Breaks",
               "tip": "Breaks",
               "icon": "page-break"
             }

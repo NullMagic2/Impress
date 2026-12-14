@@ -124,7 +124,14 @@ struct CanvasState {
     /// as entering a footer that did not exist yet).
     reveal_caret_at: Option<u64>,
     selected_object: Option<objects_ui::SelectedObject>,
+    selected_shape_part: Option<objects_ui::ShapePartSelection>,
+    /// Shapes and shape parts Shift+clicked besides the selected one, which
+    /// edits such as Shape Fill also change. Valid only while the selected
+    /// picture is `multi_anchor`; see `objects_ui::shape_targets`.
+    multi_selection: Vec<objects_ui::ShapeTarget>,
+    multi_anchor: Option<NodeId>,
     object_drag: Option<objects_ui::Drag>,
+    object_select_mode: bool,
     equation_draft: Option<equation_ui::EquationDraft>,
     pending_equation: Option<NodeId>,
     /// Ctrl+M (inline) or Ctrl+Shift+M (display): the Ribbon opens the
@@ -282,7 +289,11 @@ fn main() {
             caret_page_hint: None,
             reveal_caret_at: None,
             selected_object: None,
+            selected_shape_part: None,
+            multi_selection: Vec::new(),
+            multi_anchor: None,
             object_drag: None,
+            object_select_mode: false,
             equation_draft: None,
             pending_equation: None,
             pending_new_equation: None,
@@ -440,7 +451,7 @@ fn main() {
             if let Some(rect) = blink_only {
                 timer_canvas.refresh(false, Some(&rect));
             } else if layout_changed || state.needs_present {
-                timer_canvas.refresh(false, None);
+                present_changes(&mut state, &timer_canvas);
             } else if state.layout_inflight.is_none() {
                 // Idle: prepare the screens above and below for Page Up/Down.
                 let document = Arc::clone(&state.vector_document);
@@ -473,6 +484,45 @@ fn rotate_cursor() -> Option<wxdragon::cursor::Cursor> {
         .or_else(|| wxdragon::cursor::Cursor::from_stock(wxdragon::cursor::StockCursor::Cross))
 }
 
+/// Everything drawn over the pages: caret, selections and object chrome.
+fn frame_overlay(state: &CanvasState) -> render::CanvasOverlay {
+        let mut overlay = state.overlay.clone();
+        if !state.caret_visible { overlay.caret = None; }
+        overlay.chrome = header_footer_ui::chrome(state);
+        let table_chrome = table_ui::chrome(state);
+        overlay.chrome.extend(table_chrome.iter().cloned());
+        overlay.chrome.extend(slot_ui::chrome(state));
+        overlay.chrome.extend(ribbon::content_controls::chrome(state));
+        overlay.chrome.extend(picture_chrome::chrome(state));
+        overlay.chrome.extend(objects_ui::shape_part_chrome(&state));
+        overlay.chrome.extend(objects_ui::other_selection_chrome(state));
+        overlay.chrome.extend(state.comment_leaders.iter().cloned());
+        overlay.chrome.extend(ribbon::tab_ruler::chrome(state));
+        ribbon::revision_tools::adorn(state, &mut overlay, &table_chrome);
+        overlay
+}
+
+/// Builds the next frame on the UI timer and invalidates only the window
+/// area it changed, so an edit repaints its lines rather than the canvas.
+/// Falls back to a whole-canvas paint when the frame cannot be made here.
+fn present_changes(state: &mut CanvasState, canvas: &wxdragon::widgets::panel::Panel) {
+    let document = Arc::clone(&state.vector_document);
+    let viewport = state.viewport;
+    let overlay = frame_overlay(state);
+    let Some(area) = state.renderer.prepare(&document, &viewport, &overlay) else {
+        canvas.refresh(false, None);
+        return;
+    };
+    // Keep painting on the next ticks while visible tiles are still missing.
+    state.needs_present = state.renderer.incomplete();
+    if area.is_empty() { return; }
+    // View pixels are physical; the window works in logical pixels.
+    let k = state.pixel_scale.max(1.0);
+    let (x0, y0) = ((area.x / k).floor() as i32 - 1, (area.y / k).floor() as i32 - 1);
+    let (x1, y1) = ((area.max_x() / k).ceil() as i32 + 1, (area.max_y() / k).ceil() as i32 + 1);
+    canvas.refresh(false, Some(&wxdragon::geometry::Rect::new(x0, y0, x1 - x0, y1 - y0)));
+}
+
 fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
     let canvas = ui.paper_canvas.clone();
     system_clipboard::set_owner(ui.main_frame.get_handle());
@@ -490,17 +540,7 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         let mut state = paint_state.borrow_mut();
         let document = Arc::clone(&state.vector_document);
         let viewport = state.viewport;
-        let mut overlay = state.overlay.clone();
-        if !state.caret_visible { overlay.caret = None; }
-        overlay.chrome = header_footer_ui::chrome(&state);
-        let table_chrome = table_ui::chrome(&state);
-        overlay.chrome.extend(table_chrome.iter().cloned());
-        overlay.chrome.extend(slot_ui::chrome(&state));
-        overlay.chrome.extend(ribbon::content_controls::chrome(&state));
-        overlay.chrome.extend(picture_chrome::chrome(&state));
-        overlay.chrome.extend(state.comment_leaders.iter().cloned());
-        overlay.chrome.extend(ribbon::tab_ruler::chrome(&state));
-        ribbon::revision_tools::adorn(&state, &mut overlay, &table_chrome);
+        let overlay = frame_overlay(&state);
         let dirty = state.needs_present;
         // Keep painting on the next ticks while visible tiles are still missing.
         let scale = state.pixel_scale;
@@ -584,6 +624,18 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
                     let view_point = logical_to_view(position, state.pixel_scale);
                     if state.ruler_guide.clear() { state.needs_present = true; }
                     state.pressed_content_choice = None;
+                    if state.object_select_mode {
+                        slot_ui::finish(&mut state);
+                        state.shift_click = mouse.event.event.shift_down() || state.input.shift_down() || gtk_native::press_with_shift();
+                        let capture = !picture_chrome::down(&mut state, view_point)
+                            && objects_ui::select_at(&mut state, view_point);
+                        drop(state);
+                        if capture && !down_canvas.has_capture() { down_canvas.capture_mouse(); }
+                        focus_canvas(&down_canvas);
+                        down_canvas.refresh(false, None);
+                        event.skip(false);
+                        return;
+                    }
                     if !mouse.event.event.shift_down() && !mouse.event.event.control_down() && !mouse.event.event.alt_down()
                         && ribbon::content_controls::press(&mut state, view_point) {
                         drop(state); focus_canvas(&down_canvas); down_canvas.refresh(false, None); event.skip(false); return;
@@ -611,7 +663,7 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
                     if state.equation_pane_slot.take().is_some() { state.needs_present = true; }
                     // Clicking elsewhere in the document edits it; the equation editor stays open.
                     equation_ui::show_document(&mut state);
-                    state.shift_click = state.input.shift_down() || gtk_native::press_with_shift();
+                    state.shift_click = mouse.event.event.shift_down() || state.input.shift_down() || gtk_native::press_with_shift();
                     // Windows handles double-clicks through its native input
                     // bridge. Other ports use wx's original desktop gesture.
                     if !state.input.installed() && !state.shift_click && unsafe { wxd_DispatchingLeftDoubleClick() } {
@@ -635,7 +687,9 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
                     }
                     state.table_band = None;
                     if !objects_ui::down(&mut state, view_point) {
+                        // A click away from the shapes deselects all of them.
                         state.selected_object = None;
+                        objects_ui::clear_multi_selection(&mut state);
                         state.comment_selected = None;
                         state.dragging_selection = false;
                         state.cell_drag_anchor = None;
@@ -707,7 +761,7 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
             .then(|| picture_chrome::tooltip(&state).unwrap_or_else(|| table_ui::tooltip(&state)).to_string())
             .or_else(|| (NOTE_TOOLTIP.with(|t| t.replace(note_tip.clone())) != note_tip).then(|| note_tip.clone().unwrap_or_default()));
         let mut pointer = objects_ui::hover(&state, view_point);
-        if ribbon::content_controls::arrow_at(&state, view_point).is_some() { pointer = objects_ui::Pointer::Hand; }
+        if !state.object_select_mode && ribbon::content_controls::arrow_at(&state, view_point).is_some() { pointer = objects_ui::Pointer::Hand; }
         if pointer==objects_ui::Pointer::Text && link.as_ref().is_some_and(|hit| hit.follows(wxdragon::utils::get_key_state(WXK_CONTROL), wxdragon::utils::get_key_state(WXK_ALT))) {
             pointer=objects_ui::Pointer::Hand;
         }
@@ -824,8 +878,16 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
             if key_canvas.has_capture() { key_canvas.release_mouse(); }
             event.skip(false); return;
         }
+        if code == WXK_ESCAPE && key_state.borrow().object_select_mode {
+            objects_ui::set_selection_mode(&mut key_state.borrow_mut(), false);
+            key_canvas.refresh(false, None); event.skip(false); return;
+        }
         // Esc on a selected picture deselects it, which closes the Picture tools.
         if code == WXK_ESCAPE && objects_ui::deselect(&mut key_state.borrow_mut()) {
+            key_canvas.refresh(false, None); event.skip(false); return;
+        }
+        // Esc while typing in a text box selects the box, as in Word.
+        if code == WXK_ESCAPE && objects_ui::select_editing_text_box(&mut key_state.borrow_mut()) {
             key_canvas.refresh(false, None); event.skip(false); return;
         }
         if key.cmd_down() && key.alt_down() && !key.shift_down() && shortcut_letter == Some('C') {
@@ -1241,7 +1303,7 @@ pub(crate) fn reveal_review_caret(state:&mut CanvasState){
     let target=document.pages.iter().enumerate().find_map(|(pi,page)|page.hit_regions.iter().find(|r|r.node_id==focus.node_id.0&&(r.byte_range.contains(&focus.byte_offset)||r.caret_stops.iter().any(|p|p.byte_offset==focus.byte_offset))).and_then(|r|state.viewport.page_point_to_view(&document,pi,Point::new(r.rect.x,r.rect.y))));
     if let Some(target)=target{let margin=state.viewport.outer_margin_px.max(24.0);let dy=if target.y<margin{target.y-margin}else if target.y>state.viewport.viewport_px.height-margin{target.y-(state.viewport.viewport_px.height-margin)}else{0.0};state.viewport.scroll_by(0.0,dy,&document);state.needs_present=true;}
 }
-fn wake_caret(state: &mut CanvasState) {
+pub(crate) fn wake_caret(state: &mut CanvasState) {
     state.caret_visible = true;
     state.last_caret_toggle = Instant::now();
 }
@@ -1526,7 +1588,8 @@ fn drain_native_input(state: &mut CanvasState) {
             native_input::InputEvent::Cancel => { state.editor.cancel_composition(); Ok(()) },
             native_input::InputEvent::DoubleClick(x, y) => {
                 let point = logical_to_view(wxdragon::geometry::Point::new(x, y), state.pixel_scale);
-                objects_ui::double_click(state, point); Ok(())
+                if !state.object_select_mode { objects_ui::double_click(state, point); }
+                Ok(())
             },
             native_input::InputEvent::CaptureLost => { state.dragging_selection = false; state.cell_drag_anchor = None; state.band_drag = None; objects_ui::cancel_drag(state); Ok(()) },
         };
@@ -1757,7 +1820,10 @@ fn apply_key(state: &mut CanvasState, code: i32, shift: bool, cmd: bool) -> (boo
         state.selected_object = None;
         state.preferred_caret_x_pt = None;
         state.caret_visual_line = None;
-        if matches!(code, WXK_BACK | WXK_DELETE | WXK_TAB) {
+        // Keys that repeat while held must not cancel the layout in flight:
+        // on a long document each would start over before the previous one
+        // finished, and nothing would show until the key was released.
+        if matches!(code, WXK_BACK | WXK_DELETE | WXK_TAB | WXK_RETURN | WXK_NUMPAD_ENTER) {
             submit_typing_layout(state);
             waiting_for_typing_layout = true;
         } else {

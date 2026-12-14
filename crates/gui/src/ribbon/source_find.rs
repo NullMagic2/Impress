@@ -125,6 +125,7 @@ impl Ribbon {
             || self.ui.source_find_close.has_focus())
     }
     pub(super) fn open_source_find(&self, replacing: bool) {
+        self.catch_up_code_editor();
         if self.mode.get()==ViewMode::Graphical {self.set_view(ViewMode::Split);}
         let selected = self.ui.typst_editor.get_string_selection();
         if (!self.ui.source_find_panel.is_shown() || self.ui.typst_editor.has_focus()) && !selected.is_empty() && !selected.contains(['\n', '\r']) && selected.len() <= 8192 {
@@ -158,6 +159,7 @@ impl Ribbon {
         self.ui.source_find_status.set_tooltip(&crate::i18n::text(message));
     }
     fn refresh_source_find(&self) -> bool {
+        self.catch_up_code_editor();
         let query = self.ui.source_find_query.get_value();
         let source = self.ui.typst_editor.get_value();
         let options = SearchOptions { match_case: self.ui.source_find_case.is_checked(),
@@ -188,6 +190,7 @@ impl Ribbon {
         let mut w=self.source_workspace.borrow_mut();w.picked=None;w.inspected_revision=None;
     }
     pub(super) fn search_source(&self, operation: find_dialog::Operation) {
+        self.catch_up_code_editor();
         use find_dialog::Operation::*;
         if !self.refresh_source_find() { return; }
         let state = self.source_find.borrow();

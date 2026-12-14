@@ -129,7 +129,7 @@ fn nested_floating_tables_keep_text_and_cells_inside_the_parent() {
     let prepared = prepare_table(&outer, 140.0, &styles(), &mut context(), &BTreeMap::new(), &fields(), false).unwrap();
     let g = geometry();
     let mut pages = vec![new_page(g.page_width, g.page_height, false)];
-    let mut cursor = FlowCursor { page_index: 0, column_index: 0, y: g.content_top };
+    let mut cursor = FlowCursor { page_index: 0, column_index: 0, y: g.content_top, notes: NoteTail::default() };
     paginate_table(&prepared, &mut pages, &mut cursor, &g, false).unwrap();
     assert_eq!(pages.len(), 1);
     let page = &pages[0];
@@ -188,7 +188,7 @@ fn unsplittable_oversized_rows_error_instead_of_painting_off_page() {
     let mut cursor = FlowCursor {
         page_index: 0,
         column_index: 0,
-        y: g.content_top,
+        y: g.content_top, notes: NoteTail::default(),
     };
     assert!(paginate_table(&prepared, &mut pages, &mut cursor, &g, false).is_err());
 }
@@ -216,7 +216,7 @@ fn inline_pagination_controls_move_following_text_without_splitting_the_model_pa
     let mut cursor = FlowCursor {
         page_index: 0,
         column_index: 0,
-        y: g.content_top,
+        y: g.content_top, notes: NoteTail::default(),
     };
     paginate_paragraph(
         &lines,
@@ -260,7 +260,7 @@ fn inline_column_break_uses_next_column_without_an_extra_page() {
     let mut cursor = FlowCursor {
         page_index: 0,
         column_index: 0,
-        y: geometry.content_top,
+        y: geometry.content_top, notes: NoteTail::default(),
     };
     paginate_paragraph(
         &lines,
@@ -307,7 +307,7 @@ fn a_tall_row_with_offset_cell_lines_paginates_without_losing_text() {
     let t=table(vec![row(vec![cell(vec![Block::Paragraph(first)]),cell(vec![Block::Paragraph(second)])])]);
     let prepared=prepare_table(&t,140.0,&styles(),&mut context(),&BTreeMap::new(),&fields(),false).unwrap();
     let g=geometry();let mut pages=vec![new_page(g.page_width,g.page_height,false)];
-    let mut cursor=FlowCursor{page_index:0,column_index:0,y:g.content_top};
+    let mut cursor=FlowCursor{page_index:0,column_index:0,y:g.content_top, notes: NoteTail::default() };
     paginate_table(&prepared,&mut pages,&mut cursor,&g,false).unwrap();
     assert!(pages.len()>2);
     for id in [first_id,second_id] {
@@ -330,7 +330,7 @@ fn independent_cell_breaks_keep_short_cell_once_and_repeat_headers_within_the_pa
     let mut last=Paragraph::plain("AVfist ".repeat(130));last.properties.space_before_pt=Some(1.0);
     let t=table(vec![header,row(vec![cell(vec![Block::Paragraph(first)]),cell(vec![Block::Paragraph(short)]),cell(vec![Block::Paragraph(last)])])]);
     let prepared=prepare_table(&t,140.0,&styles(),&mut context(),&BTreeMap::new(),&fields(),false).unwrap();
-    let g=geometry();let mut pages=vec![new_page(g.page_width,g.page_height,false)];let mut cursor=FlowCursor{page_index:0,column_index:0,y:g.content_top};
+    let g=geometry();let mut pages=vec![new_page(g.page_width,g.page_height,false)];let mut cursor=FlowCursor{page_index:0,column_index:0,y:g.content_top, notes: NoteTail::default() };
     paginate_table(&prepared,&mut pages,&mut cursor,&g,false).unwrap();
     assert!(pages.len()>2 && pages.len()<100,"continuations must make progress");
     let short_hits=pages.iter().flat_map(|p|&p.hit_regions).filter(|h|h.node_id==short_id).count();
@@ -445,7 +445,7 @@ fn nested_fixed_table_reserves_text_even_when_anchored_after_earlier_paragraphs(
         Block::Paragraph(Paragraph::plain("AV"))])])]);
     let prepared = prepare_table(&outer, 100.0, &styles(), &mut context(), &BTreeMap::new(), &fields(), false).unwrap();
     let g = geometry(); let mut pages = vec![new_page(g.page_width, g.page_height, false)];
-    let mut cursor = FlowCursor { page_index: 0, column_index: 0, y: g.content_top };
+    let mut cursor = FlowCursor { page_index: 0, column_index: 0, y: g.content_top, notes: NoteTail::default() };
     paginate_table(&prepared, &mut pages, &mut cursor, &g, false).unwrap();
     let page = &pages[0];
     let bounds = page.object_regions.iter().find(|r| matches!(&r.kind, ObjectKind::TableCell(c) if c.table_id == nested_id)).unwrap().rect;

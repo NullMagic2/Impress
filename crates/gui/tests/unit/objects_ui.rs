@@ -31,3 +31,19 @@ fn cursor_distinguishes_paper_from_workspace_and_page_gaps() {
         assert!(paper_pointer(&viewport, &document, point) == Pointer::Arrow);
     }
 }
+
+#[test]
+fn press_inside_text_box_moves_it_only_while_selected_as_an_object() {
+    let id = NodeId::from("box");
+    let other = NodeId::from("other");
+    // Selected as an object (frame clicked, or Esc while typing): drag moves.
+    assert!(interior_press_moves_box(Some(&SelectedObject::TextBox(id.clone())), &id, false));
+    // Shift extends the text selection instead.
+    assert!(!interior_press_moves_box(Some(&SelectedObject::TextBox(id.clone())), &id, true));
+    // Typing in it (nothing selected as an object): click places the caret and
+    // a drag selects text, as in Word.
+    assert!(!interior_press_moves_box(None, &id, false));
+    // Another object is selected.
+    assert!(!interior_press_moves_box(Some(&SelectedObject::TextBox(other.clone())), &id, false));
+    assert!(!interior_press_moves_box(Some(&SelectedObject::Picture(id.clone())), &id, false));
+}

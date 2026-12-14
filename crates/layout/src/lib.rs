@@ -242,13 +242,11 @@ impl LayoutEngine {
                 Err(error) => return Err(error),
             };
             let mut geometry = SectionGeometry::with_extents(section, extents);
-            let has_notes = references::section_has_notes(section);
             let next_column = previous_flow.and_then(|(_, cursor)| {
                 (matches!(section.properties.start_on, model::SectionStart::NewColumn)
                     && cursor.column_index + 1 < geometry.column_count).then_some(cursor.column_index + 1)
             });
-            let can_share = !has_notes && (section_index==0 || !references::section_has_notes(&document.sections[section_index-1]))
-                && (matches!(section.properties.start_on, model::SectionStart::Continuous) || next_column.is_some())
+            let can_share = (matches!(section.properties.start_on, model::SectionStart::Continuous) || next_column.is_some())
                 && !pages.is_empty()
                 && previous_flow.is_some_and(|(previous, _)| previous.compatible_page(&geometry));
             let initial = if !can_share { None } else if let Some(column) = next_column {
@@ -262,13 +260,15 @@ impl LayoutEngine {
                 })
             };
 
+            // Footnotes already at the bottom of the shared page.
+            let shared_notes = if can_share { previous_flow.map_or(NoteSpan::default(), |(_, cursor)| cursor.notes.last) } else { NoteSpan::default() };
             let global_page_start = if can_share { pages.len() - 1 } else { pages.len() };
             geometry.paint = paint.from_page(global_page_start);
             let page_format = section.properties.page_number_format.unwrap_or(current_page_format);
             let display_start = section.properties.page_number_start.map(|value|value as usize)
                 .unwrap_or(if can_share {next_display_number.saturating_sub(1)} else {next_display_number});
-            let (mut section_pages, final_cursor) = match cache.layout_section(
-                self, section, document, section_index, global_page_start, initial, extents, geometry.paint, cancel,
+            let (mut section_pages, mut final_cursor) = match cache.layout_section(
+                self, section, document, section_index, global_page_start, initial, shared_notes.height, extents, geometry.paint, cancel,
             ) {
                 Ok(result) => result,
                 Err(LayoutError::Cancelled) => return Err(LayoutError::Cancelled),
@@ -290,9 +290,24 @@ impl LayoutEngine {
                 let mut first = section_pages.remove(0);
                 strip_page_background(&mut first, &geometry);
                 let shared = pages.last_mut().expect("continuous section requires a previous page");
+                // Both sections' footnotes stay at the bottom, the earlier
+                // ones first: they move up above this section's.
+                let new = final_cursor.notes.first;
+                let old_commands = shared.commands.split_off(shared.commands.len().saturating_sub(shared_notes.commands));
+                let old_hits = shared.hit_regions.split_off(shared.hit_regions.len().saturating_sub(shared_notes.hits));
+                let new_commands = first.commands.split_off(first.commands.len().saturating_sub(new.commands));
+                let new_hits = first.hit_regions.split_off(first.hit_regions.len().saturating_sub(new.hits));
                 shared.commands.extend(first.commands);
-                shared.picture_anchor_origins.extend(first.picture_anchor_origins);
+                shared.commands.extend(old_commands.iter().map(|c| c.translated(0.0, -new.height)));
+                shared.commands.extend(new_commands);
                 shared.hit_regions.extend(first.hit_regions);
+                shared.hit_regions.extend(old_hits.iter().map(|r| r.translated(0.0, -new.height)));
+                shared.hit_regions.extend(new_hits);
+                if final_cursor.page_index == 0 {
+                    final_cursor.notes.last = NoteSpan { height: shared_notes.height + new.height,
+                        commands: shared_notes.commands + new.commands, hits: shared_notes.hits + new.hits };
+                }
+                shared.picture_anchor_origins.extend(first.picture_anchor_origins);
                 shared.object_regions.extend(first.object_regions);
                 let new_pages = section_pages.len();
                 pages.extend(section_pages);
@@ -350,6 +365,7 @@ impl LayoutEngine {
         section_index: usize,
         global_page_start: usize,
         initial_flow: Option<(usize, f32)>,
+        shared_notes: f32,
         extents: HeaderFooterExtents,
         paint: PagePaint,
         cancel: Option<(&AtomicU64, u64)>,
@@ -404,7 +420,10 @@ impl LayoutEngine {
         let notes=references::PreparedNotes::new(section,document,&geometry,&field_context)?;
         let mut reserves=Vec::<f32>::new();
         for _ in 0..16 {
-            let mut note_geometry=geometry;note_geometry.note_reserves=&reserves;
+            // The earlier section's footnotes keep the bottom of a shared first page.
+            let mut flow_reserves=reserves.clone();
+            if shared_notes>0.0 { if flow_reserves.is_empty(){flow_reserves.push(0.0);} flow_reserves[0]+=shared_notes; }
+            let mut note_geometry=geometry;note_geometry.note_reserves=&flow_reserves;
             let (mut pages,mut cursor)=if floating::has_floats(section){
                 floating::paginate(section,document,&prepared,&note_geometry,initial_flow,self.options.show_page_background,&field_context,cancel)?
             }else{paginate_prepared_with(&prepared,&note_geometry,initial_flow,self.options.show_page_background,cancel,refit)?};
@@ -417,7 +436,12 @@ impl LayoutEngine {
                 if pages.len()!=old_len{cursor.page_index=pages.len()-1;cursor.column_index=geometry.column_count-1;cursor.y=geometry.content_bottom;}
                 // Before the footnotes, so the rule ends at the body text.
                 draw_column_separators(&mut pages, &geometry, initial_flow.map(|(_, y)| y));
-                notes.paint(&mut pages,&plan,&geometry)?;
+                let before=|pages:&[VectorPage],i:usize|pages.get(i).map_or((0,0),|p|(p.commands.len(),p.hit_regions.len()));
+                let (first,last)=(before(&pages,0),before(&pages,cursor.page_index));
+                notes.paint(&mut pages,&plan,&geometry,shared_notes>0.0)?;
+                let span=|i:usize,(commands,hits):(usize,usize)|NoteSpan{height:plan.reserves.get(i).copied().unwrap_or(0.0),
+                    commands:pages.get(i).map_or(0,|p|p.commands.len()-commands),hits:pages.get(i).map_or(0,|p|p.hit_regions.len()-hits)};
+                cursor.notes=NoteTail{first:span(0,first),last:span(cursor.page_index,last)};
                 return Ok((pages,cursor));
             }
             reserves.resize(required.len().max(reserves.len()),0.0);
@@ -526,10 +550,14 @@ fn flow_prepared<T:AsRef<PreparedBlock>>(prepared:&[T],geometry:&SectionGeometry
 
         let mut pages = vec![geometry.page(0, show_page_background)];
         let (initial_column, initial_y) = initial_flow.unwrap_or((0, geometry.content_top));
+        // After a continuous break every column starts level with the first.
+        if initial_column == 0 {
+            flow_geometry.first_top = initial_y.clamp(flow_geometry.content_top, flow_geometry.content_bottom);
+        }
         let mut cursor = FlowCursor {
             page_index: 0,
             column_index: initial_column.min(flow_geometry.column_count.saturating_sub(1)),
-            y: initial_y.clamp(flow_geometry.content_top, flow_geometry.content_bottom),
+            y: initial_y.clamp(flow_geometry.content_top, flow_geometry.content_bottom), notes: NoteTail::default(),
         };
 
         for block_index in 0..prepared.len() {
@@ -651,6 +679,9 @@ struct SectionGeometry<'a> {
     page_height: f32,
     content_left: f32,
     content_top: f32,
+    /// Where the section's columns begin on its first page: below the text
+    /// before a continuous break, else the top of the body.
+    first_top: f32,
     content_bottom: f32,
     column_count: usize,
     /// Width of the first column; every column's when they are equal.
@@ -738,7 +769,7 @@ impl<'a> SectionGeometry<'a> {
             column_widths[index] = (band.width_mm * MM_TO_PT).max(1.0);
         }
         Self {
-            paint: PagePaint::default(), note_reserves: &[], page_width, page_height, content_left, content_top, content_bottom,
+            paint: PagePaint::default(), note_reserves: &[], page_width, page_height, content_left, content_top, first_top: content_top, content_bottom,
             column_count: bands.len().max(1), column_width: column_widths[0], column_lefts, column_widths,
             column_separator: section.properties.column_separator && bands.len() > 1,
         }
@@ -749,7 +780,7 @@ impl<'a> SectionGeometry<'a> {
     fn single_column(page_width: f32, page_height: f32, content_left: f32, content_top: f32, content_bottom: f32, width: f32) -> Self {
         let mut column_widths = [0.0; MAX_COLUMNS];
         column_widths[0] = width;
-        Self { paint: PagePaint::default(), note_reserves: &[], page_width, page_height, content_left, content_top, content_bottom,
+        Self { paint: PagePaint::default(), note_reserves: &[], page_width, page_height, content_left, content_top, first_top: content_top, content_bottom,
             column_count: 1, column_width: width, column_lefts: [0.0; MAX_COLUMNS], column_widths, column_separator: false }
     }
 
@@ -808,7 +839,18 @@ struct FlowCursor {
     page_index: usize,
     column_index: usize,
     y: f32,
+    /// The footnotes on the section's first and last pages, for continuous
+    /// sections that share those pages.
+    notes: NoteTail,
 }
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct NoteTail { first: NoteSpan, last: NoteSpan }
+
+/// Footnotes painted at the bottom of a page: their height, and how many of
+/// the page's last commands and hit regions they are.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct NoteSpan { height: f32, commands: usize, hits: usize }
 
 fn new_flow_page(
     pages: &mut Vec<VectorPage>,
@@ -830,7 +872,7 @@ fn advance_column(
 ) {
     if cursor.column_index + 1 < geometry.column_count {
         cursor.column_index += 1;
-        cursor.y = geometry.content_top;
+        cursor.y = if cursor.page_index == 0 { geometry.first_top } else { geometry.content_top };
     } else {
         new_flow_page(pages, cursor, geometry, show_page_background);
     }
@@ -2794,6 +2836,7 @@ fn collect_inline_tokens(
         &mut source_offset,
         &mut lines,
         field_context,
+        false,
     )?;
     Ok(lines)
 }
@@ -2809,7 +2852,21 @@ fn collect_inline_slice(
     source_offset: &mut usize,
     lines: &mut Vec<HardLine>,
     field_context: &FieldContext,
+    inside_link: bool,
 ) -> Result<(), LayoutError> {
+    let shaping_properties = |run: &model::TextRun| {
+        let mut props = styles.resolve_run(paragraph.style.as_ref(), run.style.as_ref(), &run.properties);
+        if inside_link {
+            let named = run.style.as_ref().map(|style| styles.resolve_character(Some(style)));
+            if run.properties.color.is_none() && named.as_ref().is_none_or(|style| style.color.is_none()) {
+                props.color = Some("#0563c1".into());
+            }
+            if run.properties.underline.is_none() && named.as_ref().is_none_or(|style| style.underline.is_none()) {
+                props.underline = Some(true);
+            }
+        }
+        normalized_shaping_properties(props)
+    };
     let mut index=0;
     while index<content.len() {
         let inline=&content[index];
@@ -2820,11 +2877,11 @@ fn collect_inline_slice(
                 // Imported DOCX runs and edits may encode identical formatting
                 // differently. Shape their resolved text together, without
                 // rewriting the document or ligating across true style/objects.
-                let props = normalized_shaping_properties(styles.resolve_run(paragraph.style.as_ref(), run.style.as_ref(), &run.properties));
+                let props = shaping_properties(run);
                 let mut text=run.text.clone();
                 while let Some(Inline::Text(next))=content.get(index) {
                     if next.text.is_empty() { index += 1; continue; }
-                    let next_props=normalized_shaping_properties(styles.resolve_run(paragraph.style.as_ref(),next.style.as_ref(),&next.properties));
+                    let next_props = shaping_properties(next);
                     if props!=next_props {break;}
                     text.push_str(&next.text);index+=1;
                 }
@@ -2932,7 +2989,7 @@ fn collect_inline_slice(
                 });
             }
             Inline::Hyperlink(link) => {
-                collect_inline_slice(&link.content, paragraph, styles, ctx, resources, base_char, source_offset, lines, field_context)?;
+                collect_inline_slice(&link.content, paragraph, styles, ctx, resources, base_char, source_offset, lines, field_context, true)?;
             }
         }
     }

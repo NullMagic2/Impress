@@ -1,5 +1,6 @@
 //! Follow semantic hyperlinks without turning a normal editing click into navigation.
 use crate::*;
+use std::borrow::Cow;
 
 /// Use the glyph interval under the pointer, rather than its nearest caret:
 /// the trailing half of a link's last character still belongs to that link.
@@ -7,6 +8,27 @@ use crate::*;
 pub struct LinkHit {
     pub target: String,
     pub hyphenation: bool,
+    pub location: Option<LinkLocation>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkLocation {
+    pub paragraph: NodeId,
+    pub link: NodeId,
+}
+
+impl LinkLocation {
+    pub fn resolve<'a>(&self, document: &'a Document) -> Option<&'a model::Hyperlink> {
+        fn find<'a>(items: &'a [model::Inline], id: &NodeId) -> Option<&'a model::Hyperlink> {
+            items.iter().find_map(|item| match item {
+                model::Inline::Hyperlink(link) if &link.id == id => Some(link),
+                model::Inline::Hyperlink(link) => find(&link.content, id),
+                _ => None,
+            })
+        }
+        let p = model::document_paragraphs(document).into_iter().find(|p| p.id == self.paragraph)?;
+        find(&p.content, &self.link)
+    }
 }
 impl LinkHit {
     pub fn follows(&self, ctrl: bool, alt: bool) -> bool {
@@ -33,14 +55,26 @@ pub fn target_at(document: &Document, scene: &render::VectorDocument, viewport: 
                 .then(|| region.byte_range.start.checked_sub(1)).flatten()
         }) else { continue; };
         let paragraph=model::document_paragraphs(document).into_iter().find(|p|p.id.0==region.node_id)?;
-        let target = inline_target(&paragraph.content,offset).map(str::to_owned).or_else(|| {
+        let explicit = inline_target(&paragraph.content,offset);
+        let target = explicit.map(|link| link.target.clone()).or_else(|| {
             let text = model::inline_text(&paragraph.content);
             model::url_ranges(&text).into_iter().find(|range| range.contains(&offset))
-                .map(|range| text[range].to_owned())
+                .filter(|range| {
+                    let mut start = 0;
+                    !paragraph.content.iter().any(|item| {
+                        let end = start + model::inline_flat_len(item);
+                        let suppress = start < range.end && range.start < end
+                            && matches!(item, model::Inline::Text(run) if run.properties.suppress_implicit_link);
+                        start = end;
+                        suppress
+                    })
+                })
+                .and_then(|range| model::literal_link_target(&text[range]))
         });
         if let Some(target) = target {
             let style = document.styles.resolve_paragraph_with_direct(paragraph.style.as_ref(), &paragraph.properties);
-            return Some(LinkHit { target, hyphenation: style.hyphenation.unwrap_or(false) });
+            return Some(LinkHit { target, hyphenation: style.hyphenation.unwrap_or(false), location: explicit.map(|link|
+                LinkLocation { paragraph: paragraph.id.clone(), link: link.id.clone() }) });
         }
     }
     None
@@ -50,13 +84,13 @@ fn contains(rect:render::Rect,p:Point)->bool {
     p.x>=rect.x && p.x<rect.max_x() && p.y>=rect.y && p.y<rect.max_y()
 }
 
-fn inline_target(items:&[model::Inline],offset:usize)->Option<&str> {
+fn inline_target(items:&[model::Inline],offset:usize)->Option<&model::Hyperlink> {
     let mut start=0;
     for item in items {
         let end=start+model::inline_flat_len(item);
         if (start..end).contains(&offset) {
             return if let model::Inline::Hyperlink(link)=item {
-                inline_target(&link.content,offset-start).or(Some(link.target.as_str()))
+                inline_target(&link.content,offset-start).or(Some(link))
             }else{None};
         }
         start=end;
@@ -70,13 +104,31 @@ pub fn under(state:&CanvasState,point:Point)->Option<LinkHit> {
 }
 
 /// Restrict browser navigation to URL schemes; document bookmarks stay internal.
-pub(crate) fn browser_url(target:&str)->Result<&str,String> {
-    let url=target.trim();
-    let scheme=url.split_once(':').map(|(scheme,_)|scheme.to_ascii_lowercase());
-    if url.chars().any(char::is_control) || !matches!(scheme.as_deref(),Some("http"|"https"|"mailto"|"ftp"|"ftps")) {
-        return Err("This hyperlink does not contain a supported web or email URL.".into());
+pub(crate) fn browser_url(target: &str) -> Result<Cow<'_, str>, String> {
+    const INVALID: &str = "This hyperlink does not contain a supported web or email URL.";
+    let url = target.trim();
+    let scheme = url.split_once(':').map(|(scheme, _)| scheme.to_ascii_lowercase());
+    if url.chars().any(char::is_control)
+        || !matches!(scheme.as_deref(), Some("http" | "https" | "mailto" | "ftp" | "ftps"))
+    {
+        return Err(INVALID.into());
     }
-    Ok(url)
+    if url.contains(' ') {
+        // Encode the destination, never the visible label. Leave any existing
+        // percent escapes alone rather than escaping them a second time.
+        let encoded = url.replace(' ', "%20");
+        return url::Url::parse(&encoded).map(|_| Cow::Owned(encoded)).map_err(|_| INVALID.into());
+    }
+    Ok(Cow::Borrowed(url))
+}
+
+/// Allow a web address pasted or typed without its HTTPS scheme.
+pub(crate) fn entered_web_address(address: &str) -> Result<Cow<'_, str>, String> {
+    let address = address.trim();
+    browser_url(address).or_else(|error| {
+        model::bare_web_link_target(&address.replace(' ', "%20"))
+            .map(Cow::Owned).ok_or(error)
+    })
 }
 
 pub fn follow(state:&Rc<RefCell<CanvasState>>,target:&str)->Result<(),String> {
@@ -90,7 +142,7 @@ pub fn follow(state:&Rc<RefCell<CanvasState>>,target:&str)->Result<(),String> {
         return Ok(());
     }
     // Launch outside a CanvasState borrow: native launchers can dispatch events.
-    if wxdragon::utils::launch_default_browser(browser_url(target)?,wxdragon::utils::BrowserLaunchFlags::Default) {
+    if wxdragon::utils::launch_default_browser(browser_url(target)?.as_ref(),wxdragon::utils::BrowserLaunchFlags::Default) {
         Ok(())
     }else{Err("Could not open the hyperlink in your default browser.".into())}
 }

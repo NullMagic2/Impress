@@ -5,7 +5,7 @@ use wxdragon::{
     id::ID_CANCEL,
     sizers::{BoxSizer, Orientation, SizerFlag},
     widgets::{
-        StaticText, TextCtrl,
+        Panel, StaticText, TextCtrl,
         listbox::{ListBox, ListBoxStyle},
     },
 };
@@ -55,11 +55,18 @@ impl Prompt {
         Self { window, root }
     }
 
-    fn show(self, field: &impl WxWidget) -> bool {
+    fn show(self, content: &impl WxWidget, focus: &impl WxWidget) -> bool {
+        let window = self.window;
+        self.prepare(content);
+        focus.set_focus();
+        window.show_modal() == ID_OK
+    }
+
+    fn prepare(self, content: &impl WxWidget) -> (Button, Button) {
         let window = self.window;
         let margin = window.from_dip_int(MARGIN_DIP);
         self.root.add(
-            field,
+            content,
             1,
             SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand,
             margin,
@@ -82,8 +89,7 @@ impl Prompt {
         window.set_escape_id(ID_CANCEL);
         // Let wx supply the stock button and keyboard responses.
         crate::placement::centre(&window);
-        field.set_focus();
-        window.show_modal() == ID_OK
+        (ok, cancel)
     }
 }
 
@@ -109,9 +115,68 @@ pub(super) fn text(
         .build();
     field.set_name(&crate::i18n::text(title));
     field.select_all();
-    let result = prompt.show(&field).then(|| field.get_value());
+    let result = prompt.show(&field, &field).then(|| field.get_value());
     window.destroy();
     result
+}
+
+pub(super) fn link(parent: &impl WxWidget, selection: &str) -> Option<(String, String)> {
+    let prompt = Prompt::new(parent, "Insert link", "");
+    let window = prompt.window;
+    let (panel, address, display) = link_fields(&window, "", selection);
+    for field in [address, display] {
+        field.on_text_enter(move |_| { window.end_modal(ID_OK); });
+    }
+    let result = prompt.show(&panel, &address).then(|| (address.get_value(), display.get_value()));
+    window.destroy();
+    result
+}
+
+pub(super) fn edit_link(parent: &impl WxWidget, target: &str, alias: &str, apply: impl Fn(String, String) -> Result<(), String> + 'static) {
+    let prompt = Prompt::new(parent, "Edit Link…", "");
+    let window = prompt.window;
+    let (panel, address, display) = link_fields(&window, target, alias);
+    let (ok, cancel) = prompt.prepare(&panel);
+    let accept = Rc::new(move || match apply(address.get_value(), display.get_value()) {
+        Ok(()) => { window.destroy(); }
+        Err(error) => {
+            MessageDialog::builder(&window, &crate::i18n::text(&error), &crate::i18n::text("Edit Link…")).build().show_modal();
+            address.set_focus();
+        }
+    });
+    let button_accept = Rc::clone(&accept);
+    ok.on_click(move |_| { button_accept(); });
+    for field in [address, display] {
+        let enter = Rc::clone(&accept);
+        field.on_text_enter(move |_| { enter(); });
+    }
+    cancel.on_click(move |_| { window.destroy(); });
+    window.on_close(move |_| { window.destroy(); });
+    window.show(true);
+    display.set_focus();
+    display.select_all();
+}
+
+fn link_fields(window: &Dialog, target: &str, alias: &str) -> (Panel, TextCtrl, TextCtrl) {
+    let panel = Panel::builder(window).build();
+    let fields = BoxSizer::builder(Orientation::Vertical).build();
+    let entry = |label: &str, initial: &str| {
+        let label = crate::i18n::text(label);
+        let caption = StaticText::builder(&panel).with_label(&label).build();
+        let input = TextCtrl::builder(&panel)
+            .with_value(initial)
+            .with_style(TextCtrlStyle::ProcessEnter)
+            .with_size(window.from_dip(Size::new(FIELD_WIDTH_DIP, -1)))
+            .build();
+        input.set_name(&label);
+        fields.add(&caption, 0, SizerFlag::Top | SizerFlag::Bottom, window.from_dip_int(8));
+        fields.add(&input, 0, SizerFlag::Expand, 0);
+        input
+    };
+    let address = entry("Web address, email link, or #bookmark:", target);
+    let display = entry("Text to display (optional)", alias);
+    panel.set_sizer(fields, true);
+    (panel, address, display)
 }
 
 pub(super) fn choice(
@@ -135,7 +200,7 @@ pub(super) fn choice(
         field.set_selection(0, true);
     }
     field.on_item_double_clicked(move |_| window.end_modal(ID_OK));
-    let accepted = prompt.show(&field);
+    let accepted = prompt.show(&field, &field);
     let result = field
         .get_selection()
         .filter(|_| accepted)

@@ -41,4 +41,4 @@ pub mod content_control_images;
 pub use content_control_images::*;
 
 mod url_text;
-pub use url_text::url_ranges;
+pub use url_text::{bare_web_link_target, literal_link_target, trailing_url, url_ranges};

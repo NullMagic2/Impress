@@ -58,10 +58,12 @@ class RibbonMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(len(icons), 100)
         for asset in icons:
             with self.subTest(asset=asset['name']):
-                self.assertEqual((asset['width'], asset['height']), (64, 64))
+                width = asset['width']
+                self.assertIn(width, (64, 96))
+                self.assertEqual(asset['height'], width)
                 raw = source_pixels(asset['name'])
-                x0, y0, x1, y1 = alpha_bounds(raw, 64)
-                self.assertGreaterEqual(min(x0, y0, 64-x1, 64-y1), 1)
+                x0, y0, x1, y1 = alpha_bounds(raw, width)
+                self.assertGreaterEqual(min(x0, y0, width-x1, width-y1), 1)
 
     def test_gallery_ink_has_room_on_all_sides(self):
         styles = [asset for asset in ASSETS if asset['name'].startswith('style_')]

@@ -22,6 +22,15 @@ thread_local! {
     /// What the open dropdown does when it closes because the user went
     /// elsewhere (a press outside it, another window): an editor commits.
     static ON_LEAVE: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
+    /// Commands chosen in a dropdown that run once its event has finished.
+    static AFTER_EVENT: RefCell<Vec<Box<dyn FnOnce()>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Runs `action` on the next Ribbon tick. A command that opens a modal
+/// dialog straight from a dropdown's own click would leave wx finishing that
+/// click on the dropdown destroyed meanwhile, which crashes.
+pub(super) fn after_event(action: impl FnOnce() + 'static) {
+    AFTER_EVENT.with(|queue| queue.borrow_mut().push(Box::new(action)));
 }
 
 /// Runs `commit` if the open dropdown closes because the user pressed
@@ -96,6 +105,8 @@ pub(super) fn dismiss(panel: Panel) {
 /// Closes the open dropdown when the mouse was pressed outside it since it
 /// opened. Called on every Ribbon tick.
 pub(super) fn poll() {
+    // Taken first: an action's modal dialog keeps the tick running.
+    for action in AFTER_EVENT.with(|queue| std::mem::take(&mut *queue.borrow_mut())) { action(); }
     let Some((popup, opened)) = ACTIVE.with(Cell::get) else { return; };
     let Some((at, when)) = crate::gtk_native::last_press() else { return; };
     if when <= opened || !popup.is_valid() || !popup.is_shown() { return; }

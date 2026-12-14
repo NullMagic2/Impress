@@ -47,3 +47,16 @@ fn adjustment_values_change_the_actual_crop_geometry() {
     assert!(geometry("ellipse", &BTreeMap::new(), f32::NAN, 100.0).is_none());
     assert!(geometry("notARealShape", &BTreeMap::new(), 100.0, 100.0).is_none());
 }
+
+#[test]
+fn editable_elements_expose_cube_faces_and_smiley_eyes_but_keep_donut_hole() {
+    let cube = shape_elements("cube", 100.0).unwrap();
+    assert_eq!(cube.iter().filter(|p| p.fill).count(), 3);
+    let smiley = shape_elements("smileyFace", 100.0).unwrap();
+    assert_eq!(smiley.iter().filter(|p| p.fill).count(), 3);
+    let donut = shape_elements("donut", 100.0).unwrap();
+    assert_eq!(donut.iter().filter(|p| p.fill).count(), 1);
+    let mask = crop_mask(&donut, 100, 100, 100.0, 100.0).unwrap();
+    assert_eq!(mask[50 * 100 + 50], 0);
+    assert_eq!(mask[50 * 100 + 15], 255);
+}

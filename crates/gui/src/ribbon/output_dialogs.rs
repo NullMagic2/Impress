@@ -10,8 +10,12 @@ use wxdragon::{
     font::{Font, FontFamily, FontStyle, FontWeight},
     timer::Timer, widgets::panel::Panel, window::BackgroundStyle, DeviceContext,
 };
+#[path = "typst_preview_paint.rs"]
+mod typst_preview_paint;
 
 const PREVIEW_BG: (u8, u8, u8) = (238, 242, 247);
+/// Half-period of the painted caret's blink, as on the document canvas.
+const CARET_BLINK: std::time::Duration = std::time::Duration::from_millis(530);
 const MUTED: (u8, u8, u8) = (107, 119, 138);
 const ACCENT: (u8, u8, u8) = (29, 61, 120);
 const ERROR: (u8, u8, u8) = (180, 35, 24);
@@ -53,9 +57,23 @@ pub(super) struct PagePreview {
     index: Cell<usize>,
     cache: RefCell<Option<((usize, i32, i32), Pixmap)>>,
     loader: RefCell<Option<PreviewLoader>>,
-    svg_pages: RefCell<Option<Vec<String>>>,
+    svg_pages: RefCell<Option<Vec<Arc<str>>>>,
+    svg_raster: RefCell<Option<typst_preview_paint::Raster>>,
+    source_caret: Cell<Option<(usize, render::Point, render::Point)>>,
+    caret_visible: Cell<bool>,
+    /// Blink phase of the painted caret, and when it last changed.
+    caret_on: Cell<bool>,
+    caret_since: Cell<std::time::Instant>,
+    input: Cell<Option<TextCtrl>>,
     ruler_edges: Cell<Option<(usize, f32, f32)>>,
-    text_pick: RefCell<Option<Box<dyn Fn(usize, render::Point)>>>,
+    text_pick: RefCell<Option<Box<dyn Fn(usize, render::Point, bool)>>>,
+    /// Drag selection: where the button went down, and whether the pointer
+    /// has moved far enough since to select instead of placing the caret.
+    press: Cell<Option<(i32, i32)>>,
+    dragging: Cell<bool>,
+    text_drag: RefCell<Option<Box<dyn Fn((usize, render::Point), (usize, render::Point))>>>,
+    /// Selected text as page-point rectangles, painted as a tint.
+    selection: RefCell<Vec<(usize, render::Rect)>>,
 }
 
 struct PreviewLoader {
@@ -69,20 +87,76 @@ struct PreviewLoader {
 
 impl PagePreview {
     pub(super) fn install(panel: Panel, document: Arc<VectorDocument>) -> Rc<Self> {
-        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None), svg_pages: RefCell::new(None), ruler_edges: Cell::new(None), text_pick: RefCell::new(None) });
+        let preview = Rc::new(Self { panel, document: RefCell::new(document), pages: RefCell::new(Vec::new()), index: Cell::new(0), cache: RefCell::new(None), loader: RefCell::new(None), svg_pages: RefCell::new(None), svg_raster: RefCell::new(None), source_caret: Cell::new(None), caret_visible: Cell::new(false), caret_on: Cell::new(true), caret_since: Cell::new(std::time::Instant::now()), input: Cell::new(None), ruler_edges: Cell::new(None), text_pick: RefCell::new(None), press: Cell::new(None), dragging: Cell::new(false), text_drag: RefCell::new(None), selection: RefCell::new(Vec::new()) });
         panel.set_background_style(BackgroundStyle::Paint);
         panel.on_erase_background(|_| {});
         let p = Rc::downgrade(&preview);
         panel.on_paint(move |_| if let Some(p) = p.upgrade() { p.paint(); });
-        panel.on_size(move |e| { panel.refresh(false, None); e.skip(true); });
+        let last_size = Cell::new((0, 0));
+        panel.on_size(move |e| {
+            let size = panel.get_client_size();
+            if last_size.replace((size.width, size.height)) != (size.width, size.height) {
+                panel.refresh(false, None);
+            }
+            e.skip(true);
+        });
+        // A click anywhere on the paper makes this pane the active one, even
+        // where no caret can be placed (margins, gaps, before the first
+        // compile). The mouse-up handler then places the caret.
         let p = Rc::downgrade(&preview);
         panel.on_mouse_left_down(move |event| {
+            if let (Some(p), WindowEventData::MouseButton(m)) = (p.upgrade(), &event) {
+                let in_page = m.event.get_position()
+                    .is_some_and(|pos| pos.y < p.panel.get_client_size().height - d(&p.panel, 30));
+                if let Some(input) = p.input.get().filter(|input| in_page && !input.has_focus()) {
+                    input.set_focus();
+                }
+                // Follow a drag even when it leaves the panel.
+                if in_page {
+                    p.press.set(m.event.get_position().map(|pos| (pos.x, pos.y)));
+                    p.dragging.set(false);
+                    if !p.panel.has_capture() { p.panel.capture_mouse(); }
+                }
+            }
+            event.skip(true);
+        });
+        let p = Rc::downgrade(&preview);
+        panel.on_mouse_motion(move |event| {
+            if let Some(p) = p.upgrade() {
+                if let (Some(start), Some((x, y))) = (p.press.get(), bar_paint::position(&event)) {
+                    let (x, y) = (x as i32, y as i32);
+                    let threshold = d(&p.panel, 3);
+                    if !p.dragging.get() && ((x - start.0).abs() > threshold || (y - start.1).abs() > threshold) {
+                        p.dragging.set(true);
+                    }
+                    if p.dragging.get() {
+                        let anchor = p.page_point(start.0, start.1);
+                        // Past the page edge, select up to the nearest point on it.
+                        let current = p.page_point(x, y).or_else(|| p.clamped_page_point(x, y));
+                        if let (Some(anchor), Some(current), Some(callback)) = (anchor, current, p.text_drag.borrow().as_ref()) {
+                            callback(anchor, current);
+                        }
+                    }
+                }
+            }
+            event.skip(true);
+        });
+        let p = Rc::downgrade(&preview);
+        panel.on_mouse_left_up(move |event| {
             let (Some(p), WindowEventData::MouseButton(m)) = (p.upgrade(), &event) else { return; };
+            if p.panel.has_capture() { p.panel.release_mouse(); }
+            p.press.set(None);
+            // A drag selected text: releasing keeps that selection.
+            if p.dragging.replace(false) { event.skip(false); return; }
             let Some(pos) = m.event.get_position() else { return; };
             let size = p.panel.get_client_size();
             if pos.y < size.height - d(&p.panel, 30) {
                 if let Some(callback)=p.text_pick.borrow().as_ref() {
-                    if let Some((page,point))=p.page_point(pos.x,pos.y) { p.panel.set_focus(); callback(page,point); }
+                    if let Some((page,point))=p.page_point(pos.x,pos.y) {
+                        let ctrl = m.event.event.control_down() || wxdragon::utils::get_key_state(WXK_CONTROL);
+                        callback(page,point,ctrl && !m.event.event.alt_down());
+                        event.skip(false);
+                    }
                 }
                 return;
             }
@@ -92,14 +166,65 @@ impl PagePreview {
         preview
     }
 
-    pub(super) fn on_text_pick(&self, callback: impl Fn(usize,render::Point)+'static) {
+    /// Native text input belongs to the paper pane. The one-pixel input
+    /// surface provides native keyboard navigation and system IME
+    /// composition while the page paints its own caret and document text.
+    pub(super) fn input(&self) -> TextCtrl {
+        if let Some(input) = self.input.get() { return input; }
+        let input = TextCtrl::builder(&self.panel)
+            .with_style(TextCtrlStyle::from_bits_retain(
+                (TextCtrlStyle::MultiLine | TextCtrlStyle::Rich2 | TextCtrlStyle::DontWrap).bits()
+                    | wxdragon::widgets::panel::PanelStyle::BorderNone.bits()))
+            .with_pos(wxdragon::geometry::Point::new(-4, -4))
+            .with_size(wxdragon::geometry::Size::new(1, 1))
+            .build();
+        input.set_name(&crate::i18n::text("Typst preview"));
+        self.input.set(Some(input));
+        input
+    }
+
+    pub(super) fn set_caret_visible(&self, visible: bool) {
+        if self.caret_visible.replace(visible) != visible {
+            self.wake_caret();
+            self.refresh_caret(self.source_caret.get());
+        }
+    }
+
+    /// Blinks the painted caret while this pane has keyboard focus, at the
+    /// same rhythm as the document canvas. Call on every UI tick.
+    pub(super) fn blink_caret(&self) {
+        if !self.caret_visible.get() || self.source_caret.get().is_none() { return; }
+        if self.caret_since.get().elapsed() < CARET_BLINK { return; }
+        self.caret_on.set(!self.caret_on.get());
+        self.caret_since.set(std::time::Instant::now());
+        self.refresh_caret(self.source_caret.get());
+    }
+
+    /// Shows the caret solid again, as after typing or moving it.
+    fn wake_caret(&self) {
+        self.caret_on.set(true);
+        self.caret_since.set(std::time::Instant::now());
+    }
+
+    pub(super) fn on_text_pick(&self, callback: impl Fn(usize,render::Point,bool)+'static) {
         *self.text_pick.borrow_mut()=Some(Box::new(callback));
     }
+
+    /// While dragging across the page: where the drag started, and where the
+    /// pointer is now.
+    pub(super) fn on_text_drag(&self, callback: impl Fn((usize, render::Point), (usize, render::Point)) + 'static) {
+        *self.text_drag.borrow_mut() = Some(Box::new(callback));
+    }
     pub(super) fn set_ruler_edges(&self, edges: Option<(usize, f32, f32)>) {
-        if self.ruler_edges.replace(edges) != edges { self.panel.refresh(false, None); }
+        let old = self.ruler_edges.replace(edges);
+        if old != edges && self.svg_pages.borrow().is_some() {
+            self.invalidate_ruler(old);
+            self.invalidate_ruler(edges);
+        }
     }
 
     fn page_point(&self, px:i32, py:i32)->Option<(usize,render::Point)> {
+        if self.svg_pages.borrow().is_some() { return self.svg_point(px, py); }
         let size=self.panel.get_client_size();
         let index=*self.pages.borrow().get(self.index.get())?;
         let document=self.document.borrow();let page=document.pages.get(index)?;
@@ -190,6 +315,8 @@ impl PagePreview {
     /// Shows another laid-out document, from its first page.
     pub(super) fn show_document(&self, document: Arc<VectorDocument>) {
         self.svg_pages.borrow_mut().take();
+        self.svg_raster.borrow_mut().take();
+        self.source_caret.set(None);
         let count = document.pages.len();
         *self.document.borrow_mut() = document;
         self.cache.borrow_mut().take();
@@ -198,23 +325,14 @@ impl PagePreview {
         self.panel.refresh(false, None);
     }
 
-    pub(super) fn show_svg_document(&self, scene: Arc<VectorDocument>, svg: Vec<String>) {
+    pub(super) fn show_svg_document(&self, scene: Arc<VectorDocument>, svg: Vec<Arc<str>>) {
         if let Some(loader) = self.loader.borrow_mut().take() {
             loader.timer.stop();
         }
         let index = self.index.get().min(svg.len().saturating_sub(1));
-        let previous = self.svg_pages.borrow();
-        let page_unchanged = |page: usize| {
-            previous.as_ref().and_then(|old| old.get(page))
-                .zip(svg.get(page)).is_some_and(|(old, new)| old == new)
-        };
-        let same_page = self.index.get() == index && page_unchanged(index);
-        let mut cache = self.cache.borrow_mut();
-        if cache.as_ref().is_some_and(|((page, _, _), _)| !page_unchanged(*page)) {
-            cache.take();
-        }
-        drop(cache);
-        drop(previous);
+        let same_page = self.index.get() == index && self.svg_pages.borrow().as_ref()
+            .and_then(|old| old.get(index)).zip(svg.get(index)).is_some_and(|(old, new)| Arc::ptr_eq(old, new) || old == new);
+        let old_geometry = self.svg_geometry();
         let count_changed = self.pages.borrow().len() != svg.len();
         if count_changed {
             *self.pages.borrow_mut() = (0..svg.len()).collect();
@@ -222,9 +340,14 @@ impl PagePreview {
         *self.svg_pages.borrow_mut() = Some(svg);
         *self.document.borrow_mut() = scene;
         self.index.set(index);
-        if count_changed || !same_page {
+        let geometry = self.svg_geometry();
+        if old_geometry != geometry || geometry.is_none() {
+            self.svg_raster.borrow_mut().take();
             self.panel.refresh(false, None);
+            return;
         }
+        if !same_page { self.patch_svg_raster(geometry.unwrap()); }
+        if count_changed { self.invalidate_navigation(); }
     }
 
     pub(super) fn set_pages(&self, pages: Vec<usize>) {
@@ -236,6 +359,7 @@ impl PagePreview {
     }
 
     fn paint(&self) {
+        if self.svg_pages.borrow().is_some() { self.paint_svg(); return; }
         let dc = AutoBufferedPaintDC::new(&self.panel);
         let size = self.panel.get_client_size();
         let (w, h) = (size.width.max(1), size.height.max(1));
@@ -261,17 +385,8 @@ impl PagePreview {
             let mut cache = self.cache.borrow_mut();
             if painted.is_some() && cache.as_ref().is_none_or(|(k, _)| *k != key) {
                 let matrix = render::Affine2D { sx: s, sy: s, ..render::Affine2D::IDENTITY };
-                let thumb = if let Some(svg) = self.svg_pages.borrow().as_ref().and_then(|pages| pages.get(index)) {
-                    resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).ok().and_then(|tree| {
-                        let mut pixmap = Pixmap::new(tw as u32, th as u32)?;
-                        let scale = tw as f32 / tree.size().width();
-                        resvg::render(&tree, Transform::from_scale(scale, scale), &mut pixmap.as_mut());
-                        Some(pixmap)
-                    })
-                } else {
-                    output::raster::BandRenderer::default().render(page, tw as u32, th as u32, matrix, &AtomicBool::new(false)).ok()
-                        .and_then(|mut data| { for p in data.chunks_exact_mut(4) { p.swap(0, 2); } Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(tw as u32, th as u32)?) })
-                };
+                let thumb = output::raster::BandRenderer::default().render(page, tw as u32, th as u32, matrix, &AtomicBool::new(false)).ok()
+                    .and_then(|mut data| { for p in data.chunks_exact_mut(4) { p.swap(0, 2); } Pixmap::from_vec(data, tiny_skia::IntSize::from_wh(tw as u32, th as u32)?) });
                 *cache = thumb.map(|t| (key, t));
             }
             // Soft shadow, then the page.
@@ -308,10 +423,14 @@ impl PagePreview {
             dc.draw_bitmap(&bitmap, 0, 0, false);
             dc.set_user_scale(1.0, 1.0);
         }
+        self.paint_navigation(&dc, current, pages.len(), w, h, nav);
+    }
+
+    fn paint_navigation(&self, dc: &impl DeviceContext, current: Option<usize>, count: usize, w: i32, h: i32, nav: i32) {
         dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
         if let Some(font) = Font::new_with_details(9, FontFamily::Default as i32, FontStyle::Normal as i32, FontWeight::Normal as i32, false, "Segoe UI") { dc.set_font(&font); }
         let label = match current {
-            Some(page) => format!("Page {} of {}   ·   document page {}", self.index.get() + 1, pages.len(), page + 1),
+            Some(page) => format!("Page {} of {}   ·   document page {}", self.index.get() + 1, count, page + 1),
             None => "No pages selected".into(),
         };
         dc.set_text_foreground(colour(MUTED));
@@ -319,7 +438,7 @@ impl PagePreview {
         let ny = h - nav + (nav - lh) / 2;
         dc.draw_text(&crate::i18n::text(&(&label)), (w - lw) / 2, ny);
         let can_back = self.index.get() > 0;
-        let can_next = self.index.get() + 1 < pages.len();
+        let can_next = self.index.get() + 1 < count;
         if let Some(font) = Font::new_with_details(14, FontFamily::Default as i32, FontStyle::Normal as i32, FontWeight::Normal as i32, false, "Segoe UI") { dc.set_font(&font); }
         for (text, x, on) in [("‹", d(&self.panel, 14), can_back), ("›", w - d(&self.panel, 22), can_next)] {
             dc.set_text_foreground(if on { colour(ACCENT) } else { Colour::rgb(196, 204, 216) });

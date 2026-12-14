@@ -1,6 +1,10 @@
 //! Compile equations into vector fragments with their mathematical baseline.
 mod source_inspection;
-pub use source_inspection::SourceText;
+mod source_links;
+mod source_preview;
+pub use source_inspection::{SourceCaret, SourceText};
+pub use source_links::{SourceLink, SourceLinkTarget, prepare_link_paste};
+pub use source_preview::SourcePreviewSession;
 use model::Equation;
 use format_typst::equation_to_typst;
 use render::{
@@ -57,8 +61,10 @@ fn readable_inline(equation: &Equation) -> std::borrow::Cow<'_, Equation> {
 /// One fully rendered source page, with physical dimensions in points.
 pub struct SourcePreviewPage {
     pub size: Size,
-    pub svg: String,
+    pub svg: std::sync::Arc<str>,
     pub text: Vec<SourceText>,
+    pub carets: Vec<SourceCaret>,
+    pub links: Vec<SourceLink>,
 }
 
 /// The rendering backend for equations and full-document Typst previews.
@@ -94,29 +100,17 @@ impl TypstTypesetter {
         let engine = self.engine(source.into());
         let compiled = engine.compile::<PagedDocument>();
         let document = compiled.output.map_err(|errors| TypesetError::Compilation(format!("{errors:#?}")))?;
-        Ok(document.pages().iter().map(|page| typst_svg::svg(page, &Default::default())).collect())
+        Ok(document.pages().iter().map(page_svg).collect())
     }
 
     /// Source previews preserve Typst colours, images and all page geometry.
     /// The UI rasterizes only the page currently visible in its preview.
     pub fn compile_source_preview(&self, source: &str, root: Option<&std::path::Path>) -> Result<Vec<SourcePreviewPage>, TypesetError> {
-        let engine = self.engine_with_root(source.to_owned(), root);
-        let compiled = engine.compile::<PagedDocument>();
-        let document = compiled.output.map_err(|errors| TypesetError::Compilation(match errors {
-            typst_as_lib::TypstAsLibError::TypstSource(diagnostics) => diagnostics.iter().map(|diagnostic| {
-                let mut message=diagnostic.message.to_string();
-                for hint in &diagnostic.hints { message.push_str("\n  "); message.push_str(&hint.v); }
-                message
-            }).collect::<Vec<_>>().join("\n"),
-            error => error.to_string(),
-        }))?;
-        engine.with_world(|world| {
-            let paragraphs = source_inspection::paragraph_index(world);
-            document.pages().iter().map(|page| SourcePreviewPage {
-            size: Size::new(page.frame.size().x.to_pt() as f32, page.frame.size().y.to_pt() as f32),
-            svg: typst_svg::svg(page, &Default::default()),
-            text: source_inspection::inspect(&page.frame, world, &paragraphs),
-        }).collect() }).map_err(|error|TypesetError::Compilation(error.to_string()))
+        self.source_preview_session(root).compile(source)
+    }
+
+    pub fn source_preview_session(&self, root: Option<&std::path::Path>) -> SourcePreviewSession {
+        SourcePreviewSession::new(self.include_system_fonts, root)
     }
 
     fn compile_equation(&self, equation: &Equation, font_size_pt: f32) -> Result<PagedDocument, TypesetError> {
@@ -288,3 +282,46 @@ fn geometry_to_path(geometry: &Geometry) -> VectorPath {
 }
 
 #[cfg(test)] #[path = "../tests/unit/lib.rs"] mod tests;
+
+/// A page as SVG that XML parsers accept. Typst writes link addresses into
+/// `href` attributes without escaping `&`, so a link such as `?a=1&b=2`
+/// made the whole page unreadable to the preview's SVG renderer.
+pub(crate) fn page_svg(page: &typst_layout::Page) -> String {
+    escape_bare_ampersands(typst_svg::svg(page, &Default::default()))
+}
+
+/// Escapes every `&` that does not start a character or entity reference.
+fn escape_bare_ampersands(svg: String) -> String {
+    if !svg.contains('&') { return svg; }
+    let bytes = svg.as_bytes();
+    let reference = |at: usize| {
+        let rest = &bytes[at + 1..];
+        let body = match rest.first() {
+            Some(b'#') if rest.get(1).is_some_and(|b| *b == b'x' || *b == b'X') =>
+                rest[2..].iter().take_while(|b| b.is_ascii_hexdigit()).count() + 2,
+            Some(b'#') => rest[1..].iter().take_while(|b| b.is_ascii_digit()).count() + 1,
+            _ => rest.iter().take_while(|b| b.is_ascii_alphanumeric()).count(),
+        };
+        body > 0 && !matches!(&rest[..body], b"#" | b"#x" | b"#X") && rest.get(body) == Some(&b';')
+    };
+    let mut out = String::with_capacity(svg.len() + 16);
+    let mut last = 0;
+    for (at, _) in svg.match_indices('&') {
+        if reference(at) { continue; }
+        out.push_str(&svg[last..at]);
+        out.push_str("&amp;");
+        last = at + 1;
+    }
+    out.push_str(&svg[last..]);
+    out
+}
+
+#[cfg(test)]
+mod svg_escape_tests {
+    #[test]
+    fn bare_ampersands_are_escaped_and_references_kept() {
+        let svg = r#"<a href="https://x.test/p?a=1&b=2"><t>&amp; &#38; &#x26; &lt; & &;</t></a>"#.to_owned();
+        assert_eq!(super::escape_bare_ampersands(svg),
+            r#"<a href="https://x.test/p?a=1&amp;b=2"><t>&amp; &#38; &#x26; &lt; &amp; &amp;;</t></a>"#);
+    }
+}

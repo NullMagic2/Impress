@@ -310,6 +310,9 @@ pub struct CharacterProperties {
     /// A dictionary override. This must never segment a shaping run or change hyphenation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proofing_language: Option<String>,
+    /// An explicitly unlinked URL remains text, even with automatic linking enabled.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub suppress_implicit_link: bool,
     /// Explicit run direction from DOCX `w:rtl`; `None` follows Unicode bidi.
     #[serde(default)] pub right_to_left: Option<bool>,
     /// OpenType shaping intent. Glyph IDs/advances are deliberately never

@@ -124,7 +124,9 @@ impl EditorState{
     }
     pub fn clear_direct_formatting(&mut self)->Result<(),String>{
         if self.table_formatting_spans.is_none() && self.selection.as_ref().is_some_and(Selection::is_collapsed){self.typing_properties=Default::default();return Ok(());}
-        fn clear(items:&mut[Inline]){for i in items{match i{Inline::Text(t)=>t.properties=Default::default(),Inline::Hyperlink(h)=>clear(&mut h.content),_=>{}}}}
+        fn clear(items:&mut[Inline]){for i in items{match i{Inline::Text(t)=>t.properties=CharacterProperties {
+            suppress_implicit_link: t.properties.suppress_implicit_link, ..Default::default()
+        },Inline::Hyperlink(h)=>clear(&mut h.content),_=>{}}}}
         let selection=self.selection.clone();let mut changes=Vec::new();
         for(id,a,b)in self.character_formatting_spans(){let before=self.paragraph(&id).cloned().ok_or("Paragraph not found")?;let mut after=before.clone();
             let (mut prefix, mut selected, suffix)=self.split_for_formatting(&before,a,b)?;clear(&mut selected);prefix.extend(selected);prefix.extend(suffix);after.content=self.finish_formatting_content(prefix).into();

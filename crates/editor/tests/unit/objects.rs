@@ -83,3 +83,71 @@ fn figure_inserts_picture_and_focused_caption_in_one_undo_step() {
     assert!(editor.redo());
     assert_eq!(editor.document.sections[0].blocks, after);
 }
+
+#[test]
+fn text_box_resizes_floats_moves_and_deletes_like_a_word_text_box() {
+    let body = Paragraph::plain("Before and after");
+    let body_id = body.id.clone();
+    let mut document = Document::default();
+    document.sections[0].blocks = vec![Block::Paragraph(body)].into();
+    let mut editor = EditorState::new(document);
+    editor.set_caret(body_id.clone(), 7);
+    editor.insert_text_box().unwrap();
+    let child = editor.selection.as_ref().unwrap().focus.node_id.clone();
+    let id = editor.text_box_of(&child).expect("the caret is typing in the new box");
+    assert_eq!(editor.text_box_of(&body_id), None);
+    assert_eq!(editor.text_box_body_paragraph(&id), Some(body_id.clone()));
+
+    editor.resize_text_box(&id, 80.0, 40.0).unwrap();
+    let boxed = editor.text_box(&id).unwrap();
+    assert_eq!((boxed.width_mm, boxed.height_mm), (80.0, 40.0));
+    assert!(!editor.text_box_floats(&id));
+
+    editor.place_text_box(&id, 30.0, 12.0, model::ImageWrap::Square, 3.0).unwrap();
+    assert!(editor.text_box_floats(&id));
+    let anchor = editor.text_box(&id).unwrap().anchor.clone().unwrap();
+    assert_eq!((anchor.paragraph.clone(), anchor.x_mm, anchor.y_mm), (body_id.clone(), 30.0, 12.0));
+    editor.move_floating_text_box(&id, -10.0, 5.0).unwrap();
+    let anchor = editor.text_box(&id).unwrap().anchor.clone().unwrap();
+    assert_eq!((anchor.x_mm, anchor.y_mm), (20.0, 17.0));
+    assert_eq!(editor.text_box(&id).unwrap().wrap, model::ImageWrap::Square);
+    assert!(editor.undo());
+    assert_eq!(editor.text_box(&id).unwrap().anchor.as_ref().unwrap().x_mm, 30.0);
+    assert!(editor.undo());
+    assert!(!editor.text_box_floats(&id), "floating the box is one undo step");
+
+    editor.set_caret(child, 0);
+    editor.delete_text_box(&id).unwrap();
+    assert!(editor.text_box(&id).is_none());
+    assert_eq!(editor.paragraph_text(&body_id).unwrap(), "Before and after");
+    assert_eq!(editor.selection.as_ref().unwrap().focus, DocumentPosition::new(body_id.clone(), 7));
+    assert!(editor.undo());
+    assert!(editor.text_box(&id).is_some());
+}
+
+#[test]
+fn inserted_text_box_is_editable_and_restores_its_caret_on_redo() {
+    let body = Paragraph::plain("Before and after");
+    let body_id = body.id.clone();
+    let mut document = Document::default();
+    document.sections[0].blocks = vec![Block::Paragraph(body)].into();
+    let mut editor = EditorState::new(document);
+    editor.set_caret(body_id.clone(), 7);
+    editor.extend_selection(body_id.clone(), 10);
+    let before = editor.selection.clone();
+    editor.insert_text_box().unwrap();
+    let child = editor.selection.as_ref().unwrap().focus.node_id.clone();
+    assert_ne!(child, body_id);
+    assert_eq!(editor.paragraph_text(&body_id).unwrap(), format!("Before and{INLINE_OBJECT_MARKER} after"));
+    editor.insert_text("κείμενο").unwrap();
+    assert_eq!(editor.paragraph_text(&child).as_deref(), Some("κείμενο"));
+    assert!(editor.undo());
+    assert_eq!(editor.paragraph_text(&child).as_deref(), Some(""));
+    assert!(editor.undo());
+    assert!(editor.paragraph_text(&child).is_none());
+    assert_eq!(editor.selection, before);
+    assert!(editor.redo());
+    assert_eq!(editor.selection.as_ref().unwrap().focus, DocumentPosition::new(child.clone(), 0));
+    assert!(editor.redo());
+    assert_eq!(editor.paragraph_text(&child).as_deref(), Some("κείμενο"));
+}

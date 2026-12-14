@@ -200,6 +200,9 @@ pub(super) fn paginate<T:AsRef<PreparedBlock>>(section:&Section,document:&Docume
             if !width.is_finite()||!height.is_finite()||width<=0.0||height<=0.0{return Err(error("Invalid floating text-box dimensions"));}
             let (commands,hit_regions)=prepare_text_box(boxed,&document.styles,&mut box_context,&document.resources,fields)?;
             let mut f=Floating::image(boxed.id.clone(),boxed.anchor.clone().expect("checked anchor"),boxed.wrap,Rect::new(0.0,0.0,width,height));
+            // A box travels with the paragraph holding it, so splitting or
+            // joining that paragraph can never orphan its anchor.
+            f.paragraph=paragraph.id.clone();
             f.commands=commands;f.hit_regions=hit_regions;floats.push(f);
         }
     }}
@@ -337,7 +340,7 @@ fn paint_moved_tables(moved: InlineMoves, pages: &mut Vec<VectorPage>, cursor: &
         let destination = (page as i32 + offset.page_delta).clamp(0, 9999) as usize;
         let mut drawn = (0..=destination).map(|index| geometry.page(index, false)).collect::<Vec<_>>();
         let mut at = FlowCursor { page_index: destination, column_index: 0,
-            y: (y + offset.y_mm * MM_TO_PT).max(0.0) };
+            y: (y + offset.y_mm * MM_TO_PT).max(0.0), notes: NoteTail::default() };
         table.x_offset = (x + offset.x_mm * MM_TO_PT).clamp(0.0, (geometry.page_width - table.width).max(0.0)) - geometry.content_left;
         paginate_table(&table, &mut drawn, &mut at, geometry, false)?;
         let old_len = pages.len();
@@ -360,7 +363,7 @@ fn paginate_inline_layers<T: AsRef<PreparedBlock>>(flow: &[&Block], prepared: &[
     let (column, y) = initial.unwrap_or((0, geometry.content_top));
     let mut cursor = FlowCursor { page_index: 0,
         column_index: column.min(geometry.column_count.saturating_sub(1)),
-        y: y.clamp(geometry.content_top, geometry.content_bottom) };
+        y: y.clamp(geometry.content_top, geometry.content_bottom), notes: NoteTail::default() };
     let mut layers = TableLayers::new();
     let mut moved = Vec::new();
     for (index, source) in flow.iter().enumerate() {
@@ -382,7 +385,7 @@ fn paginate_inline_layers<T: AsRef<PreparedBlock>>(flow: &[&Block], prepared: &[
 #[allow(clippy::too_many_arguments)]
 fn flow_pass<T:AsRef<PreparedBlock>>(flow:&[&Block],prepared:&[T],document:&Document,g:&SectionGeometry,initial:Option<(usize,f32)>,background:bool,fields:&FieldContext,floats:&[Floating],picture_depths:&BTreeMap<NodeId,f32>,cancel:Option<(&AtomicU64,u64)>)->Result<(Vec<VectorPage>,FlowCursor,Starts),LayoutError>{
     let mut pages=vec![g.page(0, background)];let (column,y)=initial.unwrap_or((0,g.content_top));
-    let mut cursor=FlowCursor{page_index:0,column_index:column,y};let mut starts=Starts::new();let mut ctx=WorkerContext{fonts:FontCatalog::for_resources(&document.resources),typst:TypstTypesetter::new()};
+    let mut cursor=FlowCursor{page_index:0,column_index:column,y, notes: NoteTail::default() };let mut starts=Starts::new();let mut ctx=WorkerContext{fonts:FontCatalog::for_resources(&document.resources),typst:TypstTypesetter::new()};
     if flow.len()!=prepared.len(){return Err(error("Floating flow/preparation order mismatch"));}
     let mut layers = TableLayers::new();
     let mut moved = InlineMoves::new();

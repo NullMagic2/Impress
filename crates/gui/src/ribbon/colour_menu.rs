@@ -118,7 +118,7 @@ unsafe extern "C" fn callback(context: *mut c_void, action: i32, color: *const c
         }
     }
 }
-fn popup(
+pub(super) fn popup(
     parent: &impl WxWidget,
     anchor: Point,
     selected: Option<&str>,
@@ -276,6 +276,9 @@ fn apply(ribbon: &Ribbon, kind: Kind, color: Option<&str>) -> Result<(), String>
         } else {
             return Err("No table cells selected".into());
         }
+    } else if !ribbon.graphical_editing() {
+        ribbon.source_character(&patch);
+        Ok(())
     } else {
         ribbon.edit_canvas(|state| {
             state.apply_formatting(|editor| editor.apply_character_properties(&patch))

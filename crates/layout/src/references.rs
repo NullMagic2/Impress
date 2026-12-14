@@ -214,12 +214,14 @@ impl PreparedNotes {
         }
         Ok(plan)
     }
-    pub(super) fn paint(&self,pages:&mut[VectorPage],plan:&NotePlan,geometry:&SectionGeometry)->Result<(),LayoutError>{
+    /// `shared_first`: the first page's notes go under another section's, whose
+    /// rule already separates them from the text.
+    pub(super) fn paint(&self,pages:&mut[VectorPage],plan:&NotePlan,geometry:&SectionGeometry,shared_first:bool)->Result<(),LayoutError>{
         for (index,pieces)in plan.pages.iter().enumerate(){if pieces.is_empty(){continue;}
             let mut y=geometry.content_bottom-plan.reserves[index];
             if pages[index].hit_regions.iter().any(|r|r.rect.y+r.rect.height>y+1.0&&r.rect.y>=geometry.content_top)||pages[index].object_regions.iter().any(|r|r.rect.y+r.rect.height>y+1.0&&r.rect.y>=geometry.content_top){return Err(LayoutError::RenderPreparation("An oversized body object overlaps the footnote area".into()));}
             let page = &mut pages[index];
-            if page.has_paint {
+            if page.has_paint && !(shared_first && index == 0) {
                 page.commands.push(DrawCommand::FillRect{rect:Rect::new(geometry.content_left,y,geometry.column_width.min(140.0),0.5),paint:Paint::Solid(Color::BLACK)});
             }
             y += 8.0;

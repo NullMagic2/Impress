@@ -1085,6 +1085,12 @@
     "Não é compatível uma tabela que abranja uma página posterior com desenho flutuante; mova a âncora ou mantenha a tabela em uma página separada",
     "Não é suportada uma tabela que abranja uma página posterior com desenho flutuante; mova a âncora ou mantenha a tabela numa página separada"
   ],
+  "A3": [
+    "A3",
+    "A3",
+    "A3",
+    "A3"
+  ],
   "A4": [
     "A4",
     "A4",
@@ -1096,6 +1102,12 @@
     "A5",
     "A5",
     "A5"
+  ],
+  "A6": [
+    "A6",
+    "A6",
+    "A6",
+    "A6"
   ],
   "APA": [
     "APA",
@@ -1493,6 +1505,12 @@
     "Todas as marcações",
     "Todas as marcações"
   ],
+  "All objects": [
+    "Όλα τα αντικείμενα",
+    "Todos los objetos",
+    "Todos os objetos",
+    "Todos os objetos"
+  ],
   "All pages": [
     "Όλες οι σελίδες",
     "Todas las páginas",
@@ -1852,6 +1870,12 @@
     "B",
     "B",
     "B"
+  ],
+  "B5 (JIS)": [
+    "B5 (JIS)",
+    "B5 (JIS)",
+    "B5 (JIS)",
+    "B5 (JIS)"
   ],
   "BCP 47 tag, for example en-US or pt-BR": [
     "Ετικέτα BCP 47, για παράδειγμα en-US ή pt-BR",
@@ -3149,6 +3173,12 @@
     "Limpar células da tabela",
     "Limpar as células da tabela"
   ],
+  "Click an object to select it. Press Esc to exit.": [
+    "Κάντε κλικ σε ένα αντικείμενο για να το επιλέξετε. Πατήστε Esc για έξοδο.",
+    "Haga clic en un objeto para seleccionarlo. Pulse Esc para salir.",
+    "Clique em um objeto para selecioná-lo. Pressione Esc para sair.",
+    "Clique num objeto para o selecionar. Prima Esc para sair."
+  ],
   "Click inside a cell before pasting plain text": [
     "Κάντε κλικ μέσα σε ένα κελί πριν επικολλήσετε απλό κείμενο",
     "Haga clic dentro de una celda antes de pegar texto sin formato",
@@ -3425,6 +3455,12 @@
     "Fechar Impress",
     "Fechar Impress"
   ],
+  "Close Object Manager": [
+    "Κλείσιμο της διαχείρισης αντικειμένων",
+    "Cerrar el administrador de objetos",
+    "Fechar o gerenciador de objetos",
+    "Fechar o gestor de objetos"
+  ],
   "Close Original to edit the document.": [
     "Κλείστε την αρχική προβολή για να επεξεργαστείτε το έγγραφο.",
     "Cierre la vista Original para editar el documento.",
@@ -3538,6 +3574,12 @@
     "Colores",
     "Cores",
     "Cores"
+  ],
+  "Color…": [
+    "Χρώμα…",
+    "Color…",
+    "Cor…",
+    "Cor…"
   ],
   "Column": [
     "Στήλη",
@@ -4439,6 +4481,12 @@
     "Atualmente atribuído a:",
     "Atualmente atribuído a:"
   ],
+  "Curved connector": [
+    "Καμπύλος σύνδεσμος",
+    "Conector curvo",
+    "Conector curvo",
+    "Conector curvo"
+  ],
   "Curved down arrow": [
     "Καμπύλο βέλος προς τα κάτω",
     "Flecha curva hacia abajo",
@@ -4487,11 +4535,29 @@
     "Personalizado #RRGGBB…",
     "Personalizado #RRGGBB…"
   ],
+  "Custom Margins": [
+    "Προσαρμοσμένα περιθώρια",
+    "Márgenes personalizados",
+    "Margens personalizadas",
+    "Margens personalizadas"
+  ],
+  "Custom Margins…": [
+    "Προσαρμοσμένα περιθώρια…",
+    "Márgenes personalizados…",
+    "Margens personalizadas…",
+    "Margens personalizadas…"
+  ],
   "Custom XML data exceeds its size limit or contains a forbidden document type": [
     "Τα προσαρμοσμένα δεδομένα XML υπερβαίνουν το όριο μεγέθους ή περιέχουν απαγορευμένο τύπο εγγράφου",
     "Los datos XML personalizados superan el límite de tamaño o contienen un tipo de documento no permitido",
     "Os dados XML personalizados excedem o limite de tamanho ou contêm um tipo de documento não permitido",
     "Os dados XML personalizados excedem o limite de tamanho ou contêm um tipo de documento não permitido"
+  ],
+  "Custom color": [
+    "Προσαρμοσμένο χρώμα",
+    "Color personalizado",
+    "Cor personalizada",
+    "Cor personalizada"
   ],
   "Custom colors": [
     "Προσαρμοσμένα χρώματα",
@@ -5141,6 +5207,12 @@
     "Diagnósticos",
     "Diagnósticos"
   ],
+  "Diagonal line": [
+    "Διαγώνια γραμμή",
+    "Línea diagonal",
+    "Linha diagonal",
+    "Linha diagonal"
+  ],
   "Diagonal rounded corners": [
     "Διαγώνιες στρογγυλεμένες γωνίες",
     "Esquinas redondeadas en diagonal",
@@ -5669,6 +5741,12 @@
     "Largue a tabela numa página com texto para ancla-la.",
     "Largue a tabela numa página com texto para a ancorar."
   ],
+  "Drop the text box on the page where its paragraph starts": [
+    "Αποθέστε το πλαίσιο κειμένου στη σελίδα όπου αρχίζει η παράγραφός του",
+    "Suelte el cuadro de texto en la página donde comienza su párrafo",
+    "Solte a caixa de texto na página onde seu parágrafo começa",
+    "Largue a caixa de texto na página onde começa o respetivo parágrafo"
+  ],
   "Dropped": [
     "Μέσα στο κείμενο",
     "En texto",
@@ -5704,6 +5782,12 @@
     "Editar",
     "Editar",
     "Editar"
+  ],
+  "Edit Link…": [
+    "Επεξεργασία συνδέσμου…",
+    "Editar vínculo…",
+    "Editar link…",
+    "Editar ligação…"
   ],
   "Edit Typst source": [
     "Επεξεργασία πηγής Typst",
@@ -5753,6 +5837,12 @@
     "Editar na página",
     "Editar na página"
   ],
+  "Edit shape elements…": [
+    "Επεξεργασία στοιχείων σχήματος…",
+    "Editar elementos de la forma…",
+    "Editar elementos da forma…",
+    "Editar elementos da forma…"
+  ],
   "Edit the header or footer used on most pages": [
     "Επεξεργασία της κεφαλίδας ή του υποσέλιδου των περισσότερων σελίδων",
     "Editar el encabezado o pie de página usado en la mayoría de las páginas",
@@ -5770,6 +5860,30 @@
     "Efectos",
     "Efeitos",
     "Efeitos"
+  ],
+  "Elbow connector": [
+    "Γωνιακός σύνδεσμος",
+    "Conector en ángulo",
+    "Conector em ângulo",
+    "Conector em ângulo"
+  ],
+  "Element fill": [
+    "Γέμισμα στοιχείου",
+    "Relleno del elemento",
+    "Preenchimento do elemento",
+    "Preenchimento do elemento"
+  ],
+  "Element outline": [
+    "Περίγραμμα στοιχείου",
+    "Contorno del elemento",
+    "Contorno do elemento",
+    "Contorno do elemento"
+  ],
+  "Element {number}": [
+    "Στοιχείο {number}",
+    "Elemento {number}",
+    "Elemento {number}",
+    "Elemento {number}"
   ],
   "Ellipse ribbon": [
     "Ελλειπτική κορδέλα",
@@ -5806,6 +5920,18 @@
     "La imagen incorporada es demasiado grande",
     "Imagem incorporada é muito grande",
     "Imagem incorporada é muito grande"
+  ],
+  "Embedded object": [
+    "Ενσωματωμένο αντικείμενο",
+    "Objeto incrustado",
+    "Objeto incorporado",
+    "Objeto incorporado"
+  ],
+  "Embedded objects": [
+    "Ενσωματωμένα αντικείμενα",
+    "Objetos incrustados",
+    "Objetos incorporados",
+    "Objetos incorporados"
   ],
   "Embedded objects require DOCX or Impress export": [
     "Τα ενσωματωμένα αντικείμενα απαιτούν εξαγωγή σε DOCX ή Impress",
@@ -5848,6 +5974,12 @@
     "Fin",
     "Fim",
     "Fim"
+  ],
+  "End arrow": [
+    "Βέλος στο τέλος",
+    "Flecha final",
+    "Seta final",
+    "Seta final"
   ],
   "End list": [
     "Τέλος λίστας",
@@ -6131,6 +6263,12 @@
     "Equação: {error}",
     "Equação: {error}"
   ],
+  "Equations": [
+    "Εξισώσεις",
+    "Ecuaciones",
+    "Equações",
+    "Equações"
+  ],
   "Equations and image contents are not counted as text.": [
     "Οι εξισώσεις και τα περιεχόμενα εικόνων δεν υπολογίζονται ως κείμενο.",
     "Las ecuaciones y el contenido de las imágenes no se cuentan como texto.",
@@ -6196,6 +6334,12 @@
     "Directorio ejecutable no encontrado",
     "Diretório executável não encontrado",
     "Diretório executável não encontrado"
+  ],
+  "Executive": [
+    "Executive",
+    "Ejecutivo",
+    "Executivo",
+    "Executivo"
   ],
   "Expanded": [
     "Εκτεταμένο",
@@ -6311,6 +6455,12 @@
     "Exportando página {} de {}…",
     "A exportar a página {} de {}…"
   ],
+  "Extra heavy": [
+    "Εξαιρετικά παχιά",
+    "Extragruesa",
+    "Extra grossa",
+    "Extra grossa"
+  ],
   "Extract": [
     "Εξαγωγή",
     "Extracción",
@@ -6400,6 +6550,12 @@
     "Relleno:",
     "Preenchimento:",
     "Preenchimento:"
+  ],
+  "Filled arrow": [
+    "Συμπαγές βέλος",
+    "Flecha rellena",
+    "Seta preenchida",
+    "Seta preenchida"
   ],
   "Find": [
     "Εύρεση",
@@ -6712,6 +6868,12 @@
     "Desbordamiento del límite de memoria de imágenes flotantes",
     "Estouro do limite de memória de imagens flutuantes",
     "Excesso do limite de memória de imagens flutuantes"
+  ],
+  "Floating text boxes need a one-column section": [
+    "Τα αιωρούμενα πλαίσια κειμένου χρειάζονται ενότητα με μία στήλη",
+    "Los cuadros de texto flotantes necesitan una sección de una columna",
+    "Caixas de texto flutuantes precisam de uma seção com uma coluna",
+    "As caixas de texto flutuantes necessitam de uma secção com uma coluna"
   ],
   "Floating-picture wrapping currently requires a single-column section": [
     "Η αναδίπλωση αιωρούμενης εικόνας απαιτεί προς το παρόν ενότητα μίας στήλης",
@@ -7457,6 +7619,12 @@
     "HTML — Não disponível nesta versão alfa",
     "HTML — Não disponível nesta versão alfa"
   ],
+  "Hairline": [
+    "Πολύ λεπτή",
+    "Ultrafina",
+    "Ultrafina",
+    "Ultrafina"
+  ],
   "Half frame": [
     "Μισό πλαίσιο",
     "Medio marco",
@@ -7606,6 +7774,12 @@
     "Corazón",
     "Coração",
     "Coração"
+  ],
+  "Heavy": [
+    "Πολύ παχιά",
+    "Muy gruesa",
+    "Muito grossa",
+    "Muito grossa"
   ],
   "Heavy line": [
     "Παχιά γραμμή",
@@ -9821,6 +9995,12 @@
     "Números de linha — Não disponível nesta versão alfa",
     "Números de linha — Não disponível nesta versão alfa"
   ],
+  "Line pattern": [
+    "Μοτίβο γραμμής",
+    "Patrón de línea",
+    "Padrão de linha",
+    "Padrão de linha"
+  ],
   "Line spacing": [
     "Διάστιχο",
     "Interlineado",
@@ -9850,6 +10030,18 @@
     "Interlineado:",
     "Espaçamento entre linhas:",
     "Espaçamento entre linhas:"
+  ],
+  "Line {n}": [
+    "Γραμμή {n}",
+    "Línea {n}",
+    "Linha {n}",
+    "Linha {n}"
+  ],
+  "Lines and connectors": [
+    "Γραμμές και σύνδεσμοι",
+    "Líneas y conectores",
+    "Linhas e conectores",
+    "Linhas e conectores"
   ],
   "Lines to drop": [
     "Ύψος σε γραμμές",
@@ -10006,6 +10198,12 @@
     "Guion largo y punto",
     "Traço longo e ponto",
     "Traço longo e ponto"
+  ],
+  "Long dashes": [
+    "Μακριές παύλες",
+    "Guiones largos",
+    "Traços longos",
+    "Traços longos"
   ],
   "Longrightarrow": [
     "Μακρύ δεξί βέλος",
@@ -10235,6 +10433,12 @@
     "Maximizar ou restaurar",
     "Maximizar ou restaurar"
   ],
+  "Medium": [
+    "Μεσαία",
+    "Media",
+    "Média",
+    "Média"
+  ],
   "Merge": [
     "Συγχώνευση",
     "Combinar",
@@ -10445,6 +10649,12 @@
     "Misto",
     "Misto"
   ],
+  "Moderate": [
+    "Μέτρια",
+    "Moderados",
+    "Moderadas",
+    "Moderadas"
+  ],
   "Modern contents": [
     "Σύγχρονα περιεχόμενα",
     "Índice moderno",
@@ -10498,6 +10708,18 @@
     "Más opciones...",
     "Mais opções...",
     "Mais opções..."
+  ],
+  "More Paper Sizes": [
+    "Περισσότερα μεγέθη χαρτιού",
+    "Más tamaños de papel",
+    "Mais tamanhos de papel",
+    "Mais tamanhos de papel"
+  ],
+  "More Paper Sizes…": [
+    "Περισσότερα μεγέθη χαρτιού…",
+    "Más tamaños de papel…",
+    "Mais tamanhos de papel…",
+    "Mais tamanhos de papel…"
   ],
   "More Position Options…": [
     "Περισσότερες επιλογές θέσης...",
@@ -11141,6 +11363,12 @@
     "Nenhuma célula limita essa linha.",
     "Nenhuma cela limita essa fila."
   ],
+  "No color": [
+    "Χωρίς χρώμα",
+    "Sin color",
+    "Sem cor",
+    "Sem cor"
+  ],
   "No comments yet. Select text and choose Review > Comment to add one.": [
     "Δεν υπάρχουν ακόμη σχόλια. Επιλέξτε κείμενο και κατόπιν Αναθεώρηση > Σχόλιο για προσθήκη.",
     "Todavía no hay comentarios. Seleccione texto y elija Revisar > Comentario para añadir uno.",
@@ -11236,6 +11464,18 @@
     "No se han encontrado coincidencias en el alcance seleccionado.",
     "Nenhuma correspondência encontrada no escopo selecionado.",
     "Nenhuma correspondência encontrada no escopo seleccionado."
+  ],
+  "No objects in this document.": [
+    "Δεν υπάρχουν αντικείμενα σε αυτό το έγγραφο.",
+    "No hay objetos en este documento.",
+    "Não há objetos neste documento.",
+    "Não há objetos neste documento."
+  ],
+  "No objects match this filter.": [
+    "Κανένα αντικείμενο δεν αντιστοιχεί σε αυτό το φίλτρο.",
+    "Ningún objeto coincide con este filtro.",
+    "Nenhum objeto corresponde a este filtro.",
+    "Nenhum objeto corresponde a este filtro."
   ],
   "No open comments on this page.": [
     "Δεν υπάρχουν ανοιχτά σχόλια σε αυτή τη σελίδα.",
@@ -11579,11 +11819,29 @@
     "OK",
     "OK"
   ],
+  "Object Manager": [
+    "Διαχείριση αντικειμένων",
+    "Administrador de objetos",
+    "Gerenciador de objetos",
+    "Gestor de objetos"
+  ],
+  "Object selected": [
+    "Επιλέχθηκε αντικείμενο",
+    "Objeto seleccionado",
+    "Objeto selecionado",
+    "Objeto selecionado"
+  ],
   "Objects": [
     "Αντικείμενα",
     "Objetos",
     "Objetos",
     "Objetos"
+  ],
+  "Objects to display": [
+    "Αντικείμενα προς εμφάνιση",
+    "Objetos que se muestran",
+    "Objetos a exibir",
+    "Objetos a mostrar"
   ],
   "Octagon": [
     "Οκτάγωνο",
@@ -11614,6 +11872,12 @@
     "Conector fuera de página",
     "Conector fora da página",
     "Conector fora da página"
+  ],
+  "Office 2003 Default": [
+    "Προεπιλογή Office 2003",
+    "Predeterminados de Office 2003",
+    "Padrão do Office 2003",
+    "Predefinição do Office 2003"
   ],
   "Offline storage": [
     "Αποθήκευση εκτός σύνδεσης",
@@ -11741,6 +12005,12 @@
     "Apenas as tabelas no texto principal podem flutuar; o cabeçalho e as tabelas aninhadas permanecem na linha.",
     "Apenas as tabelas no texto principal podem flutuar; as tabelas de cabeçalho e de ninho permanecem na linha."
   ],
+  "Only text boxes in the body text can float; boxes in tables, headers or other boxes stay in line": [
+    "Μόνο τα πλαίσια στο κυρίως κείμενο μπορούν να τοποθετούνται ελεύθερα· τα πλαίσια σε πίνακες, κεφαλίδες ή άλλα πλαίσια παραμένουν σε ευθυγράμμιση με το κείμενο",
+    "Solo los cuadros del cuerpo del documento pueden tener posición flotante; los cuadros en tablas, encabezados u otros cuadros permanecen en línea con el texto",
+    "Somente caixas no corpo do documento podem ter posição flutuante; caixas em tabelas, cabeçalhos ou outras caixas permanecem em linha com o texto",
+    "Apenas as caixas no corpo do documento podem ter posição flutuante; as caixas em tabelas, cabeçalhos ou outras caixas permanecem em linha com o texto"
+  ],
   "Only top-level body pictures can float; pictures inside tables, headers or notes stay inline": [
     "Μόνο εικόνες ανώτατου επιπέδου στο κυρίως κείμενο μπορούν να είναι αιωρούμενες· εικόνες σε πίνακες, κεφαλίδες ή σημειώσεις παραμένουν σε γραμμή με το κείμενο",
     "Sólo las imágenes de cuerpo de alto nivel pueden flotar; las imágenes dentro de las tablas, encabezados o notas permanecen en línea",
@@ -11758,6 +12028,12 @@
     "Abrir un archivo reciente",
     "Abrir um arquivo recente",
     "Abrir um ficheiro recente"
+  ],
+  "Open arrow": [
+    "Ανοιχτό βέλος",
+    "Flecha abierta",
+    "Seta aberta",
+    "Seta aberta"
   ],
   "Open document": [
     "Άνοιγμα εγγράφου",
@@ -11848,6 +12124,12 @@
     "Orientación — No disponible en esta versión alfa",
     "Orientação — Não disponível nesta versão alfa",
     "Orientação — Não disponível nesta versão alfa"
+  ],
+  "Orientation:": [
+    "Προσανατολισμός:",
+    "Orientación:",
+    "Orientação:",
+    "Orientação:"
   ],
   "Original": [
     "Αρχικό",
@@ -12095,6 +12377,12 @@
     "Página 1 de 1",
     "Página 1 de 1"
   ],
+  "Page Setup": [
+    "Διαμόρφωση σελίδας",
+    "Configurar página",
+    "Configurar página",
+    "Configurar página"
+  ],
   "Page X of Y": [
     "Σελίδα X από Y",
     "Página X de Y",
@@ -12215,6 +12503,12 @@
     "Largura da página",
     "Largura da página"
   ],
+  "Page {page}": [
+    "Σελίδα {page}",
+    "Página {page}",
+    "Página {page}",
+    "Página {page}"
+  ],
   "Page {page} of {pages}": [
     "Σελίδα {page} από {pages}",
     "Página {page} de {pages}",
@@ -12274,6 +12568,18 @@
     "Verde azulado pálido",
     "Verde-azulado claro",
     "Verde-azulado claro"
+  ],
+  "Paper": [
+    "Χαρτί",
+    "Papel",
+    "Papel",
+    "Papel"
+  ],
+  "Paper size:": [
+    "Μέγεθος χαρτιού:",
+    "Tamaño del papel:",
+    "Tamanho do papel:",
+    "Tamanho do papel:"
   ],
   "Paragraph": [
     "Παράγραφος",
@@ -12376,6 +12682,12 @@
     "Paréntesis",
     "Parênteses",
     "Parênteses"
+  ],
+  "Part {n}": [
+    "Τμήμα {n}",
+    "Parte {n}",
+    "Parte {n}",
+    "Parte {n}"
   ],
   "Password-protected Word documents cannot be opened. Remove the password, then save a copy.": [
     "Δεν είναι δυνατό το άνοιγμα εγγράφων Word που προστατεύονται με κωδικό πρόσβασης. Αφαιρέστε τον κωδικό και αποθηκεύστε ένα αντίγραφο.",
@@ -12574,6 +12886,12 @@
     "Imagen: {:.1} × {:.1} mm — {hint}Escape cancela",
     "Imagem: {:.1} × {:.1} mm — {hint}Escape cancela",
     "Imagem: {:.1} × {:.1} mm — {hint}Escape cancela"
+  ],
+  "Pictures": [
+    "Εικόνες",
+    "Imágenes",
+    "Imagens",
+    "Imagens"
   ],
   "Pie": [
     "Κυκλικός τομέας",
@@ -13625,6 +13943,12 @@
     "Remover Moldura",
     "Remover Moldura"
   ],
+  "Remove Hyperlink": [
+    "Κατάργηση υπερσυνδέσμου",
+    "Quitar hipervínculo",
+    "Remover hiperlink",
+    "Remover hiperligação"
+  ],
   "Remove a custom color before adding another.": [
     "Αφαιρέστε ένα προσαρμοσμένο χρώμα πριν προσθέσετε άλλο.",
     "Elimine un color personalizado antes de añadir otro.",
@@ -14267,6 +14591,12 @@
     "Seta para a direita",
     "Seta para a direita"
   ],
+  "Rising diagonal line": [
+    "Ανοδική διαγώνια γραμμή",
+    "Línea diagonal ascendente",
+    "Linha diagonal ascendente",
+    "Linha diagonal ascendente"
+  ],
   "River crossings": [
     "Διαβάσεις ποταμών",
     "Cruces de ríos",
@@ -14350,6 +14680,18 @@
     "Punto redondo",
     "Ponto redondo",
     "Ponto redondo"
+  ],
+  "Round dots": [
+    "Στρογγυλές τελείες",
+    "Puntos redondos",
+    "Pontos redondos",
+    "Pontos redondos"
+  ],
+  "Rounded dashes": [
+    "Στρογγυλεμένες παύλες",
+    "Guiones redondeados",
+    "Traços arredondados",
+    "Traços arredondados"
   ],
   "Rounded rectangle": [
     "Ορθογώνιο με στρογγυλεμένες γωνίες",
@@ -14879,6 +15221,18 @@
     "Selecionar coluna",
     "Selecionar coluna"
   ],
+  "Select objects": [
+    "Επιλογή αντικειμένων",
+    "Seleccionar objetos",
+    "Selecionar objetos",
+    "Selecionar objetos"
+  ],
+  "Select objects and show the Object Manager (Esc to exit)": [
+    "Επιλογή αντικειμένων και εμφάνιση της διαχείρισης (Esc για έξοδο)",
+    "Seleccionar objetos y mostrar el administrador (Esc para salir)",
+    "Selecionar objetos e exibir o gerenciador (Esc para sair)",
+    "Selecionar objetos e mostrar o gestor (Esc para sair)"
+  ],
   "Select row": [
     "Επιλογή γραμμής",
     "Seleccione fila",
@@ -15065,6 +15419,54 @@
     "Sombra",
     "Sombra"
   ],
+  "Shape": [
+    "Σχήμα",
+    "Forma",
+    "Forma",
+    "Forma"
+  ],
+  "Shape Elements": [
+    "Στοιχεία σχήματος",
+    "Elementos de la forma",
+    "Elementos da forma",
+    "Elementos da forma"
+  ],
+  "Shape Elements…": [
+    "Στοιχεία σχήματος…",
+    "Elementos de la forma…",
+    "Elementos da forma…",
+    "Elementos da forma…"
+  ],
+  "Shape Fill": [
+    "Γέμισμα σχήματος",
+    "Relleno de forma",
+    "Preenchimento da forma",
+    "Preenchimento da forma"
+  ],
+  "Shape Outline": [
+    "Περίγραμμα σχήματος",
+    "Contorno de forma",
+    "Contorno da forma",
+    "Contorno da forma"
+  ],
+  "Shape appearance metadata is too large": [
+    "Τα δεδομένα εμφάνισης του σχήματος είναι υπερβολικά μεγάλα",
+    "Los metadatos de apariencia de la forma son demasiado grandes",
+    "Os metadados de aparência da forma são grandes demais",
+    "Os metadados de aparência da forma são demasiado grandes"
+  ],
+  "Shape elements": [
+    "Στοιχεία σχήματος",
+    "Elementos de la forma",
+    "Elementos da forma",
+    "Elementos da forma"
+  ],
+  "Shape preview": [
+    "Προεπισκόπηση σχήματος",
+    "Vista previa de la forma",
+    "Visualização da forma",
+    "Pré-visualização da forma"
+  ],
   "Shapes": [
     "Σχήματα",
     "Formas",
@@ -15076,6 +15478,12 @@
     "El desplazamiento desbloquea las proporciones;",
     "Shift desbloqueia proporções;",
     "O shift desbloqueia as proporções;"
+  ],
+  "Short dashes": [
+    "Κοντές παύλες",
+    "Guiones cortos",
+    "Traços curtos",
+    "Traços curtos"
   ],
   "Shortcut key…": [
     "Πλήκτρο συντόμευσης…",
@@ -15605,6 +16013,12 @@
     "Ponto quadrado",
     "Ponto quadrado"
   ],
+  "Square dots": [
+    "Τετράγωνες τελείες",
+    "Puntos cuadrados",
+    "Pontos quadrados",
+    "Pontos quadrados"
+  ],
   "Square root": [
     "Ρίζα τετράγωνη",
     "Raíz cuadrada",
@@ -15652,6 +16066,12 @@
     "Estrellas y cintas",
     "Estrelas e faixas",
     "Estrelas e faixas"
+  ],
+  "Start arrow": [
+    "Βέλος στην αρχή",
+    "Flecha inicial",
+    "Seta inicial",
+    "Seta inicial"
   ],
   "Start at": [
     "Έναρξη από",
@@ -16289,6 +16709,12 @@
     "Tabelas",
     "Tabelas"
   ],
+  "Tabloid": [
+    "Tabloid",
+    "Tabloide",
+    "Tabloide",
+    "Tabloide"
+  ],
   "Tabs": [
     "Στηλοθέτες",
     "Tabulaciones",
@@ -16433,6 +16859,30 @@
     "Caixa de texto",
     "Caixa de texto"
   ],
+  "Text box dimensions must be numbers": [
+    "Οι διαστάσεις του πλαισίου κειμένου πρέπει να είναι αριθμοί",
+    "Las dimensiones del cuadro de texto deben ser números",
+    "As dimensões da caixa de texto devem ser números",
+    "As dimensões da caixa de texto devem ser números"
+  ],
+  "Text box not found": [
+    "Το πλαίσιο κειμένου δεν βρέθηκε",
+    "No se encontró el cuadro de texto",
+    "A caixa de texto não foi encontrada",
+    "Não foi encontrada a caixa de texto"
+  ],
+  "Text box paragraph not found": [
+    "Η παράγραφος του πλαισίου κειμένου δεν βρέθηκε",
+    "No se encontró el párrafo del cuadro de texto",
+    "O parágrafo da caixa de texto não foi encontrado",
+    "Não foi encontrado o parágrafo da caixa de texto"
+  ],
+  "Text boxes": [
+    "Πλαίσια κειμένου",
+    "Cuadros de texto",
+    "Caixas de texto",
+    "Caixas de texto"
+  ],
   "Text boxes require DOCX or Impress export": [
     "Τα πλαίσια κειμένου απαιτούν εξαγωγή σε DOCX ή Impress",
     "Los cuadros de texto requieren exportar a DOCX o Impress",
@@ -16510,6 +16960,12 @@
     "El texto se detiene arriba y continúa debajo",
     "O texto para acima e continua abaixo",
     "O texto para acima e continua abaixo"
+  ],
+  "Text to display (optional)": [
+    "Κείμενο εμφάνισης (προαιρετικό)",
+    "Texto para mostrar (opcional)",
+    "Texto a exibir (opcional)",
+    "Texto a apresentar (opcional)"
   ],
   "Text wrapping": [
     "Αναδίπλωση κειμένου",
@@ -16991,6 +17447,12 @@
     "A palavra destacada está sendo verificada.",
     "A palavra destacada está a ser verificada."
   ],
+  "The hyperlink is no longer available.": [
+    "Ο υπερσύνδεσμος δεν είναι πλέον διαθέσιμος.",
+    "El hipervínculo ya no está disponible.",
+    "O hiperlink não está mais disponível.",
+    "A hiperligação já não está disponível."
+  ],
   "The hyperlink's bookmark is no longer available.": [
     "Ο σελιδοδείκτης του υπερσυνδέσμου δεν είναι πλέον διαθέσιμος.",
     "El marcador del hipervínculo ya no está disponible.",
@@ -17189,6 +17651,12 @@
     "O caminho do modelo não tem pasta pai",
     "O caminho do modelo não tem pasta pai"
   ],
+  "The text box is in line with the text": [
+    "Το πλαίσιο κειμένου βρίσκεται σε ευθυγράμμιση με το κείμενο",
+    "El cuadro de texto está en línea con el texto",
+    "A caixa de texto está em linha com o texto",
+    "A caixa de texto está em linha com o texto"
+  ],
   "The text changed. Close this window and check spelling again.": [
     "Το κείμενο άλλαξε. Κλείσε αυτό το παράθυρο και έλεγξε την ορθογραφία ξανά.",
     "El texto cambió. Cierra esta ventana y comprueba la ortografía de nuevo.",
@@ -17278,6 +17746,18 @@
     "Grueso-fino",
     "Grosso-fino",
     "Grosso-fino"
+  ],
+  "Thickness": [
+    "Πάχος",
+    "Grosor",
+    "Espessura",
+    "Espessura"
+  ],
+  "Thin": [
+    "Λεπτή",
+    "Fina",
+    "Fina",
+    "Fina"
   ],
   "Thin-thick": [
     "Λεπτή-παχιά",
@@ -18083,6 +18563,12 @@
     "Documentos do Typst",
     "Documentos do Typst"
   ],
+  "Typst export includes text, headings, drop caps and rendered Impress shapes. Imported pictures, review and reference metadata, and exact pagination may be lost. Save a native .impress copy first.": [
+    "Η εξαγωγή σε Typst περιλαμβάνει κείμενο, επικεφαλίδες, αρχιγράμματα και την εμφάνιση των σχημάτων του Impress. Οι εισαγόμενες εικόνες, τα μεταδεδομένα αναθεώρησης και αναφορών και η ακριβής σελιδοποίηση ενδέχεται να χαθούν. Αποθηκεύστε πρώτα ένα αντίγραφο .impress.",
+    "La exportación a Typst incluye texto, encabezados, letras capitulares y la apariencia de las formas de Impress. Las imágenes importadas, los metadatos de revisión y referencia y la paginación exacta pueden perderse. Guarda primero una copia en formato .impress.",
+    "A exportação para Typst inclui texto, títulos, capitulares e a aparência das formas do Impress. Imagens importadas, metadados de revisão e de referências e a paginação exata podem ser perdidos. Grave primeiro uma cópia no formato .impress.",
+    "A exportação para Typst inclui texto, títulos, capitulares e o aspeto das formas do Impress. As imagens importadas, os metadados de revisão e de referências e a paginação exata podem perder-se. Guarde primeiro uma cópia no formato .impress."
+  ],
   "Typst math became an equation; Ctrl+Z gives the text back": [
     "Typst μαθηματικά έγιναν μια εξίσωση; Ctrl+Z δίνει το κείμενο πίσω",
     "Typst matemáticas se convirtió en una ecuación; Ctrl+Z da el texto de vuelta",
@@ -18616,6 +19102,12 @@
     "Use números o intervalos de páginas como 1,3-5",
     "Use números ou intervalos de páginas, como 1,3-5",
     "Use números ou intervalos de páginas, como 1,3-5"
+  ],
+  "Use shape color": [
+    "Χρήση χρώματος σχήματος",
+    "Usar el color de la forma",
+    "Usar a cor da forma",
+    "Usar a cor da forma"
   ],
   "Use standard ligatures supplied by the font": [
     "Χρήση τυπικών συμπλεγμάτων που παρέχει η γραμματοσειρά",

@@ -136,6 +136,7 @@ pub fn asset(name: &str) -> Option<(&'static str, &'static [u8], u32, u32)> {
         "save_as" => Some(("save_as", include_bytes!("../../assets/ribbon/save_as.png"), 64, 64)),
         "search" => Some(("search", include_bytes!("../../assets/ribbon/search.png"), 64, 64)),
         "section-break" => Some(("section-break", include_bytes!("../../assets/ribbon/section-break.png"), 64, 64)),
+        "select-object" => Some(("select-object", include_bytes!("../../assets/ribbon/select-object.png"), 96, 96)),
         "shapes" => Some(("shapes", include_bytes!("../../assets/ribbon/shapes.png"), 64, 64)),
         "shrink" => Some(("shrink", include_bytes!("../../assets/ribbon/shrink.png"), 64, 64)),
         "side-by-side" => Some(("side-by-side", include_bytes!("../../assets/ribbon/side-by-side.png"), 64, 64)),

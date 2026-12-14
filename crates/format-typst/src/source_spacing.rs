@@ -9,6 +9,7 @@ pub struct SpacingUpdate {
     insertions: Vec<(usize, String)>,
 }
 impl SpacingUpdate {
+    pub fn insertions(&self) -> &[(usize, String)] { &self.insertions }
     pub fn map_byte_offset(&self, offset: usize) -> usize {
         offset + self.insertions.iter().filter(|(at, _)| *at <= offset).map(|(_, text)| text.len()).sum::<usize>()
     }

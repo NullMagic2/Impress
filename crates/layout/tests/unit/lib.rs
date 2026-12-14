@@ -147,7 +147,7 @@ fn widow_control_moves_three_line_paragraph_when_fresh_column_fits_all_lines() {
     let geometry=SectionGeometry::single_column(100.0,100.0,0.0,0.0,40.0,100.0);
     let lines=vec![empty_line("p",0,0,10.0,8.0),empty_line("p",0,1,10.0,8.0),empty_line("p",0,2,10.0,8.0)];
     let mut pages=vec![new_page(100.0,100.0,false)];
-    let mut cursor=FlowCursor{page_index:0,column_index:0,y:15.0};
+    let mut cursor=FlowCursor{page_index:0,column_index:0,y:15.0, notes: NoteTail::default() };
     paginate_paragraph(&lines,0.0,0.0,0.0,None,None,false,true,&mut pages,&mut cursor,&geometry,false).unwrap();
     assert_eq!(pages.len(),2);
     assert_eq!(cursor.page_index,1);
@@ -564,4 +564,68 @@ fn drop_cap_keeps_accent_and_wraps_only_the_requested_lines() {
         }
         assert_eq!(regions.iter().map(|r| r.byte_range.end).max(), Some(text.len()));
     }
+}
+
+#[test]
+fn columns_after_a_continuous_break_start_level_below_the_text_before_it() {
+    let mut document = Document::default();
+    document.sections[0].blocks = vec![Block::Paragraph(Paragraph::plain("First")), Block::Paragraph(Paragraph::plain("Second"))].into();
+    let mut second = document.sections[0].clone();
+    second.id = NodeId::new();
+    second.properties.start_on = model::SectionStart::Continuous;
+    second.properties.column_count = 2;
+    let text = "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor. ".repeat(12);
+    let paragraph = Paragraph::plain(&text);
+    let id = paragraph.id.0.clone();
+    second.blocks = vec![Block::Paragraph(paragraph)].into();
+    document.sections.push(second);
+    let laid = LayoutEngine::default().layout_document(&document).unwrap();
+    assert_eq!(laid.pages.len(), 1);
+    let page = &laid.pages[0];
+    let above = page.hit_regions.iter().filter(|r| r.node_id != id).map(|r| r.rect.max_y()).fold(0.0f32, f32::max);
+    let lines: Vec<_> = page.hit_regions.iter().filter(|r| r.node_id == id).map(|r| r.rect).collect();
+    let middle = lines.iter().map(|r| r.x).fold(f32::MIN, f32::max);
+    let left_top = lines.iter().filter(|r| r.x < middle - 1.0).map(|r| r.y).fold(f32::MAX, f32::min);
+    let right_top = lines.iter().filter(|r| r.x >= middle - 1.0).map(|r| r.y).fold(f32::MAX, f32::min);
+    assert!(left_top >= above - 0.5, "left column {left_top} starts above the earlier text {above}");
+    assert!((right_top - left_top).abs() < 0.5, "right column {right_top} should start level with the left {left_top}");
+}
+
+#[test]
+fn a_continuous_break_shares_the_page_with_footnotes_on_both_sides_in_order() {
+    let mut document = Document::default();
+    let mut noted = |text: &str, note_text: &str| {
+        let note = NodeId::new();
+        let body = Paragraph::plain(note_text);
+        let body_id = body.id.0.clone();
+        document.review.footnotes.insert(note.clone(), model::Footnote { id: note.clone(), kind: model::NoteKind::Footnote,
+            blocks: vec![Block::Paragraph(body)].into() });
+        let mut paragraph = Paragraph::plain(text);
+        paragraph.content.push(Inline::Field(model::Field { id: NodeId::new(), kind: model::FieldKind::FootnoteReference { note },
+            display_text: None, color: None }));
+        (paragraph, body_id)
+    };
+    let (first, first_note) = noted("Before the break", "First note");
+    let (second, second_note) = noted("After the break", "Second note");
+    let first_id = first.id.0.clone();
+    let second_id = second.id.0.clone();
+    let mut later = document.sections[0].clone();
+    document.sections[0].blocks = vec![Block::Paragraph(first)].into();
+    later.id = NodeId::new();
+    later.properties.start_on = model::SectionStart::Continuous;
+    later.blocks = vec![Block::Paragraph(second)].into();
+    document.sections.push(later);
+    let laid = LayoutEngine::default().layout_document(&document).unwrap();
+    assert_eq!(laid.pages.len(), 1, "the continuous section stays on the first page");
+    let page = &laid.pages[0];
+    let y = |id: &str| page.hit_regions.iter().find(|r| r.node_id == id).map(|r| r.rect.y).unwrap_or_else(|| panic!("{id} missing"));
+    assert!(y(&first_id) < y(&second_id));
+    assert!(y(&second_id) < y(&first_note), "notes stay below the text");
+    assert!(y(&first_note) < y(&second_note), "the earlier note comes first");
+    let bottom = |id: &str| page.hit_regions.iter().filter(|r| r.node_id == id).map(|r| r.rect.max_y()).fold(0.0f32, f32::max);
+    assert!(bottom(&first_note) <= y(&second_note) + 0.01, "the notes do not overlap");
+    assert!(bottom(&second_id) <= y(&first_note), "the text ends above the notes");
+    // One rule above both notes, none between them.
+    let rules = page.commands.iter().filter(|c| matches!(c, DrawCommand::FillRect { rect, .. } if (rect.height - 0.5).abs() < 0.01)).count();
+    assert_eq!(rules, 1);
 }

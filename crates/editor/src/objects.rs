@@ -78,6 +78,38 @@ fn remove_inline(content:&mut Vec<Inline>,id:&NodeId)->bool {
     for i in content {if let Inline::Hyperlink(h)=i {if remove_inline(&mut h.content,id){return true;}}}false
 }
 impl EditorState {
+    /// Insert a text frame at the caret without replacing existing body text.
+    /// Put the caret inside the new story before recording the undo step so
+    /// Redo also returns to the box, ready to type.
+    pub fn insert_text_box(&mut self) -> Result<(), String> {
+        let position = self.focus_position().ok_or("Place the caret in the document first")?;
+        let before = self.paragraph(&position.node_id).cloned().ok_or("Paragraph not found")?;
+        let child = Paragraph::plain("");
+        let child_id = child.id.clone();
+        let width_mm = self.section_properties_at_caret().map_or(60.0, |properties| {
+            let count = properties.column_count.max(1) as f32;
+            let equal = (properties.text_width_mm() - properties.column_gap_mm * (count - 1.0)) / count;
+            properties.columns.iter().map(|column| column.width_mm).reduce(f32::min).unwrap_or(equal).clamp(4.0, 60.0)
+        });
+        let boxed = model::TextBox {
+            id: NodeId::new(), width_mm, height_mm: 28.0, blocks: vec![Block::Paragraph(child)].into(),
+            fill: None, line: Some("#808080".into()), anchor: None, wrap: ImageWrap::Inline,
+        };
+        let mut after = before.clone();
+        insert_inline_into_paragraph(&mut after, position.byte_offset, Inline::TextBox(boxed))?;
+        let mut staged = self.clone();
+        staged.replace_paragraph(&after)?;
+        staged.set_caret(child_id, 0);
+        let mapping = anchor_maps::AnchorMapping::Replace {
+            paragraph: position.node_id.clone(), start: position.byte_offset, end: position.byte_offset,
+            inserted: INLINE_OBJECT_MARKER.len(),
+        };
+        staged.commit("Insert text box", vec![Mutation::AnchorsTransformed { mapping, suppress: 1 },
+            Mutation::ParagraphChanged { id: position.node_id, before, after }], self.selection.clone(), None)?;
+        *self = staged;
+        Ok(())
+    }
+
     fn edit_object(&mut self,label:&'static str,operation:impl FnMut(&mut Vec<Block>)->bool)->Result<(),String> {
         self.edit_object_with(label,Vec::new(),operation)
     }

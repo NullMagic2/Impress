@@ -1,3 +1,14 @@
+## 0.8.7-33
+
+- Keep Split view input focus and caret ownership independent between the paper and Typst source, including generated blocks, source edits, compilation, and Undo/Redo.
+- Preserve links and page geometry during incremental Typst updates; synchronize available formatting controls with compiled text.
+- Add shape element selection, fill and outline controls, outline patterns, an object manager and editable text boxes with Typst position, size and content.
+- Improve hyperlink recognition, aliases and context actions, including bare domain names and Unicode addresses.
+- Preserve spelling language and formatting through paragraph breaks, spelling corrections, and source changes.
+- Update page setup menus, localization, caption and footnote layout, and anchored object editing.
+- Hide document scrollbars when the page fits the viewport; show only the axes needed after zooming or resizing.
+- Add a native Windows x64 build and package validation workflow alongside the distribution-specific Linux builds.
+
 ## 0.8.7
 
 - Add drop caps, image captions, and distinct Picture and Shape commands.

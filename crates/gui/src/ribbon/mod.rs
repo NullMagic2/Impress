@@ -2,6 +2,7 @@
 //! this module owns commands, native widgets, UI state and embedded icon images.
 mod interface_language;
 mod zoom_dialog;
+mod document_scrollbars;
 mod indent_settings;
 mod drop_cap;
 mod dialog_actions;
@@ -21,7 +22,9 @@ mod ruler_indents;
 mod table_bar;
 mod bar_paint;
 mod picture_bar;
-mod picture_shapes;
+pub(crate) mod picture_shapes;
+mod object_manager;
+mod shape_outline;
 mod illustrations;
 mod table_picker;
 mod symbol_picker;
@@ -35,6 +38,7 @@ mod recovery_dialog;
 mod note_dialog;
 mod column_art;
 mod columns_menu;
+mod page_setup_menu;
 mod section_break_menu;
 mod contents_menu;
 mod recent_files_menu;
@@ -138,7 +142,7 @@ pub enum ViewMode { Graphical, Typst, Split }
 enum Action {
     InterfaceLanguage,
     New, Open, RecentFiles, Save, SaveAs, Recovery, Editor(AppCommand),
-    Pdf, ImportPdf, Print, CommentNew, CommentDelete, CommentResolve, CommentStep(bool), StyleManager, ManageStyles, StyleGalleryMore, StylesClose, StyleNew, StyleModify, StyleApply, StyleInspect, StyleDelete, ClearDirect, Highlight, Hyphenation, TextLanguage,
+    Pdf, ImportPdf, Print, CommentNew, CommentDelete, CommentResolve, CommentStep(bool), StyleManager, ManageStyles, StyleGalleryMore, StylesClose, StyleNew, StyleModify, StyleApply, StyleInspect, StyleDelete, ClearDirect, SelectObjects, Highlight, Hyphenation, TextLanguage,
     SearchOptions, SearchStep(bool), ReplaceOne, ReplaceAll,
     Contents, ContentsUpdate, ContentsLevel, Footnotes, InsertLink, CrossReference, Bookmarks, Comments, TrackChanges, TextTracking, Spelling, Compatibility,
     ReviewDisplay, ReviewMarkup, ReviewOriginalClose, ReviewPane, RevisionResolve(bool), RevisionStep(bool),
@@ -146,7 +150,7 @@ enum Action {
     SelectCells(u8), Table(crate::table_ui::TableOp), TablePosition, CloseTableTools, PictureAlign(u8), PictureDelete, ClosePictureTools, HeaderVariant(u8), HeaderFooterGo(bool), InsertField(u8), RemoveHeaderFooter, InsertNote(bool), NextFootnote(bool), ShowNotes, ExitHeaderFooter, ToggleRibbon, Help, CitationManager, SelectRibbonTab(u8), Brand, Unavailable,
     GrowFont, ShrinkFont, FontColor, Typography, DropCap, Align(ParagraphAlignment), Indent(f32), IndentSettings,
     Direction(ParagraphDirection), Symbol, PageBreak, ColumnBreak, SectionBreak, Landscape(bool),
-    Bullets, Numbering, InsertTable, InsertImage, InsertShape, InsertChart, InsertCaption, PageNumber, HeaderFooter(bool), Columns,
+    Bullets, Numbering, InsertTable, InsertImage, InsertShape, InsertChart, InsertTextBox, InsertCaption, PageNumber, HeaderFooter(bool), Columns, PageMargins, PageOrientation, PageSize,
     ShowNavigation, Find, OpenReplace, WordCount, View(ViewMode), FitWidth, FitPage, Zoom100, ZoomDialog,
     SourceFind(bool), SourceFindClose, SourceSearch(find_dialog::Operation),
     ToggleNavigation, CompileSource, AutoCompileSource, RegenerateSource, CopySource, SearchNavigation, ZoomStep(f32),
@@ -194,6 +198,7 @@ struct EditKey {
     typing: CharacterProperties,
     cells: Option<(NodeId, Vec<NodeId>)>,
     picture_selected: bool,
+    object_select_mode: bool,
 }
 
 type ScrollMetrics = (i32, i32, i32);
@@ -216,6 +221,7 @@ fn populate_font_combo(combo: ComboBox, inherit: bool) {
 pub struct Ribbon {
     owner: std::rc::Weak<Ribbon>,
     find_dialog: RefCell<Option<Rc<find_dialog::FindDialog>>>,
+    object_manager: RefCell<Option<Rc<object_manager::ObjectManager>>>,
     pending_search: RefCell<Option<find_dialog::Request>>,
     styles_view: RefCell<styles::StylesView>,
     styles_revision: Cell<Option<u64>>,
@@ -273,7 +279,7 @@ pub struct Ribbon {
     source_copy_pending: Cell<bool>,
     last_context: RefCell<Option<(bool, bool, bool, bool)>>,
     /// Editor state that the contextual tools were last derived from.
-    context_key: RefCell<Option<(u64, Option<editor::Selection>, bool, bool)>>,
+    context_key: RefCell<Option<(u64, Option<editor::Selection>, Option<NodeId>, bool)>>,
     /// Text last given to each status label. Setting a native label, even to
     /// the same text, invalidates its layout and repaints it.
     label_text: RefCell<HashMap<&'static str, String>>,
@@ -297,6 +303,7 @@ pub struct Ribbon {
     dictionary_manager: RefCell<Option<Rc<dictionary_manager::Manager>>>,
     spelling_context: RefCell<Option<(u64, u64, crate::spelling::Issue)>>,
     table_context_menu: RefCell<Option<context_menu::TableMenuTarget>>,
+    link_context_menu: RefCell<Option<crate::hyperlinks::LinkLocation>>,
 }
 
 impl Ribbon {
@@ -328,7 +335,7 @@ impl Ribbon {
         let source_reader = output_dialogs::PagePreview::install(ui.typst_preview_surface, Arc::new(VectorDocument::default()));
         let original_reader = output_dialogs::PagePreview::install(ui.original_surface, Arc::new(VectorDocument::default()));
         let this = Rc::new_cyclic(|owner| Self {
-            owner: owner.clone(), find_dialog: RefCell::new(None), pending_search: RefCell::new(None),
+            owner: owner.clone(), find_dialog: RefCell::new(None), object_manager: RefCell::new(None), pending_search: RefCell::new(None),
             styles_view: RefCell::new(Default::default()), styles_revision: Cell::new(None), document_epoch: Cell::new(0), last_theme_check: Cell::new(Instant::now() - Duration::from_secs(10)), split_ratio: Cell::new(0.5), window_active: Cell::new(true), doc_switcher: RefCell::new(None), styles_snapshot: RefCell::new(None), styles_syncing: Cell::new(false),
             ui, state, buttons,
             button_states: RefCell::new(vec![None; count]),
@@ -338,7 +345,7 @@ impl Ribbon {
             last_status: RefCell::new(String::new()), last_title: RefCell::new(String::new()),
             word_count: RefCell::default(), last_scroll: Cell::new(None), navigation: RefCell::new(Vec::new()), navigation_revision: Cell::new(None),
             search_options: Cell::new(Default::default()), search_report: RefCell::new(None), search_job: RefCell::new(None), search_due: Cell::new(Instant::now()), search_cursor: Cell::new(None),
-            last_context: RefCell::new(None), context_key: RefCell::new(None), label_text: RefCell::new(HashMap::new()), equation: RefCell::new(None), comments: RefCell::new(None), style_gallery: RefCell::new(None), style_context: RefCell::new(None), tab_strip: RefCell::new(None), tab_ruler: RefCell::new(None), recent_paths: RefCell::new(Vec::new()), recent_settings_open: Rc::new(Cell::new(false)), table_bar: RefCell::new(None), picture_bar: RefCell::new(None), spell_job: RefCell::new(None), review_pane: RefCell::default(), original_preview: RefCell::default(), original_reader, spelling_languages: RefCell::new(Vec::new()), output_progress: RefCell::new(None), dictionary_install: RefCell::new(None), dictionary_manager: RefCell::new(None), spelling_context: RefCell::new(None), table_context_menu: RefCell::new(None),
+            last_context: RefCell::new(None), context_key: RefCell::new(None), label_text: RefCell::new(HashMap::new()), equation: RefCell::new(None), comments: RefCell::new(None), style_gallery: RefCell::new(None), style_context: RefCell::new(None), tab_strip: RefCell::new(None), tab_ruler: RefCell::new(None), recent_paths: RefCell::new(Vec::new()), recent_settings_open: Rc::new(Cell::new(false)), table_bar: RefCell::new(None), picture_bar: RefCell::new(None), spell_job: RefCell::new(None), review_pane: RefCell::default(), original_preview: RefCell::default(), original_reader, spelling_languages: RefCell::new(Vec::new()), output_progress: RefCell::new(None), dictionary_install: RefCell::new(None), dictionary_manager: RefCell::new(None), spelling_context: RefCell::new(None), table_context_menu: RefCell::new(None), link_context_menu: RefCell::new(None),
             source_find: RefCell::default(), source_workspace: RefCell::new(source_workspace::Workspace::new()), source_reader, source_copy_pending: Cell::new(false),
         });
         generated::install_group_relief(&this.ui);
@@ -617,8 +624,17 @@ impl Ribbon {
                 let align = match value { 0 => model::ImageAlignment::Left, 1 => model::ImageAlignment::Center, _ => model::ImageAlignment::Right };
                 self.edit(|e| e.align_picture(&id, align))?;
             }
-            Action::InsertShape => picture_shapes::insert(self)?,
+            Action::InsertShape => picture_shapes::show_insert(self),
             Action::InsertChart => illustrations::chart(self)?,
+            Action::InsertTextBox => {
+                self.edit_canvas(|state| {
+                    state.editor.insert_text_box()?;
+                    state.selected_object = None;
+                    state.table_band = None;
+                    Ok(())
+                })?;
+                self.focus_document();
+            }
             Action::InsertCaption => {
                 let id = picture_layout::selected_picture(self).ok_or("Select a picture first")?;
                 self.edit_canvas(|state| {
@@ -652,6 +668,7 @@ impl Ribbon {
             Action::RemoveHeaderFooter => { self.edit(EditorState::remove_header_footer)?; self.state.borrow_mut().caret_page_hint = None; }
             Action::ExitHeaderFooter => { self.edit(EditorState::exit_header_footer)?; self.state.borrow_mut().caret_page_hint = None; }
             Action::Editor(command @ (AppCommand::Cut | AppCommand::Copy | AppCommand::Paste | AppCommand::SelectAll)) if !self.graphical_editing() => self.source_clipboard(command),
+            Action::Editor(command @ (AppCommand::Bold | AppCommand::Italic | AppCommand::Underline)) if !self.graphical_editing() => self.source_toggle(command),
             Action::Editor(command) => {
                 let result = execute_editor_app_command(&mut self.state.borrow_mut(), command);
                 self.focus_document(); result?;
@@ -667,13 +684,18 @@ impl Ribbon {
             Action::RecentFiles => self.show_recent_files()?,
             Action::Save | Action::SaveAs => background_io::queue_save(&self.ui.main_frame,&self.state,action==Action::SaveAs)?,
             Action::GrowFont | Action::ShrinkFont => {
-                let current = self.state.borrow().formatting_summary().character.font_size_pt.unwrap_or(11.0);
+                let current = match self.source_format() {
+                    Some(format) => format.character.font_size_pt,
+                    None => self.state.borrow().formatting_summary().character.font_size_pt,
+                }.unwrap_or(11.0);
                 let next = (current + if action == Action::GrowFont { 1.0 } else { -1.0 }).clamp(1.0, 400.0);
+                if !self.graphical_editing() { self.source_character(&CharacterProperties { font_size_pt: Some(next), ..Default::default() }); return Ok(()); }
                 self.edit_formatting(|editor| editor.apply_character_properties(&CharacterProperties { font_size_pt: Some(next), ..Default::default() }))?;
             }
             Action::Typography => self.show_typography_menu(),
             Action::DropCap => drop_cap::show(self)?,
             Action::FontColor => colour_menu::apply_current(self, colour_menu::Kind::Text)?,
+            Action::Align(alignment) if !self.graphical_editing() => self.source_align(alignment),
             Action::Align(alignment) => self.edit_formatting(|e| e.apply_paragraph_properties(&ParagraphProperties { alignment: Some(alignment), ..Default::default() }))?,
             Action::Direction(direction) => self.edit_formatting(|e| e.apply_paragraph_properties(&ParagraphProperties { direction: Some(direction), ..Default::default() }))?,
             Action::Indent(direction) => {
@@ -687,6 +709,9 @@ impl Ribbon {
             Action::Bullets => self.edit_formatting(|editor| editor.toggle_list(ListFormat::Bullet))?,
             Action::Numbering => self.edit_formatting(|editor| editor.toggle_list(ListFormat::Decimal))?,
             Action::Columns => columns_menu::show(self, &self.ui.columns_button),
+            Action::PageMargins => page_setup_menu::show(self, page_setup_menu::Menu::Margins, &self.ui.margins_button),
+            Action::PageOrientation => page_setup_menu::show(self, page_setup_menu::Menu::Orientation, &self.ui.orientation_button),
+            Action::PageSize => page_setup_menu::show(self, page_setup_menu::Menu::Size, &self.ui.page_size_button),
             Action::InsertTable => table_layout::show(self),
             Action::CloseTableTools => self.close_table_tools(),
             Action::InsertImage => {
@@ -724,7 +749,7 @@ impl Ribbon {
                 props.page_width_mm = if landscape { long } else { short };
                 props.page_height_mm = if landscape { short } else { long };
                 editor.set_section_properties(props)
-            })?,
+            }).map(|_| self.sync_source_page())?,
             Action::Symbol => symbol_picker::show(self),
             // Split toggles: pressed again, it returns to the document alone.
             Action::View(ViewMode::Split) if self.mode.get() == ViewMode::Split => self.set_view(ViewMode::Graphical),
@@ -757,6 +782,16 @@ impl Ribbon {
             Action::StyleApply => self.apply_pane_style()?,
             Action::StyleInspect => self.inspect_pane_style(),
             Action::StyleDelete => self.delete_pane_style()?,
+            Action::SelectObjects => {
+                if self.graphical_editing() {
+                    let mut state = self.state.borrow_mut();
+                    let enabled = !state.object_select_mode;
+                    objects_ui::set_selection_mode(&mut state, enabled);
+                    drop(state);
+                    object_manager::sync(self);
+                    self.focus_document();
+                }
+            }
             Action::ClearDirect => self.edit_formatting(EditorState::clear_direct_formatting)?,
             Action::Highlight => colour_menu::apply_current(self, colour_menu::Kind::Highlight)?,
             Action::Hyphenation => self.show_hyphenation_menu(),
@@ -948,8 +983,11 @@ impl Ribbon {
         // is wasted work while neither the caret nor the document changed.
         let key = {
             let state = self.state.borrow();
-            (state.editor.revision, state.editor.selection.clone(),
-             matches!(state.selected_object, Some(objects_ui::SelectedObject::Picture(_))), state.equation_draft.is_some())
+            let picture = match &state.selected_object {
+                Some(objects_ui::SelectedObject::Picture(id)) => Some(id.clone()),
+                _ => None,
+            };
+            (state.editor.revision, state.editor.selection.clone(), picture, state.equation_draft.is_some())
         };
         if !key.3 && self.context_key.borrow().as_ref() == Some(&key) { return; }
         self.context_key.replace(Some(key));
@@ -1013,6 +1051,7 @@ impl Ribbon {
         self.ui.source_find_panel.hide();
         *self.source_find.borrow_mut() = Default::default();
         self.ui.typst_editor.change_value("");
+        typst_highlight::reset();
         self.ui.typst_diagnostics.hide();
         self.source_reader.clear_output();
         self.navigation_revision.set(None); self.styles_revision.set(None);
@@ -1062,6 +1101,18 @@ impl Ribbon {
     fn commit_field_value(&self, text: String, field: Field) {
         if self.syncing.get() { return; }
         let value = text.trim().to_string();
+        if !self.graphical_editing() && matches!(field, Field::Family | Field::Size) {
+            let props = match field {
+                Field::Family => CharacterProperties { font_family: Some(value), ..Default::default() },
+                _ => match number(&value) {
+                    Ok(size) => CharacterProperties { font_size_pt: Some(size), ..Default::default() },
+                    Err(error) => { self.state.borrow_mut().action_status = Some(error); return; }
+                },
+            };
+            self.source_character(&props);
+            self.last_key.borrow_mut().take();
+            return;
+        }
         let apply = |editor: &mut EditorState| match field {
             Field::Family => editor.apply_character_properties(&CharacterProperties { font_family: Some(value), ..Default::default() }),
             Field::Size => editor.apply_character_properties(&CharacterProperties { font_size_pt: Some(number(&value)?), ..Default::default() }),
@@ -1094,7 +1145,7 @@ impl Ribbon {
             }
         };
         let result = if matches!(field, Field::Paper | Field::Margins) {
-            self.edit(apply)
+            self.edit(apply).map(|_| self.sync_source_page())
         } else {
             self.edit_formatting(apply)
         };
@@ -1219,7 +1270,7 @@ impl Ribbon {
         if self.find_has_focus() || self.source_find_has_focus() { return; }
         if self.ui.original_panel.is_shown() { self.ui.original_surface.set_focus(); }
         else if self.ui.typst_preview_panel.is_shown() && !self.ui.source_panel.is_shown() {self.ui.typst_preview_surface.set_focus();}
-        else if self.mode.get() == ViewMode::Typst || self.ui.typst_preview_panel.is_shown() { self.ui.typst_editor.set_focus(); }
+        else if self.mode.get() == ViewMode::Typst || self.ui.typst_preview_panel.is_shown() { self.source_control().set_focus(); }
         else { focus_canvas(&self.ui.paper_canvas); self.ui.paper_canvas.refresh(false, None); }
     }
 
@@ -1228,10 +1279,12 @@ impl Ribbon {
             self.close_original();
         }
         self.mode.set(mode);
+        if mode != ViewMode::Graphical && self.state.borrow().object_select_mode {
+            objects_ui::set_selection_mode(&mut self.state.borrow_mut(), false);
+        }
         // Keep the native source buffer attached while rearranging the panes.
         self.ui.source_panel.show(mode != ViewMode::Graphical);
         if mode != ViewMode::Graphical { self.install_face(&self.ui.source_close_button); self.install_face(&self.ui.source_find_button); }
-        self.ui.canvas_container.show(mode != ViewMode::Typst && !self.ui.original_panel.is_shown());
         self.ui.split_handle.show(mode == ViewMode::Split);
         self.apply_split();
         self.ui.workspace_panel.layout();
@@ -1239,6 +1292,7 @@ impl Ribbon {
         self.ui.body_panel.layout();
         self.last_key.borrow_mut().take();
         if mode != ViewMode::Graphical { self.request_source(); }
+        if mode == ViewMode::Split { self.schedule_current_source(); }
         self.state.borrow_mut().needs_present = true;
         self.focus_document();
     }
@@ -1571,6 +1625,8 @@ impl Ribbon {
         self.sync_context();
         if self.last_poll.get().elapsed() < Duration::from_millis(80) { return; }
         self.last_poll.set(Instant::now());
+        self.sync_document_scrollbars();
+        object_manager::sync(self);
         self.refresh_art(); self.poll_source(); self.poll_source_find(); self.poll_spelling(); self.poll_dictionary_install(); self.poll_dictionary_manager(); self.sync_spelling_status();
         if let Some(notes) = self.comments.borrow().as_ref() { notes.sync_view(); }
         if let Some(ruler) = self.tab_ruler.borrow().as_ref() { ruler.refresh(); }
@@ -1583,6 +1639,7 @@ impl Ribbon {
             let key = EditKey { revision: state.editor.revision, tracking: state.editor.document.review.tracking_enabled(),
                 selection: state.editor.selection.clone(),
                 typing: state.editor.typing_properties.clone(), cells,
+                object_select_mode: state.object_select_mode,
                 picture_selected: matches!(state.selected_object, Some(objects_ui::SelectedObject::Picture(_))) };
             let pages = state.vector_document.pages.len().max(1);
             let visible = state.viewport.visible_pages(&state.vector_document);
@@ -1667,7 +1724,7 @@ impl Ribbon {
             if let Some(gallery) = self.style_gallery.borrow().as_ref() { gallery.refresh(); }
             self.sync_style_caption();
             self.refresh_styles_pane();
-            let (format, section) = if let Some(format)=self.source_format() {(format,None)} else { let state = self.state.borrow(); (state.formatting_summary(), state.editor.section_properties_at_caret()) };
+            let (format, section) = if let Some(format)=self.source_format() {let section = self.state.borrow().editor.section_properties_at_caret(); (format,section)} else { let state = self.state.borrow(); (state.formatting_summary(), state.editor.section_properties_at_caret()) };
             self.sync_format(&format, section.as_ref());
             self.sync_buttons(&format, section.as_ref(), can_undo, can_redo, key.picture_selected || key.cells.is_some() || key.selection.as_ref().is_some_and(|s| !s.is_collapsed()));
             self.last_key.replace(Some(key.clone()));
@@ -1686,9 +1743,11 @@ impl Ribbon {
             .unwrap_or(if enabled {art::ColourIndicator::Colour([0,0,0])} else {art::ColourIndicator::NoColour});
         skin::colour(&self.ui.font_color_button, text_colour);
         skin::colour(&self.ui.highlight_button, rgb(tools.get(colour_menu::Kind::Highlight).or(format.character.highlight.as_deref())).map(art::ColourIndicator::Colour).unwrap_or(art::ColourIndicator::NoColour));
-        self.ui.font_family_combo.enable(enabled);
-        self.ui.font_family_input.enable(enabled);
-        for combo in [self.ui.font_size_combo, self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(enabled); }
+        // The source side of Split view takes fonts and page setup too.
+        self.ui.font_family_combo.enable(true);
+        self.ui.font_family_input.enable(true);
+        for combo in [self.ui.font_size_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(true); }
+        for combo in [self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo] { combo.enable(enabled); }
         let family = format.character.font_family.clone().unwrap_or_default();
         if !self.ui.font_family_input.has_focus() && self.ui.font_family_input.get_value() != family {
             self.ui.font_family_input.change_value(&family);
@@ -1725,6 +1784,7 @@ impl Ribbon {
                 Action::View(mode) => self.mode.get() == mode,
                 Action::ToggleNavigation | Action::ShowNavigation => self.ui.navigator_panel.is_shown(),
                 Action::Comments => self.comments.borrow().as_ref().is_some_and(|notes| notes.shown()),
+                Action::SelectObjects => self.state.borrow().object_select_mode,
                 Action::TrackChanges => self.state.borrow().editor.document.review.tracking_enabled(),
                 Action::AutoCompileSource => self.source_workspace.borrow().auto,
                 _ => false,
@@ -1732,7 +1792,8 @@ impl Ribbon {
             let enabled = !spec.disabled && match spec.action {
                 Action::StyleApply | Action::StyleModify | Action::StyleInspect | Action::StyleDelete => self.styles_view.borrow().has_selection(),
                 Action::Editor(AppCommand::Undo) => undo,
-                Action::InsertShape | Action::InsertChart => self.graphical_editing(),
+                Action::InsertShape | Action::InsertChart | Action::SelectObjects => self.graphical_editing(),
+                Action::InsertTextBox => self.graphical_editing() && self.state.borrow().editor.selection.is_some(),
                 Action::InsertCaption => self.graphical_editing() && picture_layout::selected_picture(self).is_some(),
                 Action::CommentDelete => comment_notes::current(&self.state.borrow()).is_some(),
                 Action::CommentResolve => {
@@ -1747,10 +1808,14 @@ impl Ribbon {
                 Action::Contents | Action::ContentsLevel => self.graphical_editing(),
                 Action::ContentsUpdate => self.graphical_editing()
                     && !self.state.borrow().editor.document.review.contents_paragraphs.is_empty(),
-                Action::Editor(_) | Action::GrowFont | Action::ShrinkFont | Action::FontColor | Action::Highlight | Action::Typography | Action::DropCap |
-                    Action::Align(_) | Action::Direction(_) | Action::Indent(_) | Action::Symbol | Action::PageBreak | Action::SectionBreak
+                // Written into the source in Split view.
+                Action::Editor(AppCommand::Bold | AppCommand::Italic | AppCommand::Underline) | Action::GrowFont | Action::ShrinkFont
+                    | Action::FontColor | Action::Highlight | Action::Align(_) | Action::Landscape(_)
+                    | Action::PageMargins | Action::PageOrientation | Action::PageSize => true,
+                Action::Editor(_) | Action::Typography | Action::DropCap
+                    | Action::Direction(_) | Action::Indent(_) | Action::Symbol | Action::PageBreak | Action::SectionBreak
                     | Action::ClearDirect | Action::TextLanguage | Action::Hyphenation | Action::Bullets | Action::Numbering
-                    | Action::Landscape(_) | Action::Columns => self.graphical_editing(),
+                    | Action::Columns => self.graphical_editing(),
                 _ => true,
             };
             if states[index] != Some((selected, enabled)) {

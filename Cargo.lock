@@ -497,6 +497,7 @@ dependencies = [
  "sxd-document",
  "sxd-xpath",
  "unicode-segmentation",
+ "url",
  "uuid",
 ]
 
@@ -736,6 +737,7 @@ dependencies = [
  "format-typst",
  "image",
  "regex",
+ "render",
  "serde",
  "serde_json",
  "unicode-segmentation",
@@ -1033,7 +1035,9 @@ dependencies = [
  "codex",
  "core",
  "format",
+ "render",
  "typst-syntax",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -2788,6 +2792,9 @@ name = "render"
 version = "0.8.7"
 dependencies = [
  "image",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
  "thiserror",
  "tiny-skia",
  "ttf-parser",
@@ -3849,6 +3856,7 @@ version = "0.8.7"
 dependencies = [
  "core",
  "format-typst",
+ "png 0.18.1",
  "render",
  "thiserror",
  "ttf-parser",

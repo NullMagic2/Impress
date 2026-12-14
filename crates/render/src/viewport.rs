@@ -176,23 +176,24 @@ impl ViewportState {
         let clicked_band = band_at(page_point);
         let same_band = |region: &&TextHitRegion| band_at(Point::new(
             region.rect.x + region.rect.width * 0.5, region.rect.y + region.rect.height * 0.5)) == clicked_band;
-        // Inside a table cell, the nearest text of that cell wins, so a click
-        // in a cell's empty space never lands in the paragraph around the table.
+        // Inside a table cell or a text box, the nearest text of that cell or
+        // box wins, so a click in its empty space never lands in the paragraph
+        // around (or behind) it.
         let cell = page.object_regions.iter()
-            .filter(|r| matches!(r.kind, crate::ObjectKind::TableCell(_)) && distance_to_rect(r.rect, page_point) == 0.0)
+            .filter(|r| matches!(r.kind, crate::ObjectKind::TableCell(_) | crate::ObjectKind::TextBox { .. }) && distance_to_rect(r.rect, page_point) == 0.0)
             .min_by(|a, b| (a.rect.width * a.rect.height).total_cmp(&(b.rect.width * b.rect.height)));
         let inside: Vec<TextHitRegion> = cell.map(|c| page.hit_regions.iter().filter(same_band).filter(|r| {
             let (x, y) = (r.rect.x + r.rect.width * 0.5, r.rect.y + r.rect.height * 0.5);
             x >= c.rect.x && x <= c.rect.max_x() && y >= c.rect.y && y <= c.rect.max_y()
         }).cloned().collect()).unwrap_or_default();
-        let region = if cell.is_some() {
+        let region = if cell.is_some() && !inside.is_empty() {
             nearest_region(&inside, page_point)?.clone()
         } else {
             // Blank page space must not reactivate a table by snapping to
             // its nearest cell. Dragging still uses hit_test_nearest below.
             let outside = page.hit_regions.iter().filter(same_band).filter(|region| {
                 let center = Point::new(region.rect.x + region.rect.width * 0.5, region.rect.y + region.rect.height * 0.5);
-                !page.object_regions.iter().any(|object| matches!(object.kind, crate::ObjectKind::TableCell(_)) && contains(object.rect, center))
+                !page.object_regions.iter().any(|object| matches!(object.kind, crate::ObjectKind::TableCell(_) | crate::ObjectKind::TextBox { .. }) && contains(object.rect, center))
             });
             nearest_region(outside, page_point)?.clone()
         };

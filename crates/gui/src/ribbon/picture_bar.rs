@@ -28,12 +28,12 @@ const CAPTION: i32 = 17;
 const SMALL_H: i32 = 22;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Cmd { CropShape, Wrap(ImageWrap), Place, MoveWithText, FixOnPage, MoreOptions, Width(i8), Height(i8), LockRatio, Align(u8), Rotate, Delete, Close, Label, Value }
+enum Cmd { CropShape, ShapeFill, ShapeOutline, Wrap(ImageWrap), Place, MoveWithText, FixOnPage, MoreOptions, Width(i8), Height(i8), LockRatio, Align(u8), Rotate, Delete, Close, Label, Value }
 
 /// A command's picture: a Yaru icon by its Impress name, or one of the Table
 /// bar's drawn icons (the steppers and the red close button).
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Glyph { Table(Icon), Yaru(&'static str) }
+enum Glyph { Table(Icon), Yaru(&'static str), ShapeColor(Option<[u8; 3]>, bool) }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Style { Large, Small, IconOnly, Value, Caption }
@@ -45,7 +45,7 @@ struct Layout { buttons: Vec<Button>, groups: Vec<(i32, i32, &'static str)> }
 
 /// What the page shows about the selected picture.
 #[derive(Clone, Debug, PartialEq)]
-struct Facts { id: NodeId, wrap: ImageWrap, fixed: bool, size_mm: (f32, f32), alignment: Option<ImageAlignment>, in_body: bool }
+struct Facts { id: NodeId, wrap: ImageWrap, fixed: bool, size_mm: (f32, f32), alignment: Option<ImageAlignment>, in_body: bool, shape: Option<editor::ShapeAppearance>, part: Option<usize> }
 
 pub(super) struct PictureBar {
     panel: Panel,
@@ -107,6 +107,8 @@ fn enabled(cmd: Cmd, facts: &Option<Facts>) -> bool {
     let Some(f) = facts else { return cmd == Cmd::Close; };
     match cmd {
         Cmd::Label | Cmd::Value => false,
+        Cmd::ShapeFill => f.shape.as_ref().is_some_and(|shape| !shape_outline::supports_arrows(&shape.preset)),
+        Cmd::ShapeOutline => f.shape.is_some(),
         Cmd::CropShape | Cmd::Wrap(ImageWrap::Inline) | Cmd::Width(_) | Cmd::Height(_) | Cmd::LockRatio | Cmd::Rotate | Cmd::Delete | Cmd::Close => true,
         Cmd::Wrap(_) | Cmd::Place | Cmd::MoreOptions => f.in_body,
         Cmd::MoveWithText | Cmd::FixOnPage => f.in_body && f.wrap != ImageWrap::Inline,
@@ -158,6 +160,8 @@ impl PictureBar {
             id: id.clone(), wrap: editor.picture_wrap(id),
             fixed: editor.picture_anchor(id).is_some_and(|a| a.reference == model::AnchorReference::Page),
             size_mm: editor.picture_size(id).unwrap_or((0.0, 0.0)), alignment, in_body: editor.picture_section(id).is_some(),
+            shape: picture_shapes::appearance(editor, id),
+            part: objects_ui::selected_shape_part(&state, id),
         })
     }
 
@@ -173,6 +177,19 @@ impl PictureBar {
         let id = facts.id.clone();
         let result = match cmd {
             Cmd::CropShape => { super::picture_shapes::show(&ribbon); Ok(()) }
+            Cmd::ShapeFill => {
+                if let Some(shape) = &facts.shape {
+                    picture_shapes::show_color(&ribbon, id, self.screen_rect(rect), true, shape, facts.part);
+                }
+                Ok(())
+            }
+            Cmd::ShapeOutline => {
+                if let Some(shape) = &facts.shape {
+                    self.panel.set_tooltip("");
+                    shape_outline::show(&ribbon, id, self.screen_rect(rect), shape, facts.part);
+                }
+                Ok(())
+            }
             Cmd::Wrap(wrap) => picture_layout::set_wrap(&ribbon, &id, wrap),
             Cmd::Place => { picture_layout::show_place_gallery(&ribbon, self.screen_rect(rect)); Ok(()) }
             Cmd::MoveWithText => picture_layout::set_fixed(&ribbon, &id, false),
@@ -245,7 +262,11 @@ impl PictureBar {
         };
         // A column of small buttons, centred in the body.
         let column = |buttons: &mut Vec<Button>, x: &mut i32, items: &[(Cmd, Glyph, &str, &'static str)]| {
-            let width = items.iter().map(|i| if compact { d(26) } else { self.text_width(i.2) + d(34) }).max().unwrap_or(0);
+            let width = items.iter().map(|(_, glyph, label, _)| {
+                if compact { return d(26); }
+                let inset = if matches!(glyph, Glyph::ShapeColor(..)) { 48 } else { 34 };
+                self.text_width(label) + d(inset)
+            }).max().unwrap_or(0);
             let top = (body - items.len() as i32 * d(SMALL_H) - (items.len() as i32 - 1) * d(4)) / 2;
             for (row, (cmd, glyph, label, tip)) in items.iter().enumerate() {
                 buttons.push(Button { cmd: *cmd, glyph: Some(*glyph), label: (*label).into(), tip, style: small_style, rect: (*x, top + row as i32 * d(SMALL_H + 4), width, d(SMALL_H)) });
@@ -256,6 +277,20 @@ impl PictureBar {
         let start = x; x += d(GROUP_PAD);
         large(&mut buttons, &mut x, Cmd::CropShape, Glyph::Yaru("shapes"), "Crop to Shape ▾", "Crop to Shape");
         group(&mut groups, &mut x, start, "");
+
+        if let Some((shape, part)) = facts.as_ref().and_then(|facts| facts.shape.as_ref().map(|shape| (shape, facts.part))) {
+            let start = x; x += d(GROUP_PAD);
+            let outline = (Cmd::ShapeOutline, Glyph::ShapeColor(picture_shapes::part_color(shape, part, false), false), "Shape Outline", "Shape Outline");
+            if part.map_or_else(|| shape_outline::supports_arrows(&shape.preset), |part| !picture_shapes::part_has_fill(shape, part)) {
+                column(&mut buttons, &mut x, &[outline]);
+            } else {
+                column(&mut buttons, &mut x, &[
+                    (Cmd::ShapeFill, Glyph::ShapeColor(picture_shapes::part_color(shape, part, true), true), "Shape Fill", "Shape Fill"),
+                    outline,
+                ]);
+            }
+            group(&mut groups, &mut x, start, "Colors");
+        }
 
         // Wrapping styles: one large button each, as Word's gallery shows them.
         let start = x; x += d(GROUP_PAD);
@@ -397,6 +432,9 @@ impl PictureBar {
                 _ => {
                     let lh = dc.get_text_extent(&crate::i18n::text(&(&b.label))).1;
                     dc.draw_text(&crate::i18n::text(&(&b.label)), x + d(26), y + (bh - lh) / 2);
+                    if matches!(b.cmd, Cmd::ShapeFill | Cmd::ShapeOutline) {
+                        dc.draw_text("▾", x + bw - d(12), y + (bh - lh) / 2);
+                    }
                 }
             }
         }
@@ -424,6 +462,24 @@ fn wrap_icon(wrap: ImageWrap) -> &'static str {
 fn draw_glyph(pix: &mut Pixmap, glyph: Glyph, x: f32, y: f32, size: f32, enabled: bool) {
     match glyph {
         Glyph::Table(icon) => draw_icon(pix, icon, x, y, size, enabled),
+        Glyph::ShapeColor(color, fill) => {
+            let border = (80, 99, 121);
+            let rect = (x + size * 0.13, y + size * 0.14, size * 0.74, size * 0.70);
+            if let Some([r, g, b]) = color {
+                if fill {
+                    fill_round(pix, rect, size * 0.10, (r, g, b));
+                } else {
+                    stroke_round(pix, rect, size * 0.10, border, size * 0.23);
+                    stroke_round(pix, rect, size * 0.10, (r, g, b), size * 0.14);
+                }
+            }
+            if fill || color.is_none() {
+                stroke_round(pix, rect, size * 0.10, border, size * 0.07);
+            }
+            if color.is_none() {
+                line(pix, &[(rect.0, rect.1 + rect.3), (rect.0 + rect.2, rect.1)], border, size * 0.07);
+            }
+        }
         Glyph::Yaru(name) => {
             // Rasterized at the screen's resolution, as the shapes are drawn.
             let k = crate::crisp::scale();

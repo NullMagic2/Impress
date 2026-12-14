@@ -1,0 +1,82 @@
+name: Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Application version and package revision
+        required: true
+        default: '0.8.7-33'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Configure the native x64 compiler and Windows SDK
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual C++ build tools were not found' }
+          $setup = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          cmd /s /c "`"$setup`" -no_logo -arch=x64 -host_arch=x64 && set" | ForEach-Object {
+            if ($_ -match '^(PATH|INCLUDE|LIB|LIBPATH|VCINSTALLDIR|VCToolsInstallDir|VCToolsRedistDir|WindowsSdkDir|WindowsSDKVersion)=(.*)$') {
+              "$($Matches[1])=$($Matches[2])" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            }
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $clang = 'C:\Program Files\LLVM\bin'
+          if (-not (Test-Path "$clang\libclang.dll")) { throw 'The runner LLVM installation is missing libclang.dll' }
+          "LIBCLANG_PATH=$clang" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install Rust 1.93.1
+        run: |
+          rustup toolchain install 1.93.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup override set 1.93.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.cargo/registry
+          key: windows-rust1931-${{ hashFiles('Cargo.lock') }}
+      - name: Build the optimized application and converter
+        run: |
+          cargo build --release --locked --bin Impress --bin impress-convert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run native Windows Rust checks
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          cargo test --release --locked --workspace 2>&1 | Tee-Object dist/tests-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          'Rust workspace checks passed' | Set-Content dist/TESTS-PASSED.txt
+      - name: Create the portable Windows package
+        run: packaging/windows/build-package.ps1 -Version '${{ inputs.version }}'
+      - name: Exercise the packaged executables on Windows
+        run: packaging/windows/verify-package.ps1 -Version '${{ inputs.version }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-diagnostics
+          path: |
+            dist/
+            target/release/build/wxdragon-sys-*/output
+          if-no-files-found: ignore

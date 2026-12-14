@@ -106,3 +106,102 @@ fn inferred_language_survives_empty_lines_without_changing_existing_runs() {
     assert_eq!(e.typing_properties.proofing_language.as_deref(), Some("el-GR"));
     assert_eq!(e.paragraph(&first).unwrap(), &p);
 }
+
+#[test]
+fn enter_turns_a_completed_address_into_an_undoable_hyperlink() {
+    for (label, target) in [
+        ("www.example.org/λέξη?q=1#part", "https://www.example.org/λέξη?q=1#part"),
+        ("UOL.com.br", "https://UOL.com.br"),
+        ("https://example.org/λέξη?q=1#part", "https://example.org/λέξη?q=1#part"),
+    ] {
+        let mut doc = Document::default();
+        let text = format!("Πριν ({label}).");
+        let paragraph = Paragraph::plain(&text);
+        let id = paragraph.id.clone();
+        doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+        let mut editor = EditorState::new(doc.clone());
+        editor.set_caret(id.clone(), text.len());
+        editor.split_paragraph().unwrap();
+
+        let paragraph = editor.paragraph(&id).unwrap();
+        let [Inline::Text(before), Inline::Hyperlink(link), Inline::Text(after)] =
+            paragraph.content.as_slice()
+        else { panic!("Expected the URL between plain text and punctuation"); };
+        assert_eq!(before.text, "Πριν (");
+        assert_eq!(link.target, target);
+        assert_eq!(model::inline_text(&link.content), label);
+        assert_eq!(after.text, ").");
+        assert_eq!(editor.focus_position().unwrap().byte_offset, 0);
+        assert!(editor.undo());
+        assert_eq!(editor.document, doc);
+        assert!(editor.redo());
+    }
+}
+
+#[test]
+fn enter_inside_an_address_does_not_link_a_partial_url() {
+    let mut doc = Document::default();
+    let paragraph = Paragraph::plain("www.example.org/path");
+    let id = paragraph.id.clone();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let mut editor = EditorState::new(doc);
+    editor.set_caret(id.clone(), "www.example.org".len());
+    editor.split_paragraph().unwrap();
+    assert!(matches!(editor.paragraph(&id).unwrap().content.as_slice(), [Inline::Text(_)]));
+}
+
+#[test]
+fn a_custom_link_label_replaces_the_selection_in_one_undo_step() {
+    let (mut editor, id) = sample(None);
+    editor.set_caret(id.clone(), "Body ".len());
+    editor.extend_selection(id.clone(), "Body αβ".len());
+    let before = editor.document.clone();
+    editor.insert_hyperlink_with_label("https://example.org", "Example").unwrap();
+    let [Inline::Text(prefix), Inline::Hyperlink(link)] = editor.paragraph(&id).unwrap().content.as_slice()
+    else { panic!("Expected a custom link label after the unchanged prefix"); };
+    assert_eq!(prefix.text, "Body ");
+    assert_eq!(link.target, "https://example.org");
+    assert_eq!(model::inline_text(&link.content), "Example");
+    assert!(editor.undo());
+    assert_eq!(editor.document, before);
+}
+
+#[test]
+fn typing_space_links_the_finished_url_but_not_the_space() {
+    let mut doc = Document::default();
+    let text = "Βλ. (www.example.org/Greek%20lesson.pdf).";
+    let paragraph = Paragraph::plain(text);
+    let id = paragraph.id.clone();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let mut editor = EditorState::new(doc.clone());
+    editor.set_caret(id.clone(), text.len());
+    editor.insert_text(" ").unwrap();
+    let [Inline::Text(before), Inline::Hyperlink(link), Inline::Text(after)] =
+        editor.paragraph(&id).unwrap().content.as_slice() else { panic!("Expected the URL to be linked"); };
+    assert_eq!(before.text, "Βλ. (");
+    assert_eq!(link.target, "https://www.example.org/Greek%20lesson.pdf");
+    assert_eq!(model::inline_text(&link.content), "www.example.org/Greek%20lesson.pdf");
+    assert_eq!(after.text, "). ");
+    assert_eq!(editor.focus_position().unwrap().byte_offset, text.len() + 1);
+    assert!(editor.undo());
+    assert_eq!(editor.document, doc);
+    assert!(editor.redo());
+}
+
+#[test]
+fn removing_a_bare_domain_hyperlink_does_not_recreate_it_on_space_or_enter() {
+    let (mut editor, id) = sample(None);
+    editor.set_caret(id.clone(), "Body αβ".len());
+    editor.insert_text(" UOL.com.br").unwrap();
+    editor.insert_text(" ").unwrap();
+    let link = editor.paragraph(&id).unwrap().content.iter().find_map(|inline| match inline {
+        Inline::Hyperlink(link) => Some(link.id.clone()), _ => None,
+    }).unwrap();
+    editor.remove_hyperlink(&id, &link).unwrap();
+    let at = editor.paragraph_text(&id).unwrap().find("UOL.com.br").unwrap() + "UOL.com.br".len();
+    editor.set_caret(id.clone(), at);
+    editor.insert_text(" ").unwrap();
+    editor.set_caret(id.clone(), at);
+    editor.split_paragraph().unwrap();
+    assert!(editor.paragraph(&id).unwrap().content.iter().all(|inline| matches!(inline, Inline::Text(_))));
+}

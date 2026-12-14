@@ -10,3 +10,5 @@ model = { package = "core", path = "../core" }
 format = { path = "../format" }
 typst-syntax = "0.15.1"
 codex = "0.3.0"
+render = { path = "../render" }
+unicode-segmentation.workspace = true

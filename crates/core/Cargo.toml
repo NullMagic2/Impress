@@ -17,3 +17,4 @@ sxd-document = "0.3.2"
 sxd-xpath = "0.4.2"
 base64 = "0.22"
 image.workspace = true
+url = "2.5.8"

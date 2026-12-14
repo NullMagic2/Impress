@@ -96,6 +96,8 @@ pub struct WxCanvasRenderer {
     prefetched: Option<(usize, ViewportState)>,
     pool: Option<Arc<rayon::ThreadPool>>,
     #[cfg(test)] tiles_rendered: usize,
+    /// View pixels painted by `compose_area` since the last reset.
+    #[cfg(test)] composed_pixels: f32,
 }
 
 /// Read-only inputs of tile rasterization, shared by the worker threads.
@@ -118,6 +120,7 @@ impl WxCanvasRenderer {
                 .and_then(|n| rayon::ThreadPoolBuilder::new().num_threads(n.get().clamp(1, 8))
                     .thread_name(|i| format!("canvas-{i}")).build().ok()).map(Arc::new),
             #[cfg(test)] tiles_rendered: 0,
+            #[cfg(test)] composed_pixels: 0.0,
         }
     }
 
@@ -171,6 +174,37 @@ impl WxCanvasRenderer {
         let reduction = 1.0 / f64::from(pixel_scale.max(1.0));
         self.cairo.as_ref().is_some_and(|c| c.paint(dc.dc_ptr() as *mut std::ffi::c_void, reduction))
     }
+
+    /// Produces the next frame outside a paint event and hands it to the
+    /// native surface, so the caller can invalidate only what changed.
+    /// Returns the changed view-pixel area (empty when nothing changed), or
+    /// `None` when no surface of this size exists yet; then a normal paint
+    /// must run. `incomplete()` tells whether tiles are still missing.
+    pub fn prepare(&mut self, document: &Arc<VectorDocument>, viewport: &ViewportState,
+        overlay: &CanvasOverlay) -> Option<Rect> {
+        let width = viewport.viewport_px.width.max(1.0).round() as u32;
+        let height = viewport.viewport_px.height.max(1.0).round() as u32;
+        if width > 8192 || height > 8192 { return None; }
+        #[cfg(target_os = "linux")]
+        let ready = self.cairo.as_ref().is_some_and(|c| c.size() == (width, height));
+        #[cfg(not(target_os = "linux"))]
+        let ready = self.bitmap.as_ref().is_some_and(|b| b.get_width() == width as i32 && b.get_height() == height as i32);
+        if !ready { return None; }
+        self.paint(document, viewport, overlay, width, height)?;
+        #[cfg(target_os = "linux")]
+        if let (Some(frame), Some(cairo)) = (self.frame.as_ref(), self.cairo.as_mut()) {
+            match &self.present {
+                Present::Patches { shift: (0, 0), rects } => cairo.update(frame, Some(rects)),
+                _ => cairo.update(frame, None),
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        self.present_frame(width, height, true);
+        Some(changed_area(&self.present, Rect::new(0.0, 0.0, width as f32, height as f32)))
+    }
+
+    /// Visible tiles were still missing from the last frame.
+    pub fn incomplete(&self) -> bool { self.incomplete }
 
     /// Rasterizes tiles of the screens just above and below the current view
     /// while the canvas is idle, so Page Up/Down finds them ready. Returns
@@ -343,26 +377,32 @@ impl WxCanvasRenderer {
             None if same_view => Some(Vec::new()),
             None => None,
         };
+        // View areas of the base rebuilt below while the frame stays on it.
+        let mut repaired = Vec::new();
         if !reusable || !self.damaged.is_empty() || self.incomplete {
-            if same_view {
-                changed = Some(self.damaged.iter().filter_map(|&(index, rect)| rects.get(index).map(|page|
+            let to_view = |list: &[(usize, Rect)]| -> Vec<Rect> {
+                list.iter().filter_map(|&(index, rect)| rects.get(index).map(|page|
                     pixel_rect(Rect::new(page.x + rect.x, page.y + rect.y, rect.width, rect.height).intersection(view))))
-                    .filter(|r| !r.is_empty()).collect());
-            }
+                    .filter(|r| !r.is_empty()).collect()
+            };
+            let damaged = to_view(&self.damaged);
+            if same_view { changed = Some(damaged.clone()); }
+            // With the view unchanged, an edit rebuilds only the areas it
+            // damaged: a full-screen fill and copy per keystroke is tens of
+            // megabytes on a HiDPI screen.
+            let partial = same_view && self.frame_on_base;
             let mut pixmap = match self.base.take() {
                 Some(base) if sized(&base) => base.pixmap,
                 _ => Pixmap::new(width, height)?,
             };
-            let fresh = self.compose(&mut pixmap, document, &rects, view);
+            let fresh = self.compose(&mut pixmap, document, &rects, view, partial.then_some(damaged.as_slice()));
             // Tiles that replaced blank paper differ on screen as well.
-            if let Some(changed) = changed.as_mut() {
-                changed.extend(fresh.iter().filter_map(|&(index, rect)| rects.get(index).map(|page|
-                    pixel_rect(Rect::new(page.x + rect.x, page.y + rect.y, rect.width, rect.height).intersection(view))))
-                    .filter(|r| !r.is_empty()));
-            }
+            let fresh = to_view(&fresh);
+            if let Some(changed) = changed.as_mut() { changed.extend(fresh.iter().copied()); }
+            if partial { repaired = damaged.into_iter().chain(fresh).collect(); }
             self.evict(&rects, view);
             self.base = Some(Base { document: key, viewport: *viewport, rects, pixmap });
-            self.frame_on_base = false;
+            self.frame_on_base = partial;
         }
         self.damaged.clear();
 
@@ -375,10 +415,10 @@ impl WxCanvasRenderer {
             _ => (Pixmap::new(width, height)?, false),
         };
         let base = self.base.as_ref()?;
-        match (reused, self.overlay_bounds) {
-            (true, Some(previous)) => restore_rect(&mut frame, &base.pixmap, previous),
-            (true, None) => {}
-            (false, _) => frame.data_mut().copy_from_slice(base.pixmap.data()),
+        if reused {
+            for rect in self.overlay_bounds.iter().chain(&repaired) { restore_rect(&mut frame, &base.pixmap, *rect); }
+        } else {
+            frame.data_mut().copy_from_slice(base.pixmap.data());
         }
         self.frame_on_base = true;
         let rects = base.rects.clone();
@@ -418,24 +458,41 @@ impl WxCanvasRenderer {
 
     /// Paints the workspace, page shadows and visible page tiles. Tiles not
     /// ready within the frame budget keep their previous pixels, when available.
-    /// Newly exposed areas start as paper. Returns the tiles
-    /// rasterized for this frame.
-    fn compose(&mut self, base: &mut Pixmap, document: &VectorDocument, rects: &[Rect], view: Rect) -> Vec<(usize, Rect)> {
+    /// Newly exposed areas start as paper. With `only` (view pixels), the
+    /// rest of `base` is already current: just those areas and the tiles
+    /// rasterized now are painted again. Returns the tiles rasterized for
+    /// this frame.
+    fn compose(&mut self, base: &mut Pixmap, document: &VectorDocument, rects: &[Rect], view: Rect,
+        only: Option<&[Rect]>) -> Vec<(usize, Rect)> {
         let wanted = self.missing_tiles(document, rects, view, view);
         let (fresh, remaining) = self.fill_tiles(document, rects, &wanted, self.budget.map(|b| Instant::now() + b));
         self.incomplete = remaining > 0;
-        base.fill(sk_color(WORKSPACE));
+        let areas: Vec<Rect> = match only {
+            None => vec![view],
+            Some(areas) => areas.iter().copied().chain(fresh.iter().filter_map(|&(index, rect)| rects.get(index)
+                .map(|page| pixel_rect(Rect::new(page.x + rect.x, page.y + rect.y, rect.width, rect.height)))))
+                .map(|rect| rect.intersection(view)).filter(|rect| !rect.is_empty()).collect(),
+        };
+        for area in areas { self.compose_area(base, rects, area); }
+        fresh
+    }
+
+    /// Paints one view area of the base from the workspace up, using only
+    /// cached tiles.
+    fn compose_area(&mut self, base: &mut Pixmap, rects: &[Rect], area: Rect) {
+        #[cfg(test)] { self.composed_pixels += area.width * area.height; }
+        fill_rect(base, area, WORKSPACE);
         let tile = self.tile;
         let shadow_start = self.page_window.start.saturating_sub(1);
         let shadow_end = (self.page_window.end + 1).min(rects.len());
         for index in shadow_start..shadow_end {
             let page = rects[index];
             let shadow = Rect::new(page.x - 4.0, page.y - 2.0, page.width + 8.0, page.height + 10.0);
-            if !rects_intersect(shadow, view) { continue; }
-            fill_rect(base, shadow.intersection(view), PAGE_SHADOW);
+            if !rects_intersect(shadow, area) { continue; }
+            fill_rect(base, shadow.intersection(area), PAGE_SHADOW);
             if !self.page_window.contains(&index) { continue; }
             let (page_w, page_h) = page_pixels(page);
-            let visible = page_rect_local(page, view);
+            let visible = page_rect_local(page, area);
             if visible.is_empty() { continue; }
             fill_rect(base, Rect::new(page.x + visible.x, page.y + visible.y, visible.width, visible.height), Color::WHITE);
             let (tx0, ty0) = (visible.x as u32 / tile, visible.y as u32 / tile);
@@ -445,11 +502,10 @@ impl WxCanvasRenderer {
                     let PageTiles { tiles, stale, .. } = &mut self.pages[index];
                     let Some(entry) = tiles.get_mut(&(tx, ty)).or_else(|| stale.get_mut(&(tx, ty))) else { continue; };
                     entry.used = self.clock;
-                    blit(base, &entry.pixmap, page.x as i32 + (tx * tile) as i32, page.y as i32 + (ty * tile) as i32);
+                    blit(base, &entry.pixmap, page.x as i32 + (tx * tile) as i32, page.y as i32 + (ty * tile) as i32, area);
                 }
             }
         }
-        fresh
     }
 
     fn retain_page_window(&mut self, document: &VectorDocument, rects: &[Rect], view: Rect, document_changed: bool) {
@@ -723,6 +779,17 @@ fn same_command(a: &DrawCommand, b: &DrawCommand) -> bool {
     }
 }
 
+/// The view area a `Present` changes: all of it after a scroll or a full
+/// frame, otherwise the bounds of its patches (empty when there are none).
+fn changed_area(present: &Present, view: Rect) -> Rect {
+    match present {
+        Present::Patches { shift: (0, 0), rects } => rects.iter().copied()
+            .fold(None, |area, rect| union_rect(area, Some(rect.intersection(view))))
+            .unwrap_or(Rect::new(0.0, 0.0, 0.0, 0.0)),
+        _ => view,
+    }
+}
+
 /// View strips uncovered when the previous frame moves by `(dx, dy)`.
 fn exposed(view: Rect, dx: f32, dy: f32) -> Vec<Rect> {
     let mut strips = Vec::new();
@@ -751,14 +818,16 @@ fn page_rect_local(page: Rect, view: Rect) -> Rect {
 }
 
 /// Copies the inside of an opaque tile (without its apron) into the frame at
-/// an integer offset.
-fn blit(target: &mut Pixmap, tile: &Pixmap, x: i32, y: i32) {
+/// an integer offset, within `clip` (view pixels).
+fn blit(target: &mut Pixmap, tile: &Pixmap, x: i32, y: i32, clip: Rect) {
     let (tw, th) = (target.width() as i32, target.height() as i32);
     let apron = APRON as i32;
     let stride = tile.width() as i32;
     let (sw, sh) = (stride - 2 * apron, tile.height() as i32 - 2 * apron);
-    let (x0, y0) = (x.max(0), y.max(0));
-    let (x1, y1) = ((x + sw).min(tw), (y + sh).min(th));
+    let (cx0, cy0) = (clip.x.floor().max(0.0) as i32, clip.y.floor().max(0.0) as i32);
+    let (cx1, cy1) = ((clip.max_x().ceil() as i32).min(tw), (clip.max_y().ceil() as i32).min(th));
+    let (x0, y0) = (x.max(cx0), y.max(cy0));
+    let (x1, y1) = ((x + sw).min(cx1), (y + sh).min(cy1));
     if x0 >= x1 || y0 >= y1 { return; }
     let bytes = (x1 - x0) as usize * 4;
     let source = tile.data();
@@ -798,9 +867,6 @@ fn rects_intersect(a: Rect, b: Rect) -> bool {
 
 fn scene_color(paint: &ScenePaint) -> Color {
     match paint { ScenePaint::Solid(color) => *color }
-}
-fn sk_color(color: Color) -> tiny_skia::Color {
-    tiny_skia::Color::from_rgba8(byte(color.r), byte(color.g), byte(color.b), byte(color.a))
 }
 fn solid_paint(color: Color) -> Paint<'static> {
     let mut paint = Paint::default();

@@ -29,8 +29,11 @@ pub use columns::{ColumnLayout, ColumnPreset, ColumnScope, DEFAULT_COLUMN_SPACIN
 mod objects;
 mod picture_caption;
 mod floating_pictures;
+mod text_boxes;
 mod picture_rotation;
 pub use picture_rotation::{normalized_degrees, rotated_bounds};
+mod shape_bitmap;
+pub use shape_bitmap::{encode_shape, OutlinePattern, OutlineWeight, ShapeAppearance, ShapeArrow};
 pub mod equation_input;
 pub mod clipboard;
 pub use clipboard::{ClipboardFragment, ClipboardParagraph, ClipboardReferences, ClipboardResource};
@@ -292,6 +295,9 @@ impl EditorState {
         let before = self.paragraph(&position.node_id).cloned().ok_or("caret paragraph not found")?;
         let mut after = before.clone();
         insert_text_into_paragraph(&mut after, position.byte_offset, text, &self.typing_properties, self.typing_style.as_ref())?;
+        let linked = text == " " && before_selection.as_ref().is_some_and(Selection::is_collapsed)
+            && paragraph_break::link_at_terminator(&after.content, &paragraph_flat_text(&before), position.byte_offset)
+                .is_some_and(|content| { after.content = content.into(); true });
         let new_offset = position.byte_offset + text.len();
         self.replace_paragraph(&after)?;
         mutations.push(Mutation::AnchorsTransformed{mapping:anchor_maps::AnchorMapping::Replace{paragraph:position.node_id.clone(),start:position.byte_offset,end:position.byte_offset,inserted:text.len()},suppress:1});
@@ -301,7 +307,7 @@ impl EditorState {
             "Typing",
             mutations,
             before_selection,
-            Some(CoalesceKey::Typing(after.id.clone())),
+            (!linked).then(|| CoalesceKey::Typing(after.id.clone())),
         )?;
         Ok(())
     }
@@ -1269,7 +1275,9 @@ impl EditorState {
             }None
         }
         let value=self.focus_position().and_then(|p|self.paragraph(&p.node_id).and_then(|para|at(&para.content,p.byte_offset.saturating_sub(1),&mut 0)));
-        let(style,properties)=value.unwrap_or_default();self.typing_style=style;self.typing_properties=properties;
+        let(style,mut properties)=value.unwrap_or_default();
+        properties.suppress_implicit_link = false;
+        self.typing_style=style;self.typing_properties=properties;
     }
 
     fn move_selection_to(&mut self, mut target: DocumentPosition, extend: bool) {

@@ -16,10 +16,20 @@ pub struct SourceText {
     pub character: model::CharacterProperties,
 }
 
+/// One insertion boundary in main-source bytes and page coordinates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SourceCaret {
+    pub byte: usize,
+    pub top: Point,
+    pub bottom: Point,
+    /// Prefer the start of the new visual line when the source byte is shared.
+    pub leading: bool,
+}
+
 fn hex(paint: &Paint) -> Option<String> {
     match paint { Paint::Solid(c) => Some(c.to_hex().to_string()), _ => None }
 }
-fn rectangle(matrix: Affine2D, x: f32, y: f32, w: f32, h: f32) -> Rect {
+pub(super) fn rectangle(matrix: Affine2D, x: f32, y: f32, w: f32, h: f32) -> Rect {
     let points = [Point::new(x,y),Point::new(x+w,y),Point::new(x,y+h),Point::new(x+w,y+h)].map(|p|matrix.map_point(p));
     let x = points.iter().map(|p|p.x).fold(f32::INFINITY,f32::min);
     let y = points.iter().map(|p|p.y).fold(f32::INFINITY,f32::min);
@@ -68,9 +78,10 @@ pub(super) fn paragraph_index(world: &impl World) -> ParagraphIndex {
     index
 }
 
-pub(super) fn inspect(frame: &Frame, world: &impl World, paragraphs: &ParagraphIndex) -> Vec<SourceText> {
+pub(super) fn inspect(frame: &Frame, world: &impl World, paragraphs: &ParagraphIndex) -> (Vec<SourceText>, Vec<SourceCaret>) {
     let mut text = Vec::new(); let mut backgrounds = Vec::new();
-    walk(frame,Affine2D::IDENTITY,world,paragraphs,&mut text,&mut backgrounds,&mut HashMap::new());
+    let mut carets = Vec::new();
+    walk(frame,Affine2D::IDENTITY,world,paragraphs,&mut text,&mut backgrounds,&mut HashMap::new(), &mut carets);
     for run in &mut text {
         if run.character.highlight.as_deref()==Some("pending") {
             let middle=Point::new(run.bounds.x+run.bounds.width/2.0,run.bounds.y+run.bounds.height/2.0);
@@ -79,16 +90,16 @@ pub(super) fn inspect(frame: &Frame, world: &impl World, paragraphs: &ParagraphI
                 && middle.y>=bounds.y && middle.y<=bounds.y+bounds.height).map(|(_,color)|color.clone());
         }
     }
-    text
+    (text, carets)
 }
-fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &ParagraphIndex, out: &mut Vec<SourceText>, backgrounds: &mut Vec<(Rect,String)>, cache: &mut SpanCache) {
+fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &ParagraphIndex, out: &mut Vec<SourceText>, backgrounds: &mut Vec<(Rect,String)>, cache: &mut SpanCache, carets: &mut Vec<SourceCaret>) {
     for (point,item) in frame.items() {
         let positioned=Affine2D::translation(point.x.to_pt() as f32,point.y.to_pt() as f32).then(parent);
         match item {
             FrameItem::Group(group) => {
                 let t=group.transform;
                 let matrix=Affine2D {sx:t.sx.get() as f32,kx:t.kx.get() as f32,ky:t.ky.get() as f32,sy:t.sy.get() as f32,tx:t.tx.to_pt() as f32,ty:t.ty.to_pt() as f32};
-                walk(&group.frame,matrix.then(positioned),world,paragraphs,out,backgrounds,cache);
+                walk(&group.frame,matrix.then(positioned),world,paragraphs,out,backgrounds,cache,carets);
             }
             FrameItem::Shape(shape,_) => if let (Geometry::Rect(size),Some(fill))=(&shape.geometry,&shape.fill) {
                 if let Some(color)=hex(fill) { backgrounds.push((rectangle(positioned,0.0,0.0,size.x.to_pt() as f32,size.y.to_pt() as f32),color)); }
@@ -99,7 +110,11 @@ fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &Paragr
                 let mut language=item.lang.as_str().to_owned();
                 if let Some(region)=item.region { language.push('-');language.push_str(&region.as_str()); }
                 let mut advance=0.0;
-                for glyph in &item.glyphs {
+                let rtl = item.glyphs.windows(2).find(|pair| pair[0].range.start != pair[1].range.start)
+                    .is_some_and(|pair| pair[0].range.start > pair[1].range.start);
+                let mut glyphs = item.glyphs.iter();
+                let mut last_cluster = None;
+                while let Some(glyph) = glyphs.next() {
                     let width=glyph.x_advance.at(item.size).to_pt() as f32;
                     let (span,(underline,highlight))=cache.entry(glyph.span.0).or_insert_with(||
                         (world.range(glyph.span.0),wrappers(world,glyph.span.0))).clone();
@@ -107,6 +122,21 @@ fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &Paragr
                         let start=(span.start+usize::from(glyph.span.1)).min(span.end);
                         start..(start+glyph.range().len()).min(span.end)
                     });
+                    // A mark and its base can share one source range. Only
+                    // the first glyph in the cluster owns its boundaries.
+                    if let Some(range) = range.as_ref().filter(|r| !r.is_empty())
+                        && last_cluster != Some((glyph.span, glyph.range.start)) {
+                        let mut cluster_width = width;
+                        for other in glyphs.clone().take_while(|other| other.range == glyph.range && other.span == glyph.span) {
+                            cluster_width += other.x_advance.at(item.size).to_pt() as f32;
+                        }
+                        let (head, tail) = if rtl { (advance + cluster_width, advance) } else { (advance, advance + cluster_width) };
+                        for (byte, x, leading) in [(range.start, head, true), (range.end, tail, false)] {
+                            carets.push(SourceCaret { byte, leading,
+                                top: positioned.map_point(Point::new(x, -size * 0.85)),
+                                bottom: positioned.map_point(Point::new(x, size * 0.25)) });
+                        }
+                    }
                     let bounds=rectangle(positioned,advance,-size*0.85,width.max(size*0.15),size*1.15);
                     let ink_edges = item.font.ttf().glyph_bounding_box(ttf_parser::GlyphId(glyph.id)).map(|b| {
                         let scale = size / item.font.units_per_em() as f32;
@@ -133,6 +163,7 @@ fn walk(frame: &Frame, parent: Affine2D, world: &impl World, paragraphs: &Paragr
                         let x=last.bounds.x.min(record.bounds.x);let right=last.bounds.max_x().max(record.bounds.max_x());
                         last.bounds.x=x;last.bounds.width=right-x;
                     } else {out.push(record);}
+                    last_cluster = Some((glyph.span, glyph.range.start));
                     advance+=width;
                 }
             }

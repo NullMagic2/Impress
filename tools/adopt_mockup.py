@@ -77,7 +77,9 @@ def adopt(env):
     }
     # Mockup-only buttons whose command exists although no historical button does.
     mockup_actions={'link_button':'InsertLink', 'cross_reference_button':'CrossReference', 'caption_cross_reference_button':'CrossReference', 'auto_compile_button':'AutoCompileSource','clear_cache_button':'RegenerateSource','track_changes_button':'TrackChanges','update_toc_button':'ContentsUpdate','toc_add_text_button':'ContentsLevel','zoom_dialog_button':'ZoomDialog','insert_citation_button':'CitationManager','date_time_button':'InsertField(2)',
-        'shapes_button':'InsertShape', 'chart_button':'InsertChart',
+        # Layout > Page Setup: dropdowns of margin presets, orientations and paper sizes.
+        'margins_button':'PageMargins', 'orientation_button':'PageOrientation', 'page_size_button':'PageSize',
+        'shapes_button':'InsertShape', 'chart_button':'InsertChart', 'text_box_button':'InsertTextBox',
         'insert_caption_button':'InsertCaption', 'home_replace_button':'OpenReplace',
         # Word's footnote commands: insert and edit on the page, step through notes.
         'insert_footnote_button':'InsertNote(false)','insert_endnote_button':'InsertNote(true)',

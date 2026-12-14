@@ -712,7 +712,8 @@ fn parse_character_properties(rpr: Option<&XmlNode>, context: &ImportContext) ->
 }
 
 fn append_run(paragraph: &mut Paragraph, run: &XmlNode, context: &ImportContext) {
-    let props = parse_character_properties(run.child("w:rPr"), context);
+    let mut props = parse_character_properties(run.child("w:rPr"), context);
+    props.suppress_implicit_link = run.attr("il:plain") == Some("1");
     if let Some(drawing) = run.child("w:drawing") {
         if let Some(image) = parse_drawing_image(drawing, context) {
             if let Some(anchor)=find_descendant(drawing,"wp:anchor") {

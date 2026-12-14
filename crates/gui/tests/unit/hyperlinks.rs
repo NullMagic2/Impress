@@ -60,6 +60,40 @@ fn url_validation_keeps_email_and_web_urls_and_rejects_commands() {
 }
 
 #[test]
+fn entered_www_address_links_at_the_caret_with_the_typed_label() {
+    let label = "www.example.org/λέξη?q=1#part";
+    let target = entered_web_address(label).unwrap();
+    assert_eq!(target, format!("https://{label}"));
+    assert!(entered_web_address("www.example.org@other.example").is_err());
+    assert!(entered_web_address("www.").is_err());
+    assert_eq!(
+        entered_web_address("mailto:person@example.org").unwrap(),
+        "mailto:person@example.org"
+    );
+
+    let mut doc = Document::default();
+    let paragraph = Paragraph::plain("Πριν μετά");
+    let id = paragraph.id.clone();
+    doc.sections[0].blocks = vec![Block::Paragraph(paragraph)].into();
+    let mut editor = editor::EditorState::new(doc);
+    let offset = "Πριν ".len();
+    editor.set_caret(id.clone(), offset);
+    editor.insert_hyperlink_with_label(&target, label).unwrap();
+
+    let paragraphs = model::document_paragraphs(&editor.document);
+    let [Inline::Text(before), Inline::Hyperlink(link), Inline::Text(after)] =
+        paragraphs[0].content.as_slice()
+    else {
+        panic!("Expected a link between the existing runs");
+    };
+    assert_eq!(before.text, "Πριν ");
+    assert_eq!(link.target.as_str(), target.as_ref());
+    assert_eq!(model::inline_text(&link.content), label);
+    assert_eq!(after.text, "μετά");
+    assert_eq!(editor.selection.as_ref().unwrap().focus.byte_offset, offset + label.len());
+}
+
+#[test]
 fn bare_url_wraps_after_a_label_but_copies_and_opens_as_one_address() {
     let url = format!("https://example.org/{}?utm_source=test#page=8", "abcdef12345".repeat(30));
     let prefix = "Σύνδεση: ";
@@ -81,5 +115,58 @@ fn bare_url_wraps_after_a_label_but_copies_and_opens_as_one_address() {
     editor.set_caret(id.clone(), prefix.len());
     editor.extend_selection(id, prefix.len() + url.len());
     assert_eq!(editor.selected_text().as_deref(), Some(url.as_str()));
-    assert!(!LinkHit { target: url, hyphenation: false }.follows(false, true));
+    assert!(!LinkHit { target: url, hyphenation: false, location: None }.follows(false, true));
+}
+
+#[test]
+fn addresses_with_spaces_keep_their_display_text_and_encode_the_destination() {
+    assert_eq!(entered_web_address("UOL.com.br").unwrap(), "https://UOL.com.br");
+    assert_eq!(entered_web_address("UOL.com.br/a b").unwrap(), "https://UOL.com.br/a%20b");
+    assert!(entered_web_address("worksheet.docx").is_err());
+    assert_eq!(
+        entered_web_address(" www.example.org/Greek lesson.pdf?q=two words&x=a%20b#page 4 ").unwrap(),
+        "https://www.example.org/Greek%20lesson.pdf?q=two%20words&x=a%20b#page%204",
+    );
+    assert!(entered_web_address("https://exam ple.org/path").is_err());
+}
+
+#[test]
+fn right_click_identity_edits_and_unlinks_a_url_without_losing_its_format() {
+    use format::DocumentFormat;
+    let url = "https://example.org/real-target";
+    let (mut doc, id, start, _) = document();
+    let Block::Paragraph(p) = &mut doc.sections[0].blocks[0] else { unreachable!() };
+    let Inline::Hyperlink(h) = &mut p.content[1] else { unreachable!() };
+    let Inline::Text(run) = &mut h.content[0] else { unreachable!() };
+    run.text = url.into();
+    run.properties.bold = Some(true);
+    let scene = layout::LayoutEngine::default().layout_document(&doc).unwrap();
+    let viewport = ViewportState::default();
+    let hit = target_at(&doc, &scene, &viewport, point(&scene, &viewport, &id, start + 3, 0.5)).unwrap();
+    let link = hit.location.unwrap();
+    let mut editor = editor::EditorState::new(doc);
+    editor.set_caret(link.paragraph.clone(), start + 2);
+    editor.update_hyperlink(&link.paragraph, &link.link, url, "Νέα ετικέτα").unwrap();
+    let edited = link.resolve(&editor.document).unwrap();
+    assert_eq!(model::inline_text(&edited.content), "Νέα ετικέτα");
+    assert!(matches!(&edited.content[0], Inline::Text(run) if run.properties.bold == Some(true)));
+    assert!(editor.undo());
+    editor.remove_hyperlink(&link.paragraph, &link.link).unwrap();
+    assert!(link.resolve(&editor.document).is_none());
+    let text = format!("Before {url} after");
+    assert_eq!(editor.paragraph_text(&link.paragraph).as_deref(), Some(text.as_str()));
+    let format = docx::DocxFormat;
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    format.export(&editor.document, &mut bytes).unwrap();
+    bytes.set_position(0);
+    let reopened = format.import(&mut bytes).unwrap();
+    for doc in [&editor.document, &reopened] {
+        let para = model::document_paragraphs(doc)[0];
+        assert!(matches!(&para.content[1], Inline::Text(run) if run.text == url && run.properties.bold == Some(true)
+            && run.properties.suppress_implicit_link));
+        let scene = layout::LayoutEngine::default().layout_document(doc).unwrap();
+        assert!(target_at(doc, &scene, &viewport, point(&scene, &viewport, &para.id.0, start + 3, 0.5)).is_none());
+    }
+    assert!(editor.undo());
+    assert!(link.resolve(&editor.document).is_some());
 }

@@ -617,7 +617,10 @@ fn text_run_props_xml(run: &TextRun) -> String {
 
 fn run_xml(run: &TextRun) -> String {
     let props = text_run_props_xml(run);
-    format!("<w:r>{props}<w:t xml:space=\"preserve\">{}</w:t></w:r>", xml_escape(&run.text))
+    let plain_url = if run.properties.suppress_implicit_link {
+        r#" xmlns:il="urn:impress:links:1" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="il" mc:PreserveAttributes="il:plain" il:plain="1""#
+    } else { "" };
+    format!("<w:r{plain_url}>{props}<w:t xml:space=\"preserve\">{}</w:t></w:r>", xml_escape(&run.text))
 }
 
 fn run_props_xml(p: &CharacterProperties) -> String {

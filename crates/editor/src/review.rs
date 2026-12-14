@@ -64,24 +64,112 @@ impl EditorState {
     /// Keep the selected runs and their formatting when assigning a link.
     pub fn insert_hyperlink(&mut self, target: &str) -> Result<(), String> {
         let target = target.trim();
+        self.insert_link_content(target, target, false)
+    }
+
+    /// Insert a hyperlink with a custom label, replacing any selected text.
+    pub fn insert_hyperlink_with_label(&mut self, target: &str, label: &str) -> Result<(), String> {
+        self.insert_link_content(target, label, true)
+    }
+
+    /// Update one semantic link rather than wrapping whichever text is selected.
+    pub fn update_hyperlink(&mut self, paragraph: &NodeId, id: &NodeId, target: &str, label: &str) -> Result<(), String> {
+        if target.is_empty() || label.is_empty() { return Err("Enter a link target".into()); }
+        self.change_hyperlink(paragraph, id, "Edit link", |link| {
+            let mut after = link.clone();
+            after.target = target.into();
+            if inline_text(&link.content) != label {
+                let mut run = link.content.iter().find_map(|inline| match inline {
+                    Inline::Text(run) => Some(run.clone()), _ => None,
+                }).unwrap_or_else(|| TextRun::plain(""));
+                run.text = label.into();
+                run.properties.suppress_implicit_link = false;
+                after.content = vec![Inline::Text(run)].into();
+            }
+            vec![Inline::Hyperlink(after)]
+        })
+    }
+
+    pub fn remove_hyperlink(&mut self, paragraph: &NodeId, id: &NodeId) -> Result<(), String> {
+        self.change_hyperlink(paragraph, id, "Remove Hyperlink", |link| {
+            let mut content = link.content.clone().into_owned();
+            let label = inline_text(&content);
+            if !model::url_ranges(&label).is_empty() {
+                for item in &mut content {
+                    if let Inline::Text(run) = item { run.properties.suppress_implicit_link = true; }
+                }
+            }
+            content
+        })
+    }
+
+    fn change_hyperlink(&mut self, paragraph: &NodeId, id: &NodeId, label: &'static str,
+        mut transform: impl FnMut(&model::Hyperlink) -> Vec<Inline>) -> Result<(), String> {
+        fn replace(items: &mut Vec<Inline>, id: &NodeId, mut at: usize,
+            transform: &mut impl FnMut(&model::Hyperlink) -> Vec<Inline>) -> Option<(usize, usize, usize)> {
+            for index in 0..items.len() {
+                let len = inline_flat_len(&items[index]);
+                if let Inline::Hyperlink(link) = &mut items[index] {
+                    if &link.id == id {
+                        let replacement = transform(link);
+                        let inserted = flat_content_len(&replacement);
+                        items.splice(index..index + 1, replacement);
+                        return Some((at, at + len, inserted));
+                    }
+                    if let Some(change) = replace(&mut link.content, id, at, transform) { return Some(change); }
+                }
+                at += len;
+            }
+            None
+        }
+        let mut staged = self.clone();
+        let before = staged.paragraph(paragraph).cloned().ok_or("The hyperlink is no longer available.")?;
+        let mut after = before.clone();
+        let (start, end, inserted) = replace(&mut after.content, id, 0, &mut transform)
+            .ok_or("The hyperlink is no longer available.")?;
+        if after == before { return Ok(()); }
+        let mut changes = Vec::new();
+        staged.replace_paragraph(&after)?;
+        if paragraph_flat_text(&before) != paragraph_flat_text(&after) {
+            changes.push(Mutation::AnchorsTransformed { mapping: anchor_maps::AnchorMapping::Replace {
+                paragraph: paragraph.clone(), start, end, inserted,
+            }, suppress: 1 });
+            staged.set_caret(paragraph.clone(), start + inserted);
+        } else {
+            staged.reset_typing_properties_from_caret();
+        }
+        changes.push(Mutation::ParagraphChanged { id: paragraph.clone(), before, after });
+        staged.commit(label, changes, self.selection.clone(), None)?;
+        *self = staged;
+        Ok(())
+    }
+
+    fn insert_link_content(&mut self, target: &str, label: &str, replace_selection: bool) -> Result<(), String> {
+        let target = target.trim();
         if target.is_empty() { return Err("Enter a link target".into()); }
         self.selection_anchor_range()?;
         let selection = self.selection.clone().ok_or("Place the caret in the document first")?;
         let mut staged = self.clone();
         let mut changes = Vec::new();
-        for (id, start, end) in self.selected_paragraph_spans() {
-            if start == end && !selection.is_collapsed() { continue; }
+        if replace_selection {
+            staged.delete_selection_into(&mut changes)?;
+        }
+        let insert_label = replace_selection || selection.is_collapsed();
+        let spans = staged.selected_paragraph_spans();
+        if spans.is_empty() { return Err("Place the caret in the document first".into()); }
+        for (id, start, end) in spans {
+            if start == end && !insert_label { continue; }
             let before = staged.paragraph(&id).cloned().ok_or("Paragraph not found")?;
             let (head, tail) = split_content(&before.content, end)?;
             let (mut left, selected) = split_content(&head, start)?;
             let mut content = Vec::new();
-            if selection.is_collapsed() {
+            if insert_label {
                 content.push(Inline::Text(model::TextRun {
-                    id: NodeId::new(), text: target.into(),
+                    id: NodeId::new(), text: label.into(),
                     style: self.typing_style.clone(), properties: self.typing_properties.clone(),
                 }));
                 changes.push(Mutation::AnchorsTransformed {
-                    mapping: anchor_maps::AnchorMapping::Replace {paragraph: id.clone(), start, end, inserted: target.len()},
+                    mapping: anchor_maps::AnchorMapping::Replace {paragraph: id.clone(), start, end, inserted: label.len()},
                     suppress: 1,
                 });
             } else {
@@ -99,7 +187,7 @@ impl EditorState {
             let mut after = before.clone();
             after.content = left.into();
             staged.replace_paragraph(&after)?;
-            if selection.is_collapsed() { staged.set_caret(id.clone(), start + target.len()); }
+            if insert_label { staged.set_caret(id.clone(), start + label.len()); }
             changes.push(Mutation::ParagraphChanged { id, before, after });
         }
         if changes.is_empty() { return Err("Select text for the link".into()); }

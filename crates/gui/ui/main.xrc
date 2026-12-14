@@ -1136,6 +1136,16 @@
                                                     <tooltip>Clear direct formatting (Ctrl+M)</tooltip>
                                                   </object>
                                                 </object>
+                                                <object class="sizeritem">
+                                                  <option>0</option>
+                                                  <flag>wxALIGN_LEFT</flag>
+                                                  <object class="wxButton" name="select_objects_button">
+                                                    <label></label>
+                                                    <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
+                                                    <minsize>68,24</minsize>
+                                                    <tooltip>Select objects and show the Object Manager (Esc to exit)</tooltip>
+                                                  </object>
+                                                </object>
                                               </object>
                                             </object>
                                           </object>
@@ -1157,7 +1167,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_62">
+                                        <object class="wxStaticText" name="i18n_control_63">
                                           <label>Styles</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1251,7 +1261,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_66">
+                                        <object class="wxStaticText" name="i18n_control_67">
                                           <label>Typography</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1318,7 +1328,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_68">
+                                        <object class="wxStaticText" name="i18n_control_69">
                                           <label>Objects</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1395,7 +1405,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_71">
+                                        <object class="wxStaticText" name="i18n_control_72">
                                           <label>Editing</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1517,7 +1527,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_76">
+                                        <object class="wxStaticText" name="i18n_control_77">
                                           <label>Pages</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1577,7 +1587,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_78">
+                                        <object class="wxStaticText" name="i18n_control_79">
                                           <label>Tables</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1664,7 +1674,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_82">
+                                        <object class="wxStaticText" name="i18n_control_83">
                                           <label>Illustrations</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1751,7 +1761,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_86">
+                                        <object class="wxStaticText" name="i18n_control_87">
                                           <label>Links</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1838,7 +1848,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_90">
+                                        <object class="wxStaticText" name="i18n_control_91">
                                           <label>Header &amp; Footer</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -1883,8 +1893,7 @@
                                                 <label></label>
                                                 <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                 <minsize>62,78</minsize>
-                                                <enabled>0</enabled>
-                                                <tooltip>Insert text box — Not available in this alpha</tooltip>
+                                                <tooltip>Insert text box</tooltip>
                                               </object>
                                             </object>
                                             <object class="spacer">
@@ -1938,7 +1947,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_94">
+                                        <object class="wxStaticText" name="i18n_control_95">
                                           <label>Text</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2036,7 +2045,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_98">
+                                        <object class="wxStaticText" name="i18n_control_99">
                                           <label>Equation</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2097,7 +2106,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_100">
+                                        <object class="wxStaticText" name="i18n_control_101">
                                           <label>Code</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2156,8 +2165,7 @@
                                                 <label></label>
                                                 <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                 <minsize>62,78</minsize>
-                                                <enabled>0</enabled>
-                                                <tooltip>Margins — Not available in this alpha</tooltip>
+                                                <tooltip>Margins</tooltip>
                                               </object>
                                             </object>
                                             <object class="sizeritem">
@@ -2167,8 +2175,7 @@
                                                 <label></label>
                                                 <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                 <minsize>62,78</minsize>
-                                                <enabled>0</enabled>
-                                                <tooltip>Orientation — Not available in this alpha</tooltip>
+                                                <tooltip>Orientation</tooltip>
                                               </object>
                                             </object>
                                             <object class="sizeritem">
@@ -2178,8 +2185,7 @@
                                                 <label></label>
                                                 <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
                                                 <minsize>62,78</minsize>
-                                                <enabled>0</enabled>
-                                                <tooltip>Page size — Not available in this alpha</tooltip>
+                                                <tooltip>Page size</tooltip>
                                               </object>
                                             </object>
                                             <object class="sizeritem">
@@ -2221,7 +2227,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_106">
+                                        <object class="wxStaticText" name="i18n_control_107">
                                           <label>Page setup</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2311,7 +2317,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_110">
+                                        <object class="wxStaticText" name="i18n_control_111">
                                           <label>Page</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2426,7 +2432,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_111">
+                                        <object class="wxStaticText" name="i18n_control_112">
                                           <label>Paragraph</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2578,7 +2584,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_118">
+                                        <object class="wxStaticText" name="i18n_control_119">
                                           <label>Arrange</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2690,7 +2696,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_122">
+                                        <object class="wxStaticText" name="i18n_control_123">
                                           <label>Table of contents</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2798,7 +2804,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_127">
+                                        <object class="wxStaticText" name="i18n_control_128">
                                           <label>Footnotes</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2876,7 +2882,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_130">
+                                        <object class="wxStaticText" name="i18n_control_131">
                                           <label>Citations &amp; bibliography</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -2986,7 +2992,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_135">
+                                        <object class="wxStaticText" name="i18n_control_136">
                                           <label>Captions</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3087,7 +3093,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_139">
+                                        <object class="wxStaticText" name="i18n_control_140">
                                           <label>Index</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3210,7 +3216,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_144">
+                                        <object class="wxStaticText" name="i18n_control_145">
                                           <label>Proofing</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3349,7 +3355,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_151">
+                                        <object class="wxStaticText" name="i18n_control_152">
                                           <label>Comments</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3457,7 +3463,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_156">
+                                        <object class="wxStaticText" name="i18n_control_157">
                                           <label>Tracking</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3565,7 +3571,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_161">
+                                        <object class="wxStaticText" name="i18n_control_162">
                                           <label>Changes</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3626,7 +3632,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_163">
+                                        <object class="wxStaticText" name="i18n_control_164">
                                           <label>Compare</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3687,7 +3693,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_165">
+                                        <object class="wxStaticText" name="i18n_control_166">
                                           <label>Protect</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3800,7 +3806,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_170">
+                                        <object class="wxStaticText" name="i18n_control_171">
                                           <label>Views</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -3935,7 +3941,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_177">
+                                        <object class="wxStaticText" name="i18n_control_178">
                                           <label>Show</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4043,7 +4049,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_182">
+                                        <object class="wxStaticText" name="i18n_control_183">
                                           <label>Zoom</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4132,7 +4138,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_186">
+                                        <object class="wxStaticText" name="i18n_control_187">
                                           <label>Window</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4244,7 +4250,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_190">
+                                        <object class="wxStaticText" name="i18n_control_191">
                                           <label>Compile</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4354,7 +4360,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_195">
+                                        <object class="wxStaticText" name="i18n_control_196">
                                           <label>Source</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4488,7 +4494,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_201">
+                                        <object class="wxStaticText" name="i18n_control_202">
                                           <label>Scripting</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4549,7 +4555,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_203">
+                                        <object class="wxStaticText" name="i18n_control_204">
                                           <label>Template</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4639,7 +4645,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_207">
+                                        <object class="wxStaticText" name="i18n_control_208">
                                           <label>Diagnostics</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4750,7 +4756,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_212">
+                                        <object class="wxStaticText" name="i18n_control_213">
                                           <label>Export</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4850,7 +4856,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_215">
+                                        <object class="wxStaticText" name="i18n_control_216">
                                           <label>Navigation</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -4937,7 +4943,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_219">
+                                        <object class="wxStaticText" name="i18n_control_220">
                                           <label>Options</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5024,7 +5030,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_223">
+                                        <object class="wxStaticText" name="i18n_control_224">
                                           <label>Insert</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5084,7 +5090,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_225">
+                                        <object class="wxStaticText" name="i18n_control_226">
                                           <label>Edit</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5144,7 +5150,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_227">
+                                        <object class="wxStaticText" name="i18n_control_228">
                                           <label>Close</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5454,6 +5460,7 @@
                                       <thumbsize>100</thumbsize>
                                       <range>100</range>
                                       <pagesize>100</pagesize>
+                                      <hidden>1</hidden>
                                     </object>
                                   </object>
                                 </object>
@@ -5467,6 +5474,7 @@
                                   <thumbsize>100</thumbsize>
                                   <range>100</range>
                                   <pagesize>100</pagesize>
+                                  <hidden>1</hidden>
                                 </object>
                               </object>
                             </object>

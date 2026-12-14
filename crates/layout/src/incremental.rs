@@ -127,7 +127,7 @@ impl LayoutCache {
     }
 
     pub(super) fn layout_section(&mut self, engine:&LayoutEngine, section:&Section, document:&Document,
-        section_index:usize, global_start:usize, initial:Option<(usize,f32)>, extents:HeaderFooterExtents, paint: PagePaint, cancel:Option<(&AtomicU64,u64)>)
+        section_index:usize, global_start:usize, initial:Option<(usize,f32)>, shared_notes:f32, extents:HeaderFooterExtents, paint: PagePaint, cancel:Option<(&AtomicU64,u64)>)
         ->Result<(Vec<VectorPage>,FlowCursor),LayoutError>
     {
         check_cancel(cancel)?;
@@ -137,14 +137,14 @@ impl LayoutCache {
         // in a different section. Conservative dependency capture is intentional.
         let notes=has_notes.then(||(&document.review.footnotes,model::footnote_references(document)));
         let env_key=key(&(&section.properties,&document.styles,&document.lists,notes,
-            section_index,global_start,initial,extents,engine.options.show_page_background),KEY_BUDGET);
+            section_index,global_start,initial,shared_notes.to_bits(),extents,engine.options.show_page_background),KEY_BUDGET);
         let markers=compute_list_markers(section,&document.lists,&document.styles);
         let mut remaining=KEY_BUDGET;
         let keys=section.blocks.iter().map(|b| { let marker=block_node_id(b).and_then(|id|markers.get(id));let bytes=key(&(b,marker,self.derived_notes.number(section,b)),remaining)?;remaining-=bytes.len();Some(bytes) })
             .collect::<Option<Vec<_>>>();
         let (Some(env_key),Some(keys))=(env_key,keys) else {
             self.work.conservative_sections+=1;self.work.sections_rebuilt+=1;self.work.blocks_paginated+=section.blocks.len();
-            return engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,extents,paint,cancel);
+            return engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,shared_notes,extents,paint,cancel);
         };
         let dependencies=resource_dependencies(section,document,has_notes);
         let environment=Environment { key:env_key, resources:dependencies.into_iter().filter_map(|id|document.resources.get(&id).map(|r|
@@ -158,7 +158,7 @@ impl LayoutCache {
         }
         let mut geometry=SectionGeometry::with_extents(section,extents);
         geometry.paint = paint;
-        let eligible=geometry.column_count==1 && !has_notes && !floating::has_floats(section)
+        let eligible=geometry.column_count==1 && !has_notes && shared_notes==0.0 && !floating::has_floats(section)
             && keys.len() < MAX_BOUNDARIES;
         let (pages,cursor,boundaries,prepared_cache)=if eligible {
             let fields=FieldContext { page_number:global_start+1,page_count:global_start+1,section_number:section_index+1 , page_number_format: model::PageNumberFormat::Decimal};
@@ -185,7 +185,7 @@ impl LayoutCache {
             (pages,cursor,Some(bounds),Some(prepared))
         } else {
             self.work.conservative_sections+=1;self.work.blocks_paginated+=section.blocks.len();
-            let (pages,cursor)=engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,extents,paint,cancel)?;
+            let (pages,cursor)=engine.layout_section(section,document,&self.derived_notes,section_index,global_start,initial,shared_notes,extents,paint,cancel)?;
             (pages,cursor,None,None)
         };
         check_cancel(cancel)?;
@@ -258,7 +258,7 @@ fn resume<T:AsRef<PreparedBlock>>(prepared:&[T],keys:&[Vec<u8>],geometry:&Sectio
     let suffix=old.map_or(0,|e|keys.iter().rev().zip(e.keys.iter().rev()).take_while(|(a,b)|a==b).count());
     let mut pages=vec![geometry.page(0, background)];
     let (col,y)=initial.unwrap_or((0,geometry.content_top));
-    let mut cursor=FlowCursor{page_index:0,column_index:col.min(geometry.column_count.saturating_sub(1)),y:y.clamp(geometry.content_top,geometry.content_bottom)};
+    let mut cursor=FlowCursor{page_index:0,column_index:col.min(geometry.column_count.saturating_sub(1)),y:y.clamp(geometry.content_top,geometry.content_bottom), notes: NoteTail::default() };
     let mut boundaries=Vec::with_capacity(prepared.len()+1);
     if prefix>0 {
         let old=old.expect("prefix has baseline");let bs=old.boundaries.as_ref().expect("checked");let boundary=bs[prefix];

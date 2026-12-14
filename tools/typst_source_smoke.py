@@ -72,7 +72,11 @@ with tempfile.TemporaryDirectory(prefix='impress-source-qa-') as directory:
         wait(lambda:path.read_text()=='#text(','Incomplete Typst source was not retained')
         wait(lambda:'source has errors' in ocr(),'Compilation error was not displayed')
         screenshot().save(qa/'syntax-error.png')
-        key('ctrl+z');wait(lambda:'RED CHECK' in ocr((0,300,780,1080)),'Source Undo did not restore preview')
+        key('ctrl+z');wait(lambda:'Typst preview' in ocr((0,210,780,300)),'Source Undo did not restore preview')
+        # Undo should keep the current preview page. Navigate back explicitly
+        # before checking the first page's content.
+        click((20,1102));wait(lambda:'RED CHECK' in ocr((0,300,780,1080)),'Source Undo did not restore the first page')
+        click((1200,450))
         assert_source(changed)
         key('ctrl+y');assert_source('#text(')
         key('ctrl+z','ctrl+s');wait(lambda:path.read_text()==changed,'Undo source was not saved')

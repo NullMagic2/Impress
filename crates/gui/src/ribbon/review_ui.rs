@@ -22,18 +22,54 @@ impl Ribbon {
     }
     pub(super) fn review_info(&self,title:&str,text:&str){MessageDialog::builder(&self.ui.main_frame,&crate::i18n::text(&(text)),&crate::i18n::text(&(title))).build().show_modal();}
     pub(super) fn insert_link(&self) -> Result<(), String> {
-        let Some(address) = self.text_review("Insert link", "Web address, email link, or #bookmark:", "", false) else { return Ok(()) };
-        let target = address.trim();
-        if let Some(name) = target.strip_prefix('#') {
+        let (has_selection, selected) = {
             let state = self.state.borrow();
-            let doc = &state.editor.document;
-            if !doc.review.bookmarks.values().any(|b| b.name == name && b.range.as_ref().is_some_and(|r| model::valid_range(doc, r))) {
+            let has_selection = state.editor.selection.as_ref().is_some_and(|selection| !selection.is_collapsed());
+            (has_selection, state.editor.selected_text().unwrap_or_default())
+        };
+        let initial = if selected.contains('\n') { "" } else { &selected };
+        let Some((address, display)) = input_dialog::link(&self.ui.main_frame, initial) else { return Ok(()) };
+        let address = address.trim();
+        let target = self.check_link_address(address)?;
+        if has_selection && (display.trim().is_empty() || display == selected) {
+            self.edit(|editor| editor.insert_hyperlink(&target))
+        } else {
+            let label = if display.trim().is_empty() { address } else { &display };
+            self.edit(|editor| editor.insert_hyperlink_with_label(&target, label))
+        }
+    }
+
+    fn check_link_address<'a>(&self, address: &'a str) -> Result<std::borrow::Cow<'a, str>, String> {
+        if let Some(name) = address.strip_prefix('#') {
+            let exists = {
+                let state = self.state.borrow();
+                let doc = &state.editor.document;
+                doc.review.bookmarks.values().any(|b| b.name == name && b.range.as_ref().is_some_and(|r| model::valid_range(doc, r)))
+            };
+            if !exists {
                 return Err(text("Bookmark not found"));
             }
+            Ok(std::borrow::Cow::Borrowed(address))
         } else {
-            crate::hyperlinks::browser_url(target)?;
+            crate::hyperlinks::entered_web_address(address)
         }
-        self.edit(|editor| editor.insert_hyperlink(target))
+    }
+
+    pub(super) fn edit_link(&self, location: crate::hyperlinks::LinkLocation) {
+        let (address, display, epoch) = {
+            let state = self.state.borrow();
+            let Some(link) = location.resolve(&state.editor.document) else { return; };
+            (link.target.clone(), inline_text(&link.content), state.documents.epoch)
+        };
+        let owner = self.owner.clone();
+        input_dialog::edit_link(&self.ui.main_frame, &address, &display, move |address, display| {
+            let Some(ribbon) = owner.upgrade() else { return Ok(()); };
+            if ribbon.state.borrow().documents.epoch != epoch { return Err("The hyperlink is no longer available.".into()); }
+            let address = address.trim();
+            let label = if display.trim().is_empty() { address } else { &display };
+            let target = ribbon.check_link_address(address)?;
+            ribbon.edit(|editor| editor.update_hyperlink(&location.paragraph, &location.link, &target, label))
+        });
     }
 
     pub(super) fn cross_reference(&self) -> Result<(), String> {

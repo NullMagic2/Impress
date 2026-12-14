@@ -177,4 +177,8 @@ Choice { preset: "wave", label: "Wave", group: "Stars and banners" },
 Choice { preset: "wedgeEllipseCallout", label: "Oval speech bubble", group: "Callouts" },
 Choice { preset: "wedgeRectCallout", label: "Rectangular speech bubble", group: "Callouts" },
 Choice { preset: "wedgeRoundRectCallout", label: "Rounded speech bubble", group: "Callouts" },
+Choice { preset: "line", label: "Diagonal line", group: "Lines and connectors" },
+Choice { preset: "lineInv", label: "Rising diagonal line", group: "Lines and connectors" },
+Choice { preset: "bentConnector3", label: "Elbow connector", group: "Lines and connectors" },
+Choice { preset: "curvedConnector3", label: "Curved connector", group: "Lines and connectors" },
 ];

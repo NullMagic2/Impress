@@ -202,3 +202,28 @@ fn a_glyph_crossing_its_cell_clip_cannot_paint_into_the_next_cell() {
     assert_eq!(target.pixel(15,15).unwrap().red(),0);
     assert_eq!(target.pixel(35,15).unwrap().red(),255,"clipped glyph ink must not bleed into adjacent cells");
 }
+
+#[test]
+fn an_edit_recomposes_only_its_damaged_area_and_still_matches_a_full_repaint() {
+    let mut renderer = WxCanvasRenderer::default();
+    let mut viewport = ViewportState::default();
+    viewport.viewport_px = Size::new(1200.0, 1000.0);
+    let overlay = CanvasOverlay::default();
+    frame(&mut renderer, &typing_page(20), &viewport, &overlay);
+    for count in [21, 22, 5] {
+        renderer.composed_pixels = 0.0;
+        let doc = typing_page(count);
+        let incremental = frame(&mut renderer, &doc, &viewport, &overlay);
+        // One edited line touches one row of tiles, not the whole view.
+        assert!(renderer.composed_pixels < 1200.0 * 1000.0 * 0.4,
+            "{count} glyphs recomposed {} pixels", renderer.composed_pixels);
+        assert!(renderer.composed_pixels > 0.0);
+        let cold = frame(&mut WxCanvasRenderer::default(), &doc, &viewport, &overlay);
+        assert!(incremental == cold, "{count} glyphs");
+    }
+    // Scrolling still rebuilds the frame as a whole.
+    viewport.scroll_by(0.0, 37.0, &typing_page(5));
+    renderer.composed_pixels = 0.0;
+    frame(&mut renderer, &typing_page(5), &viewport, &overlay);
+    assert!(renderer.composed_pixels >= 1200.0 * 1000.0);
+}

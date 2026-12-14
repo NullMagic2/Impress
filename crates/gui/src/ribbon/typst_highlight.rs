@@ -122,8 +122,54 @@ pub(super) fn tokens(source: &str) -> Vec<(usize, usize, Kind)> {
 const BATCH: usize = 3_000;
 
 thread_local! {
-    /// Spans still to colour, from the top so the visible part comes first.
-    static PENDING: std::cell::RefCell<Option<(Vec<(usize, usize, Kind)>, usize)>> = const { std::cell::RefCell::new(None) };
+    static STATE: std::cell::RefCell<Highlight> = std::cell::RefCell::new(Highlight::default());
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ink { Plain, Token(Kind), Unknown }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Span { start: usize, end: usize, ink: Ink }
+
+#[derive(Default)]
+struct Highlight {
+    source: String,
+    baseline: Vec<Span>,
+    target: Vec<Span>,
+    pending: Vec<Span>,
+    next: usize,
+    paused: bool,
+}
+
+fn clipped(spans: &[Span], start: usize, end: usize) -> impl Iterator<Item=Span> + '_ {
+    spans.iter().filter_map(move |span| {
+        let (a,b) = (span.start.max(start), span.end.min(end));
+        (a < b).then_some(Span { start:a, end:b, ..*span })
+    })
+}
+
+fn ink_diff(old: &[Span], new: &[Span], len: usize) -> Vec<Span> {
+    let sample = |spans: &[Span], cursor: &mut usize, at| {
+        while spans.get(*cursor).is_some_and(|s| s.end <= at) { *cursor += 1; }
+        match spans.get(*cursor) {
+            Some(s) if s.start <= at => (s.ink, s.end),
+            Some(s) => (Ink::Plain, s.start),
+            None => (Ink::Plain, len),
+        }
+    };
+    let mut changes: Vec<Span> = Vec::new();
+    let (mut at, mut a, mut b) = (0, 0, 0);
+    while at < len {
+        let (before, end_a) = sample(old, &mut a, at);
+        let (ink, end_b) = sample(new, &mut b, at);
+        let end = end_a.min(end_b).min(len);
+        if before != ink {
+            if let Some(last) = changes.last_mut().filter(|last| last.end == at && last.ink == ink) {
+                last.end = end;
+            } else { changes.push(Span { start: at, end, ink }); }
+        }
+        at = end;
+    }
+    changes
 }
 
 /// The system's monospaced font, so indentation and alignment read as code.
@@ -138,12 +184,6 @@ pub(super) fn use_code_font(control: TextCtrl) {
     crate::gtk_native::set_tab_width(&control, width);
 }
 
-/// Shows `source` in the control at once; its colours follow on the next ticks.
-pub(super) fn show(control: TextCtrl, source: &str) {
-    control.change_value(source);
-    highlight(control, source);
-}
-
 fn native_tokens(source:&str,utf16:bool)->Vec<(usize,usize,Kind)> {
     let mut spans=tokens(source);
     if utf16 {
@@ -156,27 +196,55 @@ fn native_tokens(source:&str,utf16:bool)->Vec<(usize,usize,Kind)> {
 
 /// Update colours without changing text, selection or the native caret.
 pub(super) fn highlight(control: TextCtrl, source: &str) {
-    let spans=native_tokens(source,cfg!(any(target_os="windows",target_os="macos")));
-    PENDING.with(|pending| pending.replace(Some((spans, 0))));
-    let mut plain=TextAttr::new(); plain.set_text_colour(Colour::rgb(35,35,35));
-    control.set_style(0,control.get_last_position(),&plain);
+    use super::{source_find::native_position, source_workspace::changed_ranges};
+    let target: Vec<_> = native_tokens(source,cfg!(any(target_os="windows",target_os="macos")))
+        .into_iter().map(|(start,end,kind)| Span { start, end, ink:Ink::Token(kind) }).collect();
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        let (old, new) = changed_ranges(&state.source, source);
+        let a = native_position(&state.source, old.start) as usize;
+        let b = native_position(&state.source, old.end) as usize;
+        let c = native_position(source, new.end) as usize;
+        let painted: Vec<_> = if let Some(next) = state.pending.get(state.next) {
+            clipped(&state.target, 0, next.start).chain(clipped(&state.baseline, next.start, usize::MAX)).collect()
+        } else { std::mem::take(&mut state.target) };
+        let mut baseline: Vec<_> = clipped(&painted, 0, a).collect();
+        if c > a { baseline.push(Span { start:a, end:c, ink:Ink::Unknown }); }
+        baseline.extend(clipped(&painted, b, usize::MAX)
+            .map(|s| Span { start:s.start-b+c, end:s.end-b+c, ..s }));
+        let len = control.get_last_position().max(0) as usize;
+        state.pending = ink_diff(&baseline, &target, len);
+        state.baseline = baseline;
+        state.target = target;
+        state.source = source.to_owned();
+        state.next = 0;
+        state.paused = false;
+    });
 }
+
+/// Samples already painted stay valid. Pending coordinates are rebuilt once
+/// the native control has finished its edit notification.
+pub(super) fn pause() { STATE.with(|state| state.borrow_mut().paused = true); }
+
+pub(super) fn reset() { STATE.with(|state| *state.borrow_mut() = Highlight::default()); }
 
 /// Colours the next batch of spans.
 pub(super) fn poll(control: TextCtrl) {
-    PENDING.with(|pending| {
-        let mut pending = pending.borrow_mut();
-        let Some((spans, next)) = pending.as_mut() else { return; };
-        let styles: Vec<(Kind, TextAttr)> = [Kind::Comment, Kind::Text, Kind::Number, Kind::Keyword, Kind::Function, Kind::Argument, Kind::Constant]
-            .into_iter().map(|kind| { let mut attr = TextAttr::new(); attr.set_text_colour(colour(kind)); (kind, attr) }).collect();
-        let end = (*next + BATCH).min(spans.len());
-        // Freeze swaps GTK text buffers and invalidates tagged layouts.
-        // Apply the bounded batch directly, preserving the editable buffer.
-        for &(start, stop, kind) in &spans[*next..end] {
-            if let Some((_, attr)) = styles.iter().find(|(k, _)| *k == kind) { control.set_style(start as i64, stop as i64, attr); }
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        if state.paused || state.next == state.pending.len() { return; }
+        let end = (state.next + BATCH).min(state.pending.len());
+        let mut attrs = Vec::new();
+        for &span in &state.pending[state.next..end] {
+            let idx = attrs.iter().position(|(ink,_)| *ink == span.ink).unwrap_or_else(|| {
+                let mut attr = TextAttr::new();
+                attr.set_text_colour(match span.ink { Ink::Token(kind) => colour(kind), _ => Colour::rgb(35,35,35) });
+                attrs.push((span.ink, attr));
+                attrs.len() - 1
+            });
+            control.set_style(span.start as i64, span.end as i64, &attrs[idx].1);
         }
-        *next = end;
-        if *next >= spans.len() { *pending = None; }
+        state.next = end;
     });
 }
 
@@ -193,5 +261,14 @@ mod native_offset_tests {
             assert_eq!(k,l);assert_eq!((x,y),(a+1,b+1));
         }
         assert_eq!(native_tokens(source,false),tokens(source));
+    }
+
+    #[test]
+    fn style_diff_leaves_unchanged_code_runs_alone() {
+        let token = |start,end,kind| Span {start,end,ink:Ink::Token(kind)};
+        let old = [token(0,4,Kind::Keyword), Span{start:16,end:17,ink:Ink::Unknown}, token(17,19,Kind::Number)];
+        let new = [old[0], token(16,19,Kind::Number)];
+        assert_eq!(ink_diff(&old,&new,20), vec![token(16,17,Kind::Number)]);
+        assert_eq!(ink_diff(&old,&[old[0]],20),vec![Span{start:16,end:19,ink:Ink::Plain}]);
     }
 }

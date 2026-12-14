@@ -6,7 +6,7 @@ on:
       version:
         description: 'Application version and package revision (for example 0.8.7-1)'
         required: true
-        default: '0.8.7-19'
+        default: '0.8.7-33'
       validated_run:
         description: 'Optional completed run with passing tests; reuse only unchanged application inputs'
         required: false
@@ -67,6 +67,8 @@ jobs:
           curl --proto '=https' --tlsv1.2 -fsS https://sh.rustup.rs -o /tmp/impress-rustup.sh
           sh /tmp/impress-rustup.sh -y --profile minimal --default-toolchain 1.93.1 --no-modify-path
           echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+      - name: Install accessibility bindings for native focus tests
+        run: apt-get install -y --no-install-recommends gir1.2-atspi-2.0
       - name: Cache Cargo sources
         if: inputs.validated_run == ''
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -127,6 +129,13 @@ jobs:
         run: |
           env -u WAYLAND_DISPLAY GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1150x24' python3 tools/source_spacing_smoke.py target/release/Impress --output dist/source-spacing-validation
           env -u WAYLAND_DISPLAY GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1150x24' python3 tools/save_close_smoke.py target/release/Impress --output dist/save-close-validation
+      - name: Check Split view focus and caret ownership
+        run: |
+          env -u WAYLAND_DISPLAY GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1150x24' python3 tools/typst_focus_smoke.py target/release/Impress --output dist/pane-focus-validation
+          env -u WAYLAND_DISPLAY GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1150x24' python3 tools/typst_generated_focus_smoke.py target/release/Impress --output dist/generated-focus-validation
+      - name: Check scrollbars through zoom changes
+        run: |
+          env -u WAYLAND_DISPLAY GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1150x24' python3 tools/scrollbars_smoke.py target/release/Impress --output dist/scrollbar-validation
       - name: Build distribution package with native dependency versions
         run: python3 packaging/linux/build-deb.py --target '${{ matrix.target }}' --version "$APP_VERSION"
       - name: Install and exercise the packaged application

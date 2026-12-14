@@ -151,7 +151,7 @@ fn turned(p: Point, center: Point, degrees: f32) -> Point {
 
 /// The selected picture in view pixels, on the page where it is shown.
 fn selected_rect(state: &CanvasState) -> Option<Rect> {
-    let (page, region) = objects_ui::selected_picture(state)?;
+    let (page, region, _) = objects_ui::selected_frame(state)?;
     view_rect(state, page, region.rect)
 }
 
@@ -159,7 +159,18 @@ fn selected_rect(state: &CanvasState) -> Option<Rect> {
 /// drag or an equation draft is in progress.
 pub fn target(state: &CanvasState, p: Point) -> Option<Target> {
     if crate::equation_ui::previewing(state) || state.object_drag.is_some() { return None; }
-    target_at(selected_rect(state)?, p, &Metrics::of(state))
+    let (page, region, text_box) = objects_ui::selected_frame(state)?;
+    let target = target_at(view_rect(state, page, region.rect)?, p, &Metrics::of(state))?;
+    // A text box has only its resize handles; it is moved by its border.
+    if text_box && !matches!(target, Target::Handle(_)) {
+        let m = Metrics::of(state);
+        let rect = view_rect(state, page, region.rect)?;
+        let reach = HANDLE_REACH_PX * m.s;
+        return Handle::ALL.into_iter()
+            .find(|handle| { let c = handle.point(rect); (c.x - p.x).abs() <= reach && (c.y - p.y).abs() <= reach })
+            .map(Target::Handle);
+    }
+    Some(target)
 }
 
 fn hover_at(state: &CanvasState, p: Point) -> Option<Hover> {
@@ -183,7 +194,15 @@ pub fn hover(state: &mut CanvasState, p: Option<Point>) -> bool {
 
 /// Tooltip for the control under the pointer, if any.
 pub fn tooltip(state: &CanvasState) -> Option<&'static str> {
-    match state.picture_hover.as_ref()?.target? {
+    let target = state.picture_hover.as_ref()?.target?;
+    if objects_ui::selected_picture(state).is_none() {
+        return match target {
+            Target::Handle(handle) if handle.is_corner() => Some("Drag to resize the text box (Shift keeps proportions)"),
+            Target::Handle(_) => Some("Drag to stretch the text box"),
+            _ => None,
+        };
+    }
+    match target {
         Target::Handle(handle) if handle.is_corner() => Some("Drag to resize the picture (Shift unlocks proportions)"),
         Target::Handle(_) => Some("Drag to stretch the picture"),
         Target::Rotate => Some("Drag to rotate the picture (Shift snaps to 15°)"),
@@ -282,7 +301,7 @@ pub fn chrome(state: &CanvasState) -> Vec<ChromeShape> {
         _ => None,
     };
     hover_outline(state, selected, &mut out, &m);
-    let Some(id) = selected else { return out; };
+    let Some(id) = selected else { text_box_frame(state, &mut out, &m); return out; };
     let Some((page, region)) = objects_ui::region_for(state, id) else { return out; };
     let Some(rect) = view_rect(state, page, region.rect) else { return out; };
     outline(&mut out, rect, BLUE, OUTLINE_PX, &m);
@@ -294,6 +313,18 @@ pub fn chrome(state: &CanvasState) -> Vec<ChromeShape> {
     delete_chip(&mut out, chip_center(rect, &m), target == Some(Target::Delete), &m);
     layout_button(&mut out, layout_center(rect, &m), target == Some(Target::Layout), &m);
     out
+}
+
+/// The active text box's frame: a crisp outline when the box itself is
+/// selected, a lighter one while its text is being edited, with eight
+/// resize handles either way.
+fn text_box_frame(state: &CanvasState, out: &mut Vec<ChromeShape>, m: &Metrics) {
+    let Some((page, region, true)) = objects_ui::selected_frame(state) else { return; };
+    let Some(rect) = view_rect(state, page, region.rect) else { return; };
+    let selected = matches!(state.selected_object, Some(SelectedObject::TextBox(_)));
+    outline(out, rect, if selected { BLUE } else { HANDLE }, if selected { OUTLINE_PX } else { HOVER_OUTLINE_PX }, m);
+    let hot = match state.picture_hover.as_ref().and_then(|h| h.target) { Some(Target::Handle(handle)) => Some(handle), _ => None };
+    handles(out, rect, hot, m);
 }
 
 /// Word's Layout Options button: a white rounded square with lines of text

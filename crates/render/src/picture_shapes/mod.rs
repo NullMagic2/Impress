@@ -34,6 +34,7 @@ enum Command {
 /// One evaluated path; line-only decoration is excluded from the crop mask.
 pub struct GeometryPath { pub path: VectorPath, pub fill: bool, pub stroke: bool }
 
+
 pub fn preset_names() -> impl Iterator<Item = &'static str> { presets::PRESETS.iter().map(|p| p.name) }
 
 pub fn is_crop_shape(name: &str) -> bool {
@@ -51,6 +52,47 @@ pub fn geometry(name: &str, adjustments: &BTreeMap<String, String>, width: f32, 
     }
     for (name, formula) in preset.guides { values.assign(name, formula)?; }
     preset.paths.iter().map(|path| evaluate_path(path, &values, width, height)).collect()
+}
+
+/// Expose disconnected contours as separate elements while keeping interacting
+/// fill contours together. In particular, a hole stays with its outer contour.
+pub fn shape_elements(preset: &str, side: f32) -> Option<Vec<GeometryPath>> {
+    let mut elements = Vec::new();
+    for part in geometry(preset, &Default::default(), side, side)? {
+        let contours: Vec<_> = part.path.verbs
+            .split_inclusive(|verb| matches!(verb, PathVerb::Close))
+            .flat_map(|verbs| {
+                let starts = verbs.iter().enumerate().filter_map(|(i, verb)|
+                    matches!(verb, PathVerb::MoveTo(_)).then_some(i));
+                starts.clone().zip(starts.skip(1).chain([verbs.len()]))
+                    .map(|(start, end)| VectorPath { verbs: verbs[start..end].to_vec() })
+            })
+            .filter_map(|path| Some((skia_path(&path)?.bounds(), path)))
+            .collect();
+        let mut groups: Vec<_> = (0..contours.len()).collect();
+        if part.fill {
+            for (i, (a, _)) in contours.iter().enumerate() {
+                for (j, (b, _)) in contours[..i].iter().enumerate() {
+                    if a.left() < b.right() && b.left() < a.right()
+                        && a.top() < b.bottom() && b.top() < a.bottom()
+                    {
+                        let (from, to) = (groups[i].max(groups[j]), groups[i].min(groups[j]));
+                        for group in groups.iter_mut().filter(|group| **group == from) {
+                            *group = to;
+                        }
+                    }
+                }
+            }
+        }
+        let mut paths = BTreeMap::<_, VectorPath>::new();
+        for ((_, path), group) in contours.into_iter().zip(groups) {
+            paths.entry(group).or_default().verbs.extend(path.verbs);
+        }
+        elements.extend(paths.into_values().map(|path| GeometryPath {
+            path, fill: part.fill, stroke: part.stroke,
+        }));
+    }
+    Some(elements)
 }
 
 fn evaluate_path(path: &ShapePath, values: &guides::Values, width: f32, height: f32) -> Option<GeometryPath> {
@@ -148,6 +190,32 @@ pub fn skia_path(path: &VectorPath) -> Option<tiny_skia::Path> {
         }
     }
     builder.finish()
+}
+
+// All supported line presets have one open path. Use the first and last
+// non-degenerate segments and the adjacent curve controls for their tangents.
+type LineEnd = Option<(Point, Point)>;
+
+pub fn line_ends(path: &VectorPath) -> (LineEnd, LineEnd) {
+    let (mut start, mut end) = (None, None);
+    let mut current = Point::new(0.0, 0.0);
+    for verb in &path.verbs {
+        let (to, controls): (_, &[Point]) = match *verb {
+            PathVerb::MoveTo(p) => { current = p; continue; }
+            PathVerb::LineTo(p) => (p, &[]),
+            PathVerb::QuadTo { ctrl, to } => (to, &[ctrl]),
+            PathVerb::CubicTo { ctrl1, ctrl2, to } => (to, &[ctrl1, ctrl2]),
+            PathVerb::Close => return (None, None),
+        };
+        if start.is_none() {
+            start = controls.iter().copied().chain([to]).find(|p| *p != current).map(|p| (current, p));
+        }
+        if let Some(p) = controls.iter().rev().copied().chain([current]).find(|p| *p != to) {
+            end = Some((to, p));
+        }
+        current = to;
+    }
+    (start, end)
 }
 
 #[cfg(test)] #[path = "../../tests/unit/picture_shapes.rs"] mod tests;
