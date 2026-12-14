@@ -73,7 +73,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
             time.sleep(.3)
             assert source.get_caret_offset() == parked, ('Inactive source caret moved', point, source.get_caret_offset(), parked)
             assert initial.index('a'*12) <= paper_view().get_caret_offset() <= len(initial), 'Paper click placed the active caret in code'
-            assert colour_bbox(screenshot(), preview, blue), 'The paper caret is missing'
+            wait(lambda: colour_bbox(screenshot(), preview, blue), 'The paper caret is missing')
         click(points[2])
         x('type', '--clearmodifiers', 'XYZ')
         key('ctrl+s')

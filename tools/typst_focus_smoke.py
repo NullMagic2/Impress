@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='impress-pane-focus-') as directory:
         expected = initial.replace('paper]', 'paper PAPER]')
         wait(lambda: path.read_text() == expected, 'Paper typing did not edit the shared source')
         wait(lambda: 'PAPER' in ocr(preview), 'Paper edit did not compile')
-        assert colour_bbox(screenshot(), preview, blue), 'Focused paper caret is missing'
+        wait(lambda: colour_bbox(screenshot(), preview, blue), 'Focused paper caret is missing')
         screenshot().save(qa / 'paper-focused.png')
         click((1200, 440))
         wait(lambda: (f := focused_text()) and f[2] > 300, 'Source did not take focus from the paper')
@@ -71,7 +71,8 @@ with tempfile.TemporaryDirectory(prefix='impress-pane-focus-') as directory:
         wait(lambda: path.read_text() == expected, 'Paper redo failed')
         time.sleep(1.5)
         assert focused_text()[2] <= 5, 'Undo/redo or compilation stole paper focus'
-        assert colour_bbox(screenshot(), preview, blue), 'Paper caret did not return'
+        # A single screenshot may land in the normal caret blink's off phase.
+        wait(lambda: colour_bbox(screenshot(), preview, blue), 'Paper caret did not return')
         screenshot().save(qa / 'focus-restored.png')
         print('PASS: focus switches both ways, only the active pane shows a caret, Unicode paste and Undo/Redo retain paper focus.', flush=True)
     except Exception:

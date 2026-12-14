@@ -62,7 +62,9 @@ fn xml(data:&[u8],name:&str)->String{let mut zip=zip::ZipArchive::new(Cursor::ne
 #[test]
 fn all_crop_presets_and_adjustments_preserve_geometry_outline_and_original_image() {
     let choices: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../design/picture-shapes.json")).unwrap();
-    assert_eq!(choices.len(), 176);
+    assert!(!choices.is_empty(), "shape gallery must contain presets");
+    let presets: std::collections::BTreeSet<_> = choices.iter().map(|choice| choice["preset"].as_str().unwrap()).collect();
+    assert_eq!(presets.len(), choices.len(), "shape presets must be unique");
     let mut document = Document::default();
     let resource = ResourceId::new();
     let original = vec![137,80,78,71,13,10,26,10];
@@ -83,7 +85,9 @@ fn all_crop_presets_and_adjustments_preserve_geometry_outline_and_original_image
     format_native::NativeImpressFormat.export(&reopened, &mut native).unwrap();
     native.set_position(0);
     let reopened = format_native::NativeImpressFormat.import(&mut native).unwrap();
-    for (paragraph, expected) in document_paragraphs(&reopened).into_iter().zip(expected) {
+    let paragraphs = document_paragraphs(&reopened);
+    assert_eq!(paragraphs.len(), expected.len(), "every gallery shape must survive the round trip");
+    for (paragraph, expected) in paragraphs.into_iter().zip(expected) {
         let Inline::Image(image) = &paragraph.content[0] else { panic!("picture") };
         assert_eq!(image.effects, expected);
         assert_eq!(reopened.resources[&image.resource].data.as_slice(), original);
