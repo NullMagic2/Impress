@@ -31,6 +31,9 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         assert '#context block(height: 1em + par.leading)[]' in restored
         assert '// handwritten comment' in restored
         assert path.read_text() == old, 'Opening must not write the file'
+        # copied() selects the entire source; the preview mirrors that
+        # selection. Collapse it so OCR inspects plain, unhighlighted text.
+        key('Right')
         wait(lambda: 'FIRST' in preview_text(), 'Existing source preview did not compile')
         screenshot().save(qa / 'existing-draft.png')
         # Paste edited source that omits the spacing rules, as an existing
@@ -43,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         key('ctrl+z'); assert_source(restored)
         key('ctrl+y'); assert_source(changed)
         key('ctrl+s'); wait(lambda: path.read_text() == changed, 'Updated spacing/source did not save')
+        key('Right')
         wait(lambda: 'AFTER' in preview_text(), 'Font change did not update the preview')
         screenshot().save(qa / 'changed-font.png')
         # Save can precede the timer that updates missing source rules.

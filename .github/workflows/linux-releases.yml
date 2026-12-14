@@ -68,7 +68,7 @@ jobs:
           sh /tmp/impress-rustup.sh -y --profile minimal --default-toolchain 1.93.1 --no-modify-path
           echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
       - name: Install accessibility bindings for native focus tests
-        run: apt-get install -y --no-install-recommends gir1.2-atspi-2.0
+        run: apt-get install -y --no-install-recommends gir1.2-atspi-2.0 at-spi2-core
       - name: Cache Cargo sources
         if: inputs.validated_run == ''
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
