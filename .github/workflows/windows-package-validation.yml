@@ -1,0 +1,104 @@
+name: Windows package validation
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Native build run with passing Rust and package checks
+        required: true
+        default: '49418176355'
+      version:
+        description: Package version
+        required: true
+        default: '0.8.7-33'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      APP_VERSION: ${{ inputs.version }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-diagnostics
+          path: artifacts/source
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+      - name: Verify source provenance and completed checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:APP_VERSION -notmatch '^\d+\.\d+\.\d+-\d+$') { throw 'Invalid package version' }
+          $runId = [long]$env:SOURCE_RUN
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$runId" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($run.status -ne 'completed' -or $run.event -ne 'workflow_dispatch' -or $run.head_branch -ne 'main' -or $run.path -ne '.github/workflows/windows-releases.yml' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) { throw 'Untrusted source run' }
+          $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$runId/jobs?per_page=100" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $job = $jobs.jobs | Where-Object name -eq 'Build and verify Windows x64'
+          foreach ($stepName in @('Build the optimized application and converter', 'Create the portable Windows package', 'Run native Windows Rust checks')) {
+            if (($job.steps | Where-Object name -eq $stepName).conclusion -ne 'success') { throw "Missing passing check: $stepName" }
+          }
+          $origin = 'artifacts/source/dist'
+          $info = Get-Content "$origin/BUILD-INFO-windows.json" -Raw | ConvertFrom-Json -AsHashtable
+          if ($info.source_commit -ne $run.head_sha -or $info.application_version -ne $env:APP_VERSION) { throw 'Source/version mismatch' }
+          $changed = @(git diff --name-only $info.source_commit $env:GITHUB_SHA)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (@($changed | Where-Object { $_ -notmatch '^(\.github/|packaging/|docs/|README\.md$|HISTORY\.md$)' }).Count) { throw 'Application inputs changed; rebuild instead' }
+          if ((Get-Content "$origin/TESTS-PASSED.txt" -Raw).Trim() -ne 'Rust workspace checks passed') { throw 'Missing Rust result' }
+          if ((Get-Content "$origin/validation/RESULT.txt" -Raw) -notmatch '^Passed:') { throw 'Original package checks did not complete' }
+          $tests = Get-Content "$origin/tests-windows.log" -Raw
+          if ($tests -match 'test result: FAILED') { throw 'Failed Rust tests' }
+          $count = ([regex]::Matches($tests, 'test result: ok\. (\d+) passed') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+          if ($count -lt 300) { throw 'Incomplete test evidence' }
+          $archive = "Impress-$env:APP_VERSION-windows-x64.zip"
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "$origin/$archive"))
+          try {
+            foreach ($name in $info.binaries.Keys) {
+              $entry = $zip.GetEntry("Impress-$env:APP_VERSION-windows-x64/$name")
+              if (-not $entry) { throw "Missing $name" }
+              $stream = $entry.Open()
+              try { if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant() -ne $info.binaries[$name]) { throw "Changed binary $name" } } finally { $stream.Dispose() }
+            }
+          } finally { $zip.Dispose() }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($name in @($archive, 'tests-windows.log', 'TESTS-PASSED.txt')) { Copy-Item "$origin/$name" dist }
+          $info.binary_source_commit = $info.source_commit
+          $info.source_commit = $env:GITHUB_SHA
+          $info.validation_provenance = @{ source_run = $run.html_url; application_inputs_unchanged = $true; rust_tests_passed = $count }
+          $info | ConvertTo-Json -Depth 8 | Set-Content dist/BUILD-INFO-windows.json -Encoding utf8
+          Write-Output "Verified unchanged native binaries and $count passing Rust tests."
+      - name: Configure dependency inspector
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual C++ tools not found' }
+          $setup = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          cmd /s /c "`"$setup`" -no_logo -arch=x64 -host_arch=x64 && set" | ForEach-Object {
+            if ($_ -match '^PATH=(.*)$') { "PATH=$($Matches[1])" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Recheck the exact portable package and cleanup
+        run: packaging/windows/verify-package.ps1 -Version $env:APP_VERSION
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: validation-diagnostics
+          path: dist/
+          if-no-files-found: ignore

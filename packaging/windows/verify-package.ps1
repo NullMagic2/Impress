@@ -43,7 +43,7 @@ try {
     $env:LOCALAPPDATA = Join-Path $work 'settings'
     $env:APPDATA = Join-Path $work 'roaming-settings'
     $env:IMPRESS_RECOVERY_DIR = Join-Path $work 'recovery'
-    $app = Start-Process (Join-Path $package 'Impress.exe') -ArgumentList ('"' + (Join-Path $work 'roundtrip.docx') + '"') -PassThru
+    $app = Start-Process (Join-Path $package 'Impress.exe') -WorkingDirectory $package -ArgumentList ('"' + (Join-Path $work 'roundtrip.docx') + '"') -PassThru
     try {
         $ready = $false
         for ($n = 0; $n -lt 60; $n++) {
@@ -56,7 +56,19 @@ try {
         $app.MainWindowTitle | Set-Content (Join-Path $validation 'window-title.txt')
     } finally {
         if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+        if (-not $app.WaitForExit(10000)) { throw 'The GUI did not terminate after the startup check' }
+        $app.Dispose()
     }
     'Passed: x64 executable headers, packaged runtime dependencies, converter, DOCX round trip and responsive native Windows GUI startup.' |
         Set-Content (Join-Path $validation 'RESULT.txt')
-} finally { Remove-Item $work -Recurse -Force }
+} finally {
+    # Windows can briefly retain the executable mapping after termination.
+    # Cleanup must not replace a meaningful verification error.
+    for ($n = 0; $n -lt 10; $n++) {
+        try { Remove-Item $work -Recurse -Force; break }
+        catch {
+            if ($n -eq 9) { Write-Warning "Temporary package cleanup deferred: $_" }
+            else { Start-Sleep -Milliseconds 200 }
+        }
+    }
+}
