@@ -176,7 +176,7 @@ button(v,'paste_plain_button','Text only','paste_plain','Editor(AppCommand::Past
 g=group(h,'font_commands','Font')
 v=rows(g);rr=row(v)
 combo(rr,'font_family_combo',['Linux Libertine G','Times New Roman','Cambria','Georgia','Calibri','Arial','Segoe UI','Consolas'],'Linux Libertine G',168,'Font family; type a family name and press Enter')
-combo(rr,'font_size_combo',['8','9','10','11','12','14','16','18','20','24','28','36','48','72'],'11',56,'Font size in points; type a value and press Enter')
+combo(rr,'font_size_combo',['8','9','10','11','12','14','16','18','20','24','28','36','48','72'],'11',96,'Font size in points; type a value and press Enter')
 rr=row(v)
 joined(rr,[dict(name=n,label_=l,icon=i,action=a,kind='icon',tip=t) for n,l,i,a,t in [
     ('bold_button','Bold','bold','Editor(AppCommand::Bold)','Bold (Ctrl+B)'),
@@ -201,7 +201,7 @@ rr=row(v)
 joined(rr,[dict(name=n,label_=l,icon=i,action='Direction(ParagraphDirection::'+a+')',kind='icon') for n,l,i,a in [
     ('auto_direction_button','Auto direction','auto_direction','Auto'),('ltr_button','Left to right','ltr','LeftToRight'),('rtl_button','Right to left','rtl','RightToLeft')]])
 space(rr,5)
-combo(rr,'line_spacing_combo',['1','1.15','1.2','1.5','2','2.5','3'],'1.2',86,'Line spacing multiplier; Enter applies a typed value')
+combo(rr,'line_spacing_combo',['1','1.15','1.2','1.5','2','2.5','3'],'1.2',96,'Line spacing multiplier; Enter applies a typed value')
 g=group(h,'styles_commands','Styles')
 style_choices=rows(g)
 for name,title,cmd in [('normal','Normal','StyleNormal'),('heading1','Heading 1','StyleHeading1'),('title','Title','StyleTitle')]:button(style_choices,'style_'+name+'_button',title,'style_'+name,'Editor(AppCommand::'+cmd+')','small',title+' paragraph style')
@@ -554,7 +554,7 @@ for node in r.iter('object'):
         lines.append(f'    ui.{name}.set_background_color(theme::wx(p.edge));')
         continue
     if node.get('class') in ('wxComboBox','wxTextCtrl','wxListBox'): role='surface'
-    elif node.findtext('bg','').lower() in ('#e8ecf2','#eef1f5','#e3e8ef') or name.startswith('status_'): role='chrome'
+    elif node.findtext('bg','').lower() in ('#e8ecf2','#eef1f5','#e3e8ef') or name.startswith(('status_', 'zoom_')): role='chrome'
     elif node.get('class')=='wxStaticText' and not node.findtext('bg'): role='label'
     else: role='surface'
     lines.append(f'    p.{role}(&ui.{name});')

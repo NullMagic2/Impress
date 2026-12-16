@@ -270,7 +270,7 @@ pub fn scale_controls(ui: &MainUi) {
     ui.copy_button.set_min_size(ui.copy_button.from_dip(Size::new(30, 28)));
     ui.paste_plain_button.set_min_size(ui.paste_plain_button.from_dip(Size::new(30, 28)));
     ui.font_family_combo.set_min_size(ui.font_family_combo.from_dip(Size::new(150, 28)));
-    ui.font_size_combo.set_min_size(ui.font_size_combo.from_dip(Size::new(86, 28)));
+    ui.font_size_combo.set_min_size(ui.font_size_combo.from_dip(Size::new(96, 28)));
     ui.bold_button.set_min_size(ui.bold_button.from_dip(Size::new(30, 28)));
     ui.italic_button.set_min_size(ui.italic_button.from_dip(Size::new(30, 28)));
     ui.underline_button.set_min_size(ui.underline_button.from_dip(Size::new(30, 28)));
@@ -773,8 +773,8 @@ pub fn apply_theme(ui: &MainUi, p: super::theme::Palette) {
     p.chrome(&ui.status_label);
     p.chrome(&ui.status_page_count);
     p.chrome(&ui.status_word_count);
-    p.surface(&ui.zoom_slider);
-    p.label(&ui.zoom_label);
+    p.chrome(&ui.zoom_slider);
+    p.chrome(&ui.zoom_label);
     p.surface(&ui.interface_services);
     p.surface(&ui.paper_size_combo);
     p.surface(&ui.margins_combo);

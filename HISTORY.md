@@ -1,5 +1,8 @@
 ## 0.8.7-34
 
+- Match the widths of the font size and line spacing controls. Complete translations for rotation, clipboard and search messages.
+- Select System to follow the desktop palette and accent again. Windows reads the app theme and title-bar preference, and Linux reads the active GTK theme.
+- Preserve fine details in dark ribbon icons and match the Windows font-size and line-spacing controls to the ribbon.
 - Choose Classic, Dark or System on the new Theme tab. Use Automatic or open More colors to select from standard colors and up to 16 saved custom swatches.
 - Set a custom interface color for the title bar, tab strip and workspace. Reset it with Automatic without changing the accent or document formatting.
 - Show a checked accent swatch on More colors. Remove the hexadecimal footer from the color pickers and keep recent colors in document formatting menus.

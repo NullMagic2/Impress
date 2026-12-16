@@ -200,8 +200,8 @@ impl ButtonFace {
             let amount = if state.pressed { 0.42 } else if state.selected { 0.26 } else if state.hot { 0.16 } else { 0.0 };
             let fill = super::mix(background, p.accent, amount);
             let border = if state.selected || state.hot { p.accent } else { fill };
-            let ink = if p.interface.is_some() && background == p.chrome { super::theme::contrast_ink(fill) } else { p.ink };
-            let text = if state.disabled { super::mix(background, ink, 0.46) } else { ink };
+            let ink = if background == p.chrome && p.chrome_ink != p.ink { super::theme::contrast_ink(fill) } else { p.ink };
+            let text = if state.disabled { super::mix(background, ink, if p.dark() { 0.58 } else { 0.46 }) } else { ink };
             face::Palette { outside: background, top: fill, bottom: fill, border, text }
         } else if self.kind == "gallery-more" {
             // The More strip is the gallery frame's right edge, tinted on hover.
@@ -229,7 +229,7 @@ impl ButtonFace {
             None
         } else if let Some(colour)=key.colour { art::colour_raster(self.icon,art_width,art_height,state.disabled,colour) }
         else if self.icon == "interface-language" { art::raster(super::interface_language::flag_name(), art_width, art_height, state.disabled) }
-        else { art::raster(self.icon, art_width, art_height, state.disabled) };
+        else { art::ribbon_raster(self.icon, art_width, art_height, state.disabled, themed && super::theme::dark(palette.top)) };
         // On a dark title bar the quick-access icons become glyphs in its text
         // colour: an icon's darker ink shows, its light parts (the "?" of
         // Help, a page's white) let the bar through.
@@ -243,15 +243,6 @@ impl ButtonFace {
                     [ink[0], ink[1], ink[2], (p[3] as f32 * coverage * fade).round() as u8]
                 }).collect();
                 Some(std::rc::Rc::<[u8]>::from(glyph))
-            }
-            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::AutomaticAccent | super::Action::CustomAccent | super::Action::CustomInterface | super::Action::AutomaticInterface) => {
-                let mut pixels = raster.to_vec();
-                for px in pixels.chunks_exact_mut(4) {
-                    if px[0].max(px[1]).max(px[2]) < 135 && px[0].abs_diff(px[2]) < 50 {
-                        px[..3].copy_from_slice(&palette.text);
-                    }
-                }
-                Some(pixels.into())
             }
             other => other,
         };

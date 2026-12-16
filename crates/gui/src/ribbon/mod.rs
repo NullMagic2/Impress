@@ -11,6 +11,8 @@ mod input_dialog;
 mod header_footer_gallery;
 mod art;
 mod font_preview;
+#[cfg(windows)]
+mod windows_combo;
 mod dropdown;
 mod gallery_popup;
 mod style_gallery;
@@ -388,6 +390,10 @@ impl Ribbon {
             });
         }
         theme::load();
+        #[cfg(windows)]
+        for combo in [this.ui.font_size_combo, this.ui.line_spacing_combo] {
+            windows_combo::install(&combo);
+        }
         this.follow_theme();
         this.refresh_art();
         this.poll();

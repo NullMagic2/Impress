@@ -1,9 +1,9 @@
 {
   "\n\nDocument editing, styles, DOCX, Typst, RTF, PDF output, and native Windows printing.": [
     "\n\nΕπεξεργασία εγγράφων, στυλ, DOCX, Typst, RTF, εξαγωγή PDF και εγγενής εκτύπωση στα Windows.",
-    "Edición de documentos, estilos, DOCX, Typst, RTF, PDF salida, y impresión nativa Windows.",
-    "Edição de documentos, estilos, saída DOCX, Typst, RTF, PDF e impressão nativa Windows.",
-    "Edição de documentos, estilos, DOCX, Typst, RTF, PDF saída, e impressão nativa Windows."
+    "\n\nEdición de documentos, estilos, DOCX, Typst, RTF, exportación a PDF e impresión nativa en Windows.",
+    "\n\nEdição de documentos, estilos, DOCX, Typst, RTF, exportação para PDF e impressão nativa no Windows.",
+    "\n\nEdição de documentos, estilos, DOCX, Typst, RTF, exportação para PDF e impressão nativa no Windows."
   ],
   " ": [
     " ",
@@ -5724,10 +5724,10 @@
     "Arraste para redimensionar a tabela (Shift mantém proporções)"
   ],
   "Drag to rotate the picture (Shift snaps to 15°)": [
-    "Σύρετε για περιστροφή της εικόνας (Shift: βήματα 15°)",
-    "Arrastre para girar la imagen (Shift se dispara a 15°)",
-    "Arraste para girar a imagem (Shift snaps to 15°)",
-    "Arraste para girar a imagem (Shift snaps to 15°)"
+    "Σύρετε για περιστροφή της εικόνας (κρατήστε πατημένο το Shift για βήματα 15°)",
+    "Arrastre para girar la imagen (mantenga pulsada Mayús para girar en pasos de 15°)",
+    "Arraste para girar a imagem (segure Shift para girar em passos de 15°)",
+    "Arraste para rodar a imagem (mantenha Shift premida para rodar em incrementos de 15°)"
   ],
   "Drag to stretch the picture": [
     "Σύρετε για να τεντώσετε την εικόνα",
@@ -9572,13 +9572,13 @@
   "Kerning": [
     "Πύκνωση",
     "Interletraje",
-    "Kerning",
+    "Ajuste entre letras",
     "Ajuste entre letras"
   ],
   "Kerning:": [
     "Πύκνωση:",
     "Interletraje:",
-    "Kerning:",
+    "Ajuste entre letras:",
     "Ajuste entre letras:"
   ],
   "Keywords": [
@@ -9698,31 +9698,31 @@
   "Layout": [
     "Διάταξη",
     "Disposición",
-    "Layout",
+    "Disposição",
     "Esquema"
   ],
   "Layout Options": [
     "Επιλογές διάταξης",
     "Opciones de diseño",
-    "Opções de layout",
-    "Opções de Layout"
+    "Opções de disposição",
+    "Opções de esquema"
   ],
   "Layout initialization failed: {error}": [
     "Αποτυχία αρχικοποίησης διάταξης: {error}",
     "Falló la inicialización del diseño: {error}",
-    "Falha na inicialização do layout: {error}",
-    "Inicialização do layout falhou: {error}"
+    "Falha na inicialização da disposição: {error}",
+    "Falha ao inicializar o esquema: {error}"
   ],
   "Layout ribbon": [
     "Κορδέλα Διάταξη",
     "Cinta Disposición",
-    "Faixa de opções Layout",
+    "Faixa de opções Disposição",
     "Friso Esquema"
   ],
   "Layout:": [
     "Διάταξη:",
     "Disposición:",
-    "Layout:",
+    "Disposição:",
     "Esquema:"
   ],
   "Layout: {error}": [
@@ -10736,8 +10736,8 @@
   "More Layout Options…": [
     "Περισσότερες επιλογές διάταξης…",
     "Más opciones de diseño...",
-    "Mais opções de layout...",
-    "Mais opções de layout..."
+    "Mais opções de disposição…",
+    "Mais opções de esquema…"
   ],
   "More Options…": [
     "Περισσότερες επιλογές...",
@@ -12804,10 +12804,10 @@
     "Pêssego"
   ],
   "Pending Cut/Paste discarded because its editing target changed. No text was overwritten or deleted.": [
-    "Εν αναμονή Cut/Paste απορρίπτεται επειδή ο στόχος επεξεργασίας του άλλαξε. Κανένα κείμενο δεν έχει αντικατασταθεί ή διαγραφεί.",
-    "Pendiente Cut/Paste descartado porque su objetivo de edición cambió. Ningún texto fue sobrescrito o borrado.",
-    "Pendente de cortar/ passar descartado porque o seu alvo de edição mudou. Nenhum texto foi substituído ou excluído.",
-    "Aguardando o corte/pasto descartado porque o seu alvo de edição mudou. Nenhum texto foi substituído ou excluído."
+    "Η αποκοπή ή επικόλληση ακυρώθηκε επειδή άλλαξε ο προορισμός. Δεν αντικαταστάθηκε ούτε διαγράφηκε κείμενο.",
+    "Se canceló la operación de cortar o pegar porque cambió el destino. No se sustituyó ni eliminó ningún texto.",
+    "O destino mudou e a operação de recortar ou colar foi cancelada. Nenhum texto foi substituído ou excluído.",
+    "A operação de cortar ou colar foi cancelada porque o destino mudou. Nenhum texto foi substituído ou eliminado."
   ],
   "Pending text revisions are serialized as bounded original/final text differences, not the original sequence of keystrokes, multiple-author events or formatting edits.": [
     "Οι εκκρεμείς αναθεωρήσεις κειμένου αποθηκεύονται ως οριοθετημένες διαφορές αρχικού και τελικού κειμένου, όχι ως η αρχική ακολουθία πληκτρολογήσεων, συμβάντων πολλών συντακτών ή αλλαγών μορφοποίησης.",
@@ -13286,7 +13286,7 @@
   "Print layout": [
     "Διάταξη εκτύπωσης",
     "Diseño de impresión",
-    "Layout de impressão",
+    "Disposição de impressão",
     "Esquema de impressão"
   ],
   "Print page not available": [
@@ -14538,10 +14538,10 @@
     "Faixa 2"
   ],
   "Ribbon fallback: {}": [
-    "Επιστροφή κορδέλας: {}",
-    "Retroceso de la cinta: {}",
-    "Ribbon replie: {}",
-    "Retorno da fita: {}"
+    "Εναλλακτική κορδέλα: {}",
+    "Cinta de opciones alternativa: {}",
+    "Faixa de opções alternativa: {}",
+    "Friso alternativo: {}"
   ],
   "Riblet": [
     "Ραβδώσεις",
@@ -15192,10 +15192,10 @@
     "Selecione um retângulo completo, incluindo todas as células fundidas que intersectar"
   ],
   "Select a current match with Find Next before replacing": [
-    "Επιλέξτε μια τρέχουσα αντιστοιχία με «Εύρεση επόμενου» πριν από την αντικατάσταση",
-    "Seleccione una coincidencia actual con Buscar Siguiente antes de reemplazar",
-    "Selecione uma correspondência atual com Find Next antes de substituir",
-    "Selecione uma correspondência atual com Find Next antes de substituir"
+    "Επιλέξτε ένα αποτέλεσμα με την «Εύρεση επόμενου» πριν από την αντικατάσταση",
+    "Seleccione una coincidencia con «Buscar siguiente» antes de reemplazar",
+    "Use «Localizar Próximo» para selecionar uma ocorrência antes de substituir",
+    "Utilize «Localizar Seguinte» para selecionar uma ocorrência antes de substituir"
   ],
   "Select a dictionary to delete it, or click Add to install another.": [
     "Επιλέξτε λεξικό για διαγραφή ή πατήστε Προσθήκη για εγκατάσταση άλλου.",
@@ -16634,13 +16634,13 @@
   "Table layout": [
     "Διάταξη πίνακα",
     "Diseño de tabla",
-    "Layout da tabela",
+    "Disposição da tabela",
     "Esquema da tabela"
   ],
   "Table layout and anchoring": [
     "Διάταξη και αγκύρωση πίνακα",
     "Diseño y anclaje de tabla",
-    "Layout e ancoragem da tabela",
+    "Disposição e ancoragem da tabela",
     "Disposição e ancoragem da tabela"
   ],
   "Table layout changed. Open the table menu again.": [
@@ -17394,8 +17394,8 @@
     "O dicionário foi removido, mas seus arquivos antigos não puderam ser excluídos: {e}"
   ],
   "The document changed during Save, so Open was cancelled. Your changes remain here.": [
-    "Το έγγραφο άλλαξε κατά τη διάρκεια της αποθήκευσης, οπότε το Open ακυρώθηκε. Οι αλλαγές σας παραμένουν εδώ.",
-    "El documento cambió durante Guardar, por lo que Abrir fue cancelado. Sus cambios permanecen aquí.",
+    "Το έγγραφο άλλαξε κατά την αποθήκευση και το άνοιγμα ακυρώθηκε. Οι αλλαγές σας παραμένουν εδώ.",
+    "El documento cambió mientras se guardaba y se canceló la apertura. Sus cambios se conservan aquí.",
     "O documento mudou durante a gravação, por isso a abertura foi cancelada. Suas alterações continuam aqui.",
     "O documento foi alterado durante a operação de guardar, pelo que a abertura foi cancelada. As alterações continuam aqui."
   ],
@@ -19346,13 +19346,13 @@
   "Web layout": [
     "Διάταξη web",
     "Diseño web",
-    "Layout da Web",
+    "Disposição da Web",
     "Esquema Web"
   ],
   "Web layout — Not available in this alpha": [
     "Διάταξη web — Δεν διατίθεται σε αυτή την έκδοση άλφα",
     "Diseño web — No disponible en esta versión alfa",
-    "Layout da Web — Não disponível nesta versão alfa",
+    "Disposição da Web — Não disponível nesta versão alfa",
     "Esquema Web — Não disponível nesta versão alfa"
   ],
   "White": [

@@ -138,7 +138,7 @@ class RibbonMetricsTests(unittest.TestCase):
         self.assertIn('bitmap_button::set_bundle(', faces)
         self.assertIn('button.get_text_extent(actual_label)', source)
         self.assertIn('button.get_best_size()', source)
-        self.assertIn('art::raster(self.icon, art_width, art_height, state.disabled)', faces)
+        self.assertIn('art::ribbon_raster(self.icon, art_width, art_height, state.disabled, themed && super::theme::dark(palette.top))', faces)
         self.assertIn('BitmapBundle::from_bitmaps(&normal)', artwork)
         percentages = re.search(r'const SCALE_PERCENT:.*?=\s*\[([^]]+)\]', artwork).group(1)
         self.assertEqual(tuple(map(int, percentages.split(','))), SCALES)

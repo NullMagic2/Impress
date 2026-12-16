@@ -40,6 +40,11 @@ class InterfaceReferenceTests(unittest.TestCase):
         self.assertNotIn('.tabs button.active::after',self.html)
         self.assertIn('.ribbon-row { display: flex; flex-wrap: nowrap;',self.html)
 
+    def test_home_numeric_combos_share_dimensions(self):
+        sizes = {n.get('name'): n.findtext('minsize') for n in self.xrc.iter('object')}
+        self.assertEqual(sizes['font_size_combo'], sizes['line_spacing_combo'])
+        self.assertEqual(sizes['font_size_combo'], '96,28')
+
     def test_native_pages_match_reference(self):
         nodes={node.get('name'):node for node in self.xrc.iter('object') if node.get('name')}
         self.assertEqual(nodes['ribbon_notebook'].get('class'),'wxPanel')

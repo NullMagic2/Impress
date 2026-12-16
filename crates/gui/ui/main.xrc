@@ -806,7 +806,7 @@
                                                   <flag>wxALIGN_CENTER_HORIZONTAL</flag>
                                                   <object class="wxComboBox" name="font_size_combo">
                                                     <style>wxTE_PROCESS_ENTER</style>
-                                                    <minsize>86,28</minsize>
+                                                    <minsize>96,28</minsize>
                                                     <content>
                                                       <item>8</item>
                                                       <item>9</item>

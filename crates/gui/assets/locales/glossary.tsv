@@ -5,7 +5,7 @@ Interface language	Γλώσσα περιβάλλοντος	Idioma de la interfaz
 File	Αρχείο	Archivo	Arquivo	Ficheiro
 Home	Κεντρική	Inicio	Início	Base
 Insert	Εισαγωγή	Insertar	Inserir
-Layout	Διάταξη	Disposición	Layout	Esquema
+Layout	Διάταξη	Disposición	Disposição	Esquema
 References	Αναφορές	Referencias	Referências
 Review	Αναθεώρηση	Revisar	Revisão
 View	Προβολή	Vista	Exibir	Ver
@@ -433,7 +433,7 @@ Keep links and cross-references clickable	Διατήρηση ενεργών συ
 Keep page columns	Διατήρηση στηλών σελίδας	Conservar columnas de página	Manter colunas da página
 Keep the PDF's line breaks	Διατήρηση αλλαγών γραμμής του PDF	Conservar los saltos de línea del PDF	Manter as quebras de linha do PDF
 Keep with next	Διατήρηση με την επόμενη	Conservar con el siguiente	Manter com o próximo	Manter com o seguinte
-Kerning	Πύκνωση	Interletraje	Kerning	Ajuste entre letras
+Kerning	Πύκνωση	Interletraje	Ajuste entre letras	Ajuste entre letras
 Keywords	Λέξεις-κλειδιά	Palabras clave	Palavras-chave
 Landscape	Οριζόντιος προσανατολισμός	Horizontal	Paisagem	Horizontal
 Language tag	Ετικέτα γλώσσας	Etiqueta de idioma	Etiqueta de idioma
@@ -544,7 +544,7 @@ Presets	Προρυθμίσεις	Preajustes	Predefinições
 Press new shortcut key	Πατήστε νέο πλήκτρο συντόμευσης	Presione la nueva tecla de método abreviado	Pressione a nova tecla de atalho	Prima a nova tecla de atalho
 Press the key combination	Πατήστε τον συνδυασμό πλήκτρων	Presione la combinación de teclas	Pressione a combinação de teclas	Prima a combinação de teclas
 Previous	Προηγούμενο	Anterior	Anterior
-Print layout	Διάταξη εκτύπωσης	Diseño de impresión	Layout de impressão	Esquema de impressão
+Print layout	Διάταξη εκτύπωσης	Diseño de impresión	Disposição de impressão	Esquema de impressão
 Printer	Εκτυπωτής	Impresora	Impressora
 Problems	Προβλήματα	Problemas	Problemas
 Proofing	Γλωσσικός έλεγχος	Revisión lingüística	Revisão de texto
@@ -695,7 +695,7 @@ Views	Προβολές	Vistas	Modos de Exibição	Vistas
 Warm matte	Θερμό ματ	Mate cálido	Fosco quente	Mate quente
 Watermark	Υδατογράφημα	Marca de agua	Marca-d'água	Marca de água
 Wave	Κυματιστό	Ondulado	Ondulado
-Web layout	Διάταξη web	Diseño web	Layout da Web	Esquema Web
+Web layout	Διάταξη web	Diseño web	Disposição da Web	Esquema Web
 Whole document	Ολόκληρο το έγγραφο	Todo el documento	Documento inteiro
 Whole page	Ολόκληρη σελίδα	Página completa	Página inteira
 Widow/Orphan control	Έλεγχος χηρών/ορφανών γραμμών	Control de líneas viudas y huérfanas	Controle de linhas viúvas/órfãs	Controlo de linhas viúvas/órfãs
@@ -957,7 +957,7 @@ Replace header	Αντικατάσταση κεφαλίδας	Reemplazar encabeza
 Replace footer	Αντικατάσταση υποσέλιδου	Reemplazar pie de página	Substituir rodapé	Substituir rodapé
 Insert header template	Εισαγωγή προτύπου κεφαλίδας	Insertar plantilla de encabezado	Inserir modelo de cabeçalho	Inserir modelo de cabeçalho
 Insert footer template	Εισαγωγή προτύπου υποσέλιδου	Insertar plantilla de pie de página	Inserir modelo de rodapé	Inserir modelo de rodapé
-Layout:	Διάταξη:	Disposición:	Layout:	Esquema:
+Layout:	Διάταξη:	Disposición:	Disposição:	Esquema:
 Accent rule	Γραμμή έμφασης	Línea de acento	Linha de destaque	Linha de destaque
 Simple rule	Απλή γραμμή	Línea sencilla	Linha simples	Linha simples
 Double rule	Διπλή γραμμή	Línea doble	Linha dupla	Linha dupla
@@ -1309,7 +1309,7 @@ Insert row above	Εισαγωγή γραμμής πάνω	Insertar fila encima	I
 Insert row below	Εισαγωγή γραμμής κάτω	Insertar fila debajo	Inserir linha abaixo	Inserir linha abaixo
 Insert column left	Εισαγωγή στήλης αριστερά	Insertar columna a la izquierda	Inserir coluna à esquerda	Inserir coluna à esquerda
 Insert column right	Εισαγωγή στήλης δεξιά	Insertar columna a la derecha	Inserir coluna à direita	Inserir coluna à direita
-Table layout	Διάταξη πίνακα	Diseño de tabla	Layout da tabela	Esquema da tabela
+Table layout	Διάταξη πίνακα	Diseño de tabla	Disposição da tabela	Esquema da tabela
 Distribute rows evenly	Ομοιόμορφη κατανομή γραμμών	Distribuir filas uniformemente	Distribuir linhas uniformemente	Distribuir linhas uniformemente
 Distribute columns evenly	Ομοιόμορφη κατανομή στηλών	Distribuir columnas uniformemente	Distribuir colunas uniformemente	Distribuir colunas uniformemente
 Fit table to page margins	Προσαρμογή πίνακα στα περιθώρια	Ajustar tabla a los márgenes	Ajustar tabela às margens da página	Ajustar tabela às margens da página
@@ -1524,7 +1524,7 @@ Lavender	Λεβάντα	Lavanda	Lavanda	Lavanda
 Table tools…	Εργαλεία πίνακα…	Herramientas de tabla…	Ferramentas de tabela…	Ferramentas de tabela…
 Table position…	Θέση πίνακα…	Posición de tabla…	Posição da tabela…	Posição da tabela…
 Move	Μετακίνηση	Mover	Mover	Mover
-Table layout and anchoring	Διάταξη και αγκύρωση πίνακα	Diseño y anclaje de tabla	Layout e ancoragem da tabela	Disposição e ancoragem da tabela
+Table layout and anchoring	Διάταξη και αγκύρωση πίνακα	Diseño y anclaje de tabla	Disposição e ancoragem da tabela	Disposição e ancoragem da tabela
 Placement	Τοποθέτηση	Colocación	Posicionamento	Posicionamento
 Accent color	Χρώμα έμφασης	Color de énfasis	Cor de destaque	Cor de destaque
 Dark	Σκούρο	Oscuro	Escuro	Escuro

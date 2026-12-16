@@ -97,10 +97,22 @@ pub(super) fn load() {
         .unwrap_or_default();
     SETTINGS.set(settings);
 }
+impl Settings {
+    fn set_mode(&mut self, mode: Mode) {
+        self.mode = mode;
+        if mode == Mode::System {
+            // Selecting System explicitly returns control to the desktop.
+            // Custom swatches are stored separately and remain available.
+            self.accent = Accent::default();
+            self.interface = None;
+        }
+    }
+}
+
 pub(super) fn select(action: Action) -> Result<(), String> {
     let mut s = SETTINGS.get();
     match action {
-        Action::Theme(mode) => s.mode = mode,
+        Action::Theme(mode) => s.set_mode(mode),
         Action::AutomaticInterface => s.interface = None,
         Action::AutomaticAccent => s.accent = Accent::default(),
         _ => return Ok(()),
@@ -181,12 +193,79 @@ pub(super) fn contrast_ink(rgb: Rgb) -> Rgb {
         [255; 3]
     }
 }
-fn dark([r, g, b]: Rgb) -> bool {
+pub(super) fn dark([r, g, b]: Rgb) -> bool {
     299 * r as u32 + 587 * g as u32 + 114 * (b as u32) < 128000
 }
 
 #[cfg(windows)]
-fn windows_colors() -> Option<(Rgb, Rgb, Rgb)> {
+fn windows_colors(native: (Rgb, Rgb, Rgb), highlight: Rgb) -> (Rgb, Rgb, Rgb, Rgb) {
+    use windows_sys::Win32::{
+        System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW},
+        UI::{
+            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            WindowsAndMessaging::{SPI_GETHIGHCONTRAST, SystemParametersInfoW},
+        },
+    };
+    fn preference(key: &str, name: &str) -> Option<u32> {
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
+        let mut value = 0u32;
+        let mut bytes = size_of::<u32>() as u32;
+        let result = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                wide(key).as_ptr(),
+                wide(name).as_ptr(),
+                RRF_RT_REG_DWORD,
+                std::ptr::null_mut(),
+                (&raw mut value).cast(),
+                &mut bytes,
+            )
+        };
+        (result == 0).then_some(value)
+    }
+    let (mut bg, mut chrome, mut fg) = native;
+    let mut hc = HIGHCONTRASTW {
+        cbSize: size_of::<HIGHCONTRASTW>() as u32,
+        ..Default::default()
+    };
+    if unsafe { SystemParametersInfoW(SPI_GETHIGHCONTRAST, hc.cbSize, (&raw mut hc).cast(), 0) }
+        != 0
+        && hc.dwFlags & HCF_HIGHCONTRASTON != 0
+    {
+        return (bg, chrome, fg, highlight);
+    }
+    const DWM: &str = r"Software\Microsoft\Windows\DWM";
+    const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    let dwm_accent = preference(DWM, "AccentColor").map(|v| {
+        let [r, g, b, _] = v.to_le_bytes();
+        [r, g, b]
+    });
+    let mut accent = dwm_accent.unwrap_or(highlight);
+    if let Some((base, ink, selected)) = windows_ui_colors() {
+        bg = base;
+        fg = ink;
+        accent = selected;
+    }
+    // Classic Win32 window colors can stay light when Windows apps use dark mode.
+    if let Some(light) = preference(PERSONALIZE, "AppsUseLightTheme") {
+        if dark(bg) != (light == 0) {
+            (bg, fg) = if light == 0 {
+                ([0; 3], [255; 3])
+            } else {
+                ([255; 3], [0; 3])
+            };
+        }
+    }
+    if preference(DWM, "ColorPrevalence") == Some(1) {
+        chrome = dwm_accent.unwrap_or(accent);
+    } else if dark(bg) != dark(chrome) {
+        chrome = mix(bg, fg, 0.10);
+    }
+    (bg, chrome, fg, accent)
+}
+
+#[cfg(windows)]
+fn windows_ui_colors() -> Option<(Rgb, Rgb, Rgb)> {
     use windows::UI::ViewManagement::{UIColorType, UISettings};
     let settings = UISettings::new().ok()?;
     let read = |id| {
@@ -207,24 +286,24 @@ pub(super) fn update(_frame: &impl WxWidget) -> bool {
     let mut accent =
         crate::gtk_native::accent_colour().unwrap_or_else(|| system_color(SystemColour::Highlight));
     #[cfg(windows)]
-    if let Some((bg, fg, a)) = windows_colors() {
-        surface = bg;
-        ink = fg;
-        accent = a;
-        if dark(bg) != dark(chrome) {
-            chrome = mix(bg, fg, 0.10);
+    {
+        (surface, chrome, ink, accent) = windows_colors((surface, chrome, ink), accent);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some((base, background, text, selected)) = crate::gtk_native::theme_surfaces(_frame)
+        {
+            (surface, chrome, ink) = (base, background, text);
+            if SETTINGS.get().mode == Mode::System {
+                accent = selected.unwrap_or(accent);
+            }
         }
-    }
-    #[cfg(target_os = "linux")]
-    if let Some(colors) = crate::gtk_native::theme_surfaces(_frame) {
-        (surface, chrome, ink) = colors;
-    }
-    #[cfg(target_os = "linux")]
-    if crate::gtk_native::prefers_dark() == Some(true) && !dark(surface) {
-        let c = crate::gtk_native::title_bar_colours().filter(|c| dark(c.active));
-        chrome = c.map_or([30, 30, 30], |c| c.active);
-        surface = mix(chrome, [0; 3], 0.26);
-        ink = [245; 3];
+        if crate::gtk_native::prefers_dark() == Some(true) && !dark(surface) {
+            let c = crate::gtk_native::title_bar_colours().filter(|c| dark(c.active));
+            chrome = c.as_ref().map_or([30, 30, 30], |c| c.active);
+            surface = mix(chrome, [0; 3], 0.26);
+            ink = c.map_or([245; 3], |c| c.text);
+        }
     }
     let next = Palette::new(SETTINGS.get(), (surface, chrome, ink), accent);
     CURRENT.replace(Some(next)) != Some(next)
@@ -257,7 +336,11 @@ impl Palette {
         // lightly so the mode's text, icons and syntax colors stay legible.
         let interface = settings.interface;
         let chrome = interface.unwrap_or(automatic_chrome);
-        let chrome_ink = interface.map(contrast_ink).unwrap_or(ink);
+        let chrome_ink = if interface.is_some() || dark(chrome) == dark(ink) {
+            contrast_ink(chrome)
+        } else {
+            ink
+        };
         let surface = interface.map_or(surface, |rgb| mix(surface, rgb, 0.18));
         let classic = mode == Mode::Classic && interface.is_none();
         let edge = if classic {
@@ -543,6 +626,21 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn selecting_system_restores_native_colors_and_title_contrast() {
+        let mut settings = Settings {
+            mode: Mode::Dark,
+            accent: Accent::Custom([255, 128, 30]),
+            interface: Some([220, 230, 240]),
+        };
+        settings.set_mode(Mode::System);
+        let native = ([255; 3], [10, 40, 80], [0; 3]);
+        let p = Palette::new(settings, native, [0, 120, 212]);
+        assert_eq!((p.surface, p.chrome, p.ink), native);
+        assert_eq!(p.chrome_ink, [255; 3]);
+        assert_eq!(p.accent, [0, 120, 212]);
     }
 
     #[test]

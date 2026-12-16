@@ -119,7 +119,28 @@ fn disabled_rgba(pixels: &[u8]) -> Vec<u8> {
     out
 }
 
-type RasterKey = (String, u32, u32, bool);
+// Adapt opaque artwork before resampling. A threshold on the finished 16px
+// icon turns thin strokes and the white paper around them into a single blob.
+// Preserve the original coverage and the hue of coloured details.
+fn dark_artwork(source: &[u8], disabled: bool) -> Vec<u8> {
+    let mut out = source.to_vec();
+    for pixel in out.chunks_exact_mut(4) {
+        let [r, g, b] = [pixel[0], pixel[1], pixel[2]];
+        let light = (r as f32 * 0.30 + g as f32 * 0.59 + b as f32 * 0.11) / 255.;
+        let chroma = r.max(g).max(b) - r.min(g).min(b);
+        let tone = super::mix([239, 242, 249], [49, 54, 64], ((light - 0.23) / 0.77).clamp(0., 1.));
+        let rgb = if disabled {
+            super::mix([151, 157, 169], [56, 60, 69], light)
+        } else {
+            let color = super::mix([r, g, b], [255; 3], (0.55 - light).clamp(0., 0.36));
+            super::mix(tone, color, ((chroma as f32 - 20.) / 35.).clamp(0., 1.))
+        };
+        pixel[..3].copy_from_slice(&rgb);
+    }
+    out
+}
+
+type RasterKey = (String, u32, u32, bool, bool);
 thread_local! {
     /// Scaled artwork by icon, size and state. Every button face is painted in
     /// four states, and many buttons share an icon, so each is scaled once.
@@ -129,14 +150,24 @@ thread_local! {
 /// The live color band in the font-color/highlighter artwork.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum ColourIndicator { Colour([u8;3]), NoColour }
-type ColourRasterKey = (String,u32,u32,bool,ColourIndicator);
+type ColourRasterKey = (String,u32,u32,bool,ColourIndicator,bool);
 thread_local! { static COLOUR_RASTERS: std::cell::RefCell<HashMap<ColourRasterKey,std::rc::Rc<[u8]>>> = Default::default(); }
 
 pub(super) fn colour_raster(name:&str,width:u32,height:u32,disabled:bool,indicator:ColourIndicator)->Option<std::rc::Rc<[u8]>> {
-    let key=(name.to_owned(),width,height,disabled,indicator);
+    let dark = super::theme::palette().dark();
+    let key=(name.to_owned(),width,height,disabled,indicator,dark);
     if let Some(image)=COLOUR_RASTERS.with(|cache|cache.borrow().get(&key).cloned()){return Some(image);}
     let (source,sw,sh)=asset(name)?;
-    let tinted=tint_indicator(source,sw,sh,indicator,disabled);
+    let mut tinted=tint_indicator(source,sw,sh,indicator,disabled);
+    if dark {
+        // Only recolor the glyph. The swatch must show the actual document color.
+        let adapted = dark_artwork(source, disabled);
+        for ((original, dest), body) in source.chunks_exact(4).zip(tinted.chunks_exact_mut(4)).zip(adapted.chunks_exact(4)) {
+            if original[..3].iter().max().unwrap() - original[..3].iter().min().unwrap() <= 20 {
+                dest.copy_from_slice(body);
+            }
+        }
+    }
     let pixels=fitted_rgba(&tinted,sw,sh,width,height,0);
     let image=std::rc::Rc::<[u8]>::from(pixels);
     COLOUR_RASTERS.with(|cache|{
@@ -189,9 +220,16 @@ fn tint_indicator(source:&[u8],width:u32,height:u32,indicator:ColourIndicator,di
 
 /// DPI-sized transparent artwork for the native full-button painter.
 pub(super) fn raster(name: &str, width: u32, height: u32, disabled: bool) -> Option<std::rc::Rc<[u8]>> {
-    let key = (name.to_owned(), width, height, disabled);
+    ribbon_raster(name, width, height, disabled, false)
+}
+
+pub(super) fn ribbon_raster(name: &str, width: u32, height: u32, disabled: bool, dark: bool) -> Option<std::rc::Rc<[u8]>> {
+    let key = (name.to_owned(), width, height, disabled, dark);
     if let Some(cached) = RASTERS.with(|cache| cache.borrow().get(&key).cloned()) { return cached; }
     let scaled = asset(name).map(|(bytes, sw, sh)| {
+        if dark {
+            return std::rc::Rc::from(fitted_rgba(&dark_artwork(bytes, disabled), sw, sh, width, height, 0));
+        }
         let pixels = fitted_rgba(bytes, sw, sh, width, height, 0);
         std::rc::Rc::from(if disabled { disabled_rgba(&pixels) } else { pixels })
     });

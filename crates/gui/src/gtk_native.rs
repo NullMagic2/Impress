@@ -146,7 +146,7 @@ pub fn set_title_bar_colour(colour: [u8; 3]) {
         if p.dark() || p.mode == crate::ribbon::theme::Mode::Classic {
             css.push_str(&format!(
                 ".impress-main-window entry, .impress-main-window textview text {{ caret-color: {}; }}
-                 .impress-main-window combobox button {{ background: {}; color: {}; border-color: {}; }}",
+                 .impress-main-window combobox entry, .impress-main-window combobox button {{ background: {}; color: {}; border-color: {}; }}",
                 rgb(p.ink), rgb(p.surface), rgb(p.ink), rgb(p.edge)));
         }
         if p.customized() {
@@ -281,7 +281,7 @@ pub fn last_press() -> Option<(Point, std::time::Instant)> {
 
 /// Native GTK named colours, independent of the application's own CSS.
 #[cfg(target_os = "linux")]
-pub fn theme_surfaces(frame: &impl WxWidget) -> Option<([u8; 3], [u8; 3], [u8; 3])> {
+pub fn theme_surfaces(frame: &impl WxWidget) -> Option<([u8; 3], [u8; 3], [u8; 3], Option<[u8; 3]>)> {
     unsafe {
         let ctx = ffi::gtk_widget_get_style_context(frame.get_handle());
         if ctx.is_null() { return None; }
@@ -290,7 +290,11 @@ pub fn theme_surfaces(frame: &impl WxWidget) -> Option<([u8; 3], [u8; 3], [u8; 3
             (ffi::gtk_style_context_lookup_color(ctx, name.as_ptr(), &mut c) != 0 && c.alpha > 0.5)
                 .then(|| [c.red, c.green, c.blue].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
         };
-        Some((named(c"theme_base_color")?, named(c"theme_bg_color")?, named(c"theme_text_color")?))
+        let base = named(c"theme_base_color").or_else(|| named(c"view_bg_color"))?;
+        let chrome = named(c"theme_bg_color").or_else(|| named(c"window_bg_color"))?;
+        let ink = named(c"theme_text_color").or_else(|| named(c"view_fg_color"))?;
+        let accent = named(c"accent_bg_color").or_else(|| named(c"theme_selected_bg_color"));
+        Some((base, chrome, ink, accent))
     }
 }
 
