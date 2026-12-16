@@ -9,7 +9,7 @@ on:
       version:
         description: Package version
         required: true
-        default: '0.8.7-33'
+        default: '0.8.7-34'
 permissions:
   contents: read
   actions: read

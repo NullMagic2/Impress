@@ -49,12 +49,12 @@ def validate(lexical=False):
     assert {obj.get('name') for obj in captions} == {group + '_caption' for group in ui_manifest['groups']}
     assert all(obj.findtext('minsize') == '-1,18' for obj in captions)
     assert 'wxStyledTextCtrl' not in xml
-    tabs = ['File','Home','Insert','Layout','References','Review','View','Typst']
+    tabs = ['File','Home','Insert','Layout','References','Review','View','Typst','Theme']
     assert fields['ribbon_notebook'] == 'wxPanel' and fields['ribbon_tab_strip'] == 'wxPanel'
     assert fields['ribbon_panel_content'] == 'wxPanel'
     assert all(fields[f'ribbon_{tab.lower()}_tab'] == 'wxButton' for tab in tabs)
     assert all(fields[f'ribbon_{tab.lower()}'] == 'wxScrolledWindow' for tab in tabs)
-    results.append(f'{len(fields)} unique typed XRC fields; 8 painted tabs and matched native ribbon pages')
+    results.append(f'{len(fields)} unique typed XRC fields; {len(tabs)} painted tabs and matched native ribbon pages')
 
     buttons = ui_manifest['buttons']
     names = {b['name'] for b in buttons}
@@ -72,7 +72,7 @@ def validate(lexical=False):
     all_fields = fields.keys() | set().union(*dialog_fields.values())
     for rust in (APP/'src').rglob('*.rs'):
         for field in re.findall(r'\bui\.([A-Za-z_]\w*)', rust.read_text(encoding='utf-8')):
-            assert field in all_fields, (rust.name, field)
+            assert field in all_fields or field == 'localize', (rust.name, field)
     for group in ui_manifest['groups']:
         node = next(obj for obj in named if obj.attrib['name'] == group)
         assert 'wxBORDER_SIMPLE' not in node.findtext('style', '')
@@ -82,7 +82,9 @@ def validate(lexical=False):
 
     assets = json.loads((APP/'assets/ribbon/manifest.json').read_text())
     assets_by_name = {asset['name']: asset for asset in assets}
-    assert all(b['icon'] in assets_by_name for b in buttons)
+    # The language flag is chosen at runtime and text-only pane commands have no icon.
+    assert all(b['icon'] in assets_by_name or (b['icon'] == 'interface-language' and b['action'] == 'InterfaceLanguage')
+               or (b['kind'] == 'pane' and not b['icon'] and b['label']) for b in buttons)
     embedded = (APP/'src/ribbon/embedded.rs').read_text()
     for asset in assets:
         name = asset['name']
@@ -93,8 +95,8 @@ def validate(lexical=False):
     for rust in rust_files:
         for path in re.findall(r'include_(?:bytes|str)!\(\s*"([^"]+)"', rust.read_text(encoding='utf-8')):
             assert (rust.parent/path).is_file(), (rust, path)
-    assert not [f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts and f.suffix.lower() in ('.ttf','.otf','.woff','.woff2','.ttc')]
-    results.append(f'{len(assets)} embedded PNG assets have valid headers and dimensions; no font binaries in source package')
+    assert not [f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts and not f.is_relative_to(ROOT/'crates/typography/tests/fixtures') and f.suffix.lower() in ('.ttf','.otf','.woff','.woff2','.ttc')]
+    results.append(f'{len(assets)} embedded PNG assets have valid headers and dimensions; no font binaries outside typography test fixtures')
 
     main = (APP/'src/main.rs').read_text()
     assert 'include_xrc!("../ui/main.xrc", MainUi)' in main

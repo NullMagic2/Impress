@@ -181,7 +181,7 @@ impl PagePreview {
         let dc = PaintDC::new(&self.panel);
         let s = self.panel.get_client_size();
         let clip = dc.get_clipping_box();
-        dc.set_background(colour(PREVIEW_BG));
+        dc.set_background(crate::ribbon::theme::wx(crate::ribbon::theme::palette().chrome));
         dc.clear();
         let geometry = self.svg_geometry();
         if let Some(g) = geometry {

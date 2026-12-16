@@ -1181,6 +1181,12 @@
     "Texto explicativo com destaque 3",
     "Texto explicativo com destaque 3"
   ],
+  "Accent color": [
+    "Χρώμα έμφασης",
+    "Color de énfasis",
+    "Cor de destaque",
+    "Cor de destaque"
+  ],
   "Accent color:": [
     "Χρώμα έμφασης:",
     "Color de acento:",
@@ -1606,6 +1612,12 @@
     "Otro estilo ya tiene este nombre",
     "Outro estilo já tem este nome",
     "Outro estilo já tem este nome"
+  ],
+  "Appearance": [
+    "Εμφάνιση",
+    "Apariencia",
+    "Aparência",
+    "Aparência"
   ],
   "Applies the style.": [
     "Εφαρμόζει το στυλ.",
@@ -3100,6 +3112,12 @@
     "Citas y bibliografía",
     "Citações e bibliografia",
     "Citações e bibliografia"
+  ],
+  "Classic": [
+    "Κλασικό",
+    "Clásico",
+    "Clássico",
+    "Clássico"
   ],
   "Classic contents": [
     "Κλασικά περιεχόμενα",
@@ -4690,6 +4708,12 @@
     "Danés",
     "Dinamarquês",
     "Dinamarquês"
+  ],
+  "Dark": [
+    "Σκούρο",
+    "Oscuro",
+    "Escuro",
+    "Escuro"
   ],
   "Dark blue": [
     "Σκούρο μπλε",
@@ -10264,6 +10288,12 @@
     "MLA",
     "MLA",
     "MLA"
+  ],
+  "Magenta": [
+    "Ματζέντα",
+    "Magenta",
+    "Magenta",
+    "Magenta"
   ],
   "Magnetic disk": [
     "Μαγνητικός δίσκος",
@@ -16421,6 +16451,12 @@
     "Símbolos",
     "Símbolos"
   ],
+  "System": [
+    "Συστήματος",
+    "Sistema",
+    "Sistema",
+    "Sistema"
+  ],
   "System dictionary identity is unavailable.": [
     "Η ταυτότητα του λεξικού συστήματος δεν είναι διαθέσιμη.",
     "La identidad del diccionario del sistema no está disponible.",
@@ -17686,6 +17722,18 @@
     "El diccionario {} no está instalado. ¿Dónde quieres instalarlo?",
     "O dicionário {} não está instalado. Onde você gostaria de instalá-lo?",
     "O dicionário {} não está instalado. Onde você gostaria de instalá-lo?"
+  ],
+  "Theme": [
+    "Θέμα",
+    "Tema",
+    "Tema",
+    "Tema"
+  ],
+  "Theme ribbon": [
+    "Κορδέλα θέματος",
+    "Cinta de tema",
+    "Faixa de opções de tema",
+    "Faixa de opções de tema"
   ],
   "Theme-based font selection is not resolved; verify the imported typeface.": [
     "Η επιλογή γραμματοσειράς με βάση το θέμα δεν έχει επιλυθεί· επαληθεύστε τον εισαγόμενο τύπο.",
@@ -19216,6 +19264,12 @@
     "Vistas",
     "Modos de Exibição",
     "Vistas"
+  ],
+  "Violet": [
+    "Βιολετί",
+    "Violeta",
+    "Violeta",
+    "Violeta"
   ],
   "Visible content is imported, but content-control bindings and constraints are not retained.": [
     "Εισάγεται ορατό περιεχόμενο, αλλά δεν διατηρούνται οι δεσμές και οι περιορισμοί του ελέγχου του περιεχομένου.",

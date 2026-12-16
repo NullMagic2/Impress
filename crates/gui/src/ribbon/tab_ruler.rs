@@ -30,10 +30,6 @@ const MIN_LABEL_SPACING_DIP: i32 = 36;
 const MIN_TICK_SPACING_DIP: i32 = 3;
 /// Keep at least 10 mm of editable page height when dragging vertical margins.
 const MIN_PAGE_CONTENT_MM: f32 = 10.0;
-const BACKGROUND: Colour = Colour::rgb(232, 236, 242);
-const PAPER: Colour = Colour::rgb(255, 255, 255);
-const INK: Colour = Colour::rgb(57, 70, 88);
-const ACCENT: Colour = Colour::rgb(53, 106, 193);
 const DEFAULT_TAB_TICK: Colour = Colour::rgb(166, 175, 188);
 const MARGIN_GUIDE: render::Color = render::Color { r: 0.45, g: 0.53, b: 0.65, a: 0.55 };
 const STYLE_GUIDE: render::Color = render::Color { r: 0.21, g: 0.42, b: 0.76, a: 0.85 };
@@ -1237,7 +1233,7 @@ impl TabRuler {
 
     fn paint_vertical(&self) {
         let dc = AutoBufferedPaintDC::new(&self.vertical);
-        dc.set_background(BACKGROUND);
+        dc.set_background(super::theme::wx(super::theme::palette().chrome));
         dc.clear();
         dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
         if let Some(font) = self.vertical.get_font() {
@@ -1280,7 +1276,7 @@ impl TabRuler {
                             top,
                             (size.width - 1).max(0) as f32,
                             bottom - top,
-                            PAPER,
+                            super::theme::wx(super::theme::palette().surface),
                         );
                     }
                     let first = ((page.paper.y.max(0.0) - margin_top) / geometry.pixels_per_mm)
@@ -1317,7 +1313,7 @@ impl TabRuler {
                             ty,
                             tick_len,
                             tick_w,
-                            INK,
+                            super::theme::wx(super::theme::palette().ink),
                         );
                         if mm % labels == 0 {
                             labels_to_draw.push((raw_y.round() as i32, (mm / 10).to_string()));
@@ -1332,7 +1328,7 @@ impl TabRuler {
                             ly,
                             (size.width - 1).max(0) as f32,
                             line_w,
-                            ACCENT,
+                            super::theme::wx(super::theme::palette().accent),
                         );
                     }
                 }
@@ -1340,7 +1336,7 @@ impl TabRuler {
                     let left = d(1) as f32;
                     let right = (size.width - d(2)).max(d(1)) as f32;
                     for (start, end, colour) in [
-                        (before, top, DEFAULT_TAB_TICK), (top, bottom, ACCENT),
+                        (before, top, DEFAULT_TAB_TICK), (top, bottom, super::theme::wx(super::theme::palette().accent)),
                         (bottom, after, DEFAULT_TAB_TICK),
                     ] {
                         let start = start.max(0.0);
@@ -1356,26 +1352,26 @@ impl TabRuler {
                         if y >= 0.0 && y <= size.height as f32 {
                             fill_crisp_rect(&mut pixels, left,
                                 centered_line_start(y, tick_w, scale), right - left,
-                                tick_w, ACCENT);
+                                tick_w, super::theme::wx(super::theme::palette().accent));
                         }
                     }
                 }
                 canvas.present(&dc, &pixels, 0, 0);
             }
-            dc.set_text_foreground(INK);
+            dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
             for (y, label) in labels_to_draw {
                 let text = crate::i18n::text(&label);
                 let extent = dc.get_text_extent(&text);
                 dc.draw_text(&text, (size.width - d(10) - extent.0).max(0), y - extent.1 / 2);
             }
         }
-        dc.set_pen(Colour::rgb(197, 207, 220), 1, PenStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().edge), 1, PenStyle::Solid);
         dc.draw_line(size.width - 1, 0, size.width - 1, size.height);
     }
 
     fn paint(&self) {
         let dc = AutoBufferedPaintDC::new(&self.panel);
-        dc.set_background(BACKGROUND);
+        dc.set_background(super::theme::wx(super::theme::palette().chrome));
         dc.clear();
         dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
         if let Some(font) = self.panel.get_font() {
@@ -1429,7 +1425,7 @@ impl TabRuler {
                         0.0,
                         margin_right - margin_left,
                         (size.height - d(1)).max(0) as f32,
-                        PAPER,
+                        super::theme::wx(super::theme::palette().surface),
                     );
                 }
                 for mm in min_tick_mm..=max_tick_mm {
@@ -1455,7 +1451,7 @@ impl TabRuler {
                         tick_baseline as f32 - tick_h,
                         tick_w,
                         tick_h,
-                        INK,
+                        super::theme::wx(super::theme::palette().ink),
                     );
                     if mm % labels == 0 {
                         labels_to_draw.push((raw_x.round() as i32, (mm / 10).to_string()));
@@ -1475,7 +1471,7 @@ impl TabRuler {
                 }
                 canvas.present(&dc, &pixels, 0, 0);
             }
-            dc.set_text_foreground(INK);
+            dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
             for (x, label) in labels_to_draw {
                 let label_width = dc.get_text_extent(&label).0;
                 let left = x - label_width / 2;
@@ -1516,7 +1512,7 @@ impl TabRuler {
                         &self.panel,
                         (geometry.start + stop.position_mm * geometry.pixels_per_mm).round() as i32,
                         stop.alignment,
-                        INK,
+                        super::theme::wx(super::theme::palette().ink),
                     );
                 }
                 if let Some(drag) = drag.as_ref().filter(|drag| !drag.remove) {
@@ -1526,7 +1522,7 @@ impl TabRuler {
                         (geometry.start + drag.stop.position_mm * geometry.pixels_per_mm).round()
                             as i32,
                         drag.stop.alignment,
-                        ACCENT,
+                        super::theme::wx(super::theme::palette().accent),
                     );
                 }
                 let indent_drag = self.indent_drag.borrow();
@@ -1544,17 +1540,17 @@ impl TabRuler {
                 );
             }
         }
-        dc.set_pen(Colour::rgb(197, 207, 220), 1, PenStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().edge), 1, PenStyle::Solid);
         dc.draw_line(0, size.height - 1, size.width, size.height - 1);
-        dc.set_brush(BACKGROUND, BrushStyle::Solid);
-        dc.set_pen(Colour::rgb(197, 207, 220), 1, PenStyle::Solid);
+        dc.set_brush(super::theme::wx(super::theme::palette().chrome), BrushStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().edge), 1, PenStyle::Solid);
         dc.draw_rectangle(0, 0, d(SELECTOR_DIP), size.height);
         marker(
             &dc,
             &self.panel,
             d(SELECTOR_DIP / 2),
             TYPES[self.kind.get()],
-            INK,
+            super::theme::wx(super::theme::palette().ink),
         );
     }
 }

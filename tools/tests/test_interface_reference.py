@@ -7,7 +7,7 @@ from support import rust_source
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-TABS = ['File', 'Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'Typst']
+TABS = ['File', 'Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'Typst', 'Theme']
 
 class Reference(HTMLParser):
     def __init__(self):
@@ -50,7 +50,7 @@ class InterfaceReferenceTests(unittest.TestCase):
         self.assertEqual([labels[f'ribbon_{tab.lower()}_tab'] for tab in TABS],TABS)
         self.assertTrue(all(nodes[f'ribbon_{tab.lower()}'].get('class')=='wxScrolledWindow' for tab in TABS))
         self.assertEqual([tab['title'] for tab in self.layout],TABS)
-        self.assertEqual(sum(len(tab['groups']) for tab in self.layout),42)
+        self.assertEqual(sum(len(tab['groups']) for tab in self.layout),44)
 
     def test_native_details_match_reference(self):
         nodes={node.get('name'):node for node in self.xrc.iter('object') if node.get('name')}

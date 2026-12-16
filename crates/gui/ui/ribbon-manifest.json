@@ -1919,6 +1919,20 @@
       "segment": "single"
     },
     {
+      "name": "ribbon_theme_tab",
+      "label": "Theme",
+      "icon": "help",
+      "action": "SelectRibbonTab(8)",
+      "kind": "tab",
+      "tip": "Theme ribbon",
+      "disabled": false,
+      "width_dip": 80,
+      "height_dip": 36,
+      "art_width_dip": 1,
+      "art_height_dip": 1,
+      "segment": "single"
+    },
+    {
       "name": "home_replace_button",
       "label": "Replace",
       "icon": "replace",
@@ -3149,6 +3163,188 @@
       "art_width_dip": 16,
       "art_height_dip": 16,
       "segment": "single"
+    },
+    {
+      "name": "theme_classic_button",
+      "label": "Classic",
+      "icon": "page-color",
+      "action": "Theme(theme::Mode::Classic)",
+      "kind": "wide",
+      "tip": "Classic",
+      "disabled": false,
+      "width_dip": 92,
+      "height_dip": 72,
+      "art_width_dip": 54,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "theme_dark_button",
+      "label": "Dark",
+      "icon": "page-color",
+      "action": "Theme(theme::Mode::Dark)",
+      "kind": "wide",
+      "tip": "Dark",
+      "disabled": false,
+      "width_dip": 92,
+      "height_dip": 72,
+      "art_width_dip": 54,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "theme_system_button",
+      "label": "System",
+      "icon": "page-color",
+      "action": "Theme(theme::Mode::System)",
+      "kind": "wide",
+      "tip": "System",
+      "disabled": false,
+      "width_dip": 92,
+      "height_dip": 72,
+      "art_width_dip": 54,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_automatic_button",
+      "label": "Automatic",
+      "icon": "page-color",
+      "action": "Accent(0)",
+      "kind": "wide",
+      "tip": "Automatic",
+      "disabled": false,
+      "width_dip": 92,
+      "height_dip": 72,
+      "art_width_dip": 54,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_blue_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(1)",
+      "kind": "icon",
+      "tip": "Blue",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_violet_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(2)",
+      "kind": "icon",
+      "tip": "Violet",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_magenta_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(3)",
+      "kind": "icon",
+      "tip": "Magenta",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_red_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(4)",
+      "kind": "icon",
+      "tip": "Red",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_orange_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(5)",
+      "kind": "icon",
+      "tip": "Orange",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_gold_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(6)",
+      "kind": "icon",
+      "tip": "Gold",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_green_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(7)",
+      "kind": "icon",
+      "tip": "Green",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_teal_button",
+      "label": "",
+      "icon": "page-color",
+      "action": "Accent(8)",
+      "kind": "icon",
+      "tip": "Teal",
+      "disabled": false,
+      "width_dip": 38,
+      "height_dip": 38,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "accent_custom_button",
+      "label": "More colors…",
+      "icon": "page-color",
+      "action": "CustomAccent",
+      "kind": "wide",
+      "tip": "More colors…",
+      "disabled": false,
+      "width_dip": 150,
+      "height_dip": 72,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
     }
   ],
   "sizes": [
@@ -4028,6 +4224,11 @@
       36
     ],
     [
+      "ribbon_theme_tab",
+      80,
+      36
+    ],
+    [
       "file_document_0_group_caption",
       -1,
       18
@@ -4733,6 +4934,91 @@
       24
     ],
     [
+      "ribbon_theme",
+      1,
+      118
+    ],
+    [
+      "theme_appearance_0_group_caption",
+      -1,
+      18
+    ],
+    [
+      "theme_classic_button",
+      92,
+      72
+    ],
+    [
+      "theme_dark_button",
+      92,
+      72
+    ],
+    [
+      "theme_system_button",
+      92,
+      72
+    ],
+    [
+      "theme_accent_color_1_group_caption",
+      -1,
+      18
+    ],
+    [
+      "accent_automatic_button",
+      92,
+      72
+    ],
+    [
+      "accent_divider",
+      1,
+      56
+    ],
+    [
+      "accent_blue_button",
+      38,
+      38
+    ],
+    [
+      "accent_violet_button",
+      38,
+      38
+    ],
+    [
+      "accent_magenta_button",
+      38,
+      38
+    ],
+    [
+      "accent_red_button",
+      38,
+      38
+    ],
+    [
+      "accent_orange_button",
+      38,
+      38
+    ],
+    [
+      "accent_gold_button",
+      38,
+      38
+    ],
+    [
+      "accent_green_button",
+      38,
+      38
+    ],
+    [
+      "accent_teal_button",
+      38,
+      38
+    ],
+    [
+      "accent_custom_button",
+      150,
+      72
+    ],
+    [
       "table_context_tools",
       1,
       118
@@ -4811,6 +5097,8 @@
     "typst_template_3_group",
     "typst_diagnostics_4_group",
     "typst_export_5_group",
+    "theme_appearance_0_group",
+    "theme_accent_color_1_group",
     "header_tools_navigation_0_group",
     "header_tools_options_1_group",
     "header_tools_insert_2_group",

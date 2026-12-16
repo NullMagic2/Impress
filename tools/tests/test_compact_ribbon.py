@@ -32,9 +32,18 @@ class CompactRibbonTests(unittest.TestCase):
         # Picture tools four.
         contextual = {'table_context_tools', 'header_context_tools', 'picture_context_tools'}
         pages = [page for page in pages if page.get('name') not in contextual]
-        self.assertEqual(len(pages), 8)
+        self.assertEqual(len(pages), 9)
         self.assertTrue(all(page.get('class') == 'wxScrolledWindow' for page in pages))
-        self.assertEqual(len(UI['groups']), 42 + 5)
+        self.assertEqual(len(UI['groups']), 44 + 5)
+
+    def test_automatic_is_separated_from_accent_presets(self):
+        divider = NODES['accent_divider']
+        row = PARENTS[PARENTS[divider]]
+        self.assertEqual(row.findtext('orient'), 'wxHORIZONTAL')
+        names = [child.get('name') for child in row.findall('object/object')]
+        self.assertEqual(names[:3], ['accent_automatic_button', 'accent_divider', 'accent_blue_button'])
+        width, height = map(int, divider.findtext('minsize').split(','))
+        self.assertGreater(height, width)
 
     def test_formatting_and_style_contract_is_compact(self):
         for spec in UI['buttons']:

@@ -16,6 +16,7 @@ mod gallery_popup;
 mod style_gallery;
 mod style_context;
 mod tab_strip;
+pub(crate) mod theme;
 pub(crate) mod tab_ruler;
 mod ruler_geometry;
 mod ruler_indents;
@@ -123,17 +124,17 @@ use wxdragon::{
 
 /// Index of the Insert tab in the tab strip.
 const INSERT_TAB: usize = 2;
-const RIBBON_PAGES: usize = 8;
+const RIBBON_PAGES: usize = 9;
 /// Quiet time (no edits or caret moves) before a hidden page is prepared.
 const BACKGROUND_PREPARE_IDLE: Duration = Duration::from_millis(1200);
 /// Page key of the Table tools, which replace Insert while open.
-const TABLE_TOOLS_PAGE: usize = 8;
+const TABLE_TOOLS_PAGE: usize = RIBBON_PAGES;
 /// Page key of the Header & Footer tools, which replace Insert while a
 /// header or footer is edited.
-const HEADER_TOOLS_PAGE: usize = 9;
+const HEADER_TOOLS_PAGE: usize = RIBBON_PAGES + 1;
 /// Page key of the Picture tools, which replace Insert while a picture is
 /// selected.
-const PICTURE_TOOLS_PAGE: usize = 10;
+const PICTURE_TOOLS_PAGE: usize = RIBBON_PAGES + 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewMode { Graphical, Typst, Split }
@@ -141,6 +142,7 @@ pub enum ViewMode { Graphical, Typst, Split }
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Action {
     InterfaceLanguage,
+    Theme(theme::Mode), Accent(u8), CustomAccent,
     New, Open, RecentFiles, Save, SaveAs, Recovery, Editor(AppCommand),
     Pdf, ImportPdf, Print, CommentNew, CommentDelete, CommentResolve, CommentStep(bool), StyleManager, ManageStyles, StyleGalleryMore, StylesClose, StyleNew, StyleModify, StyleApply, StyleInspect, StyleDelete, ClearDirect, SelectObjects, Highlight, Hyphenation, TextLanguage,
     SearchOptions, SearchStep(bool), ReplaceOne, ReplaceAll,
@@ -287,6 +289,7 @@ pub struct Ribbon {
     comments: RefCell<Option<Rc<comment_notes::CommentNotes>>>,
     style_gallery: RefCell<Option<Rc<style_gallery::Gallery>>>,
     style_context: RefCell<Option<(model::StyleId,u64,Option<editor::Selection>)>>,
+    font_list: RefCell<Option<font_preview::FontList>>,
     tab_strip: RefCell<Option<Rc<tab_strip::TabStrip>>>,
     tab_ruler: RefCell<Option<Rc<tab_ruler::TabRuler>>>,
     recent_settings_open: Rc<Cell<bool>>,
@@ -313,7 +316,7 @@ impl Ribbon {
         ui.main_frame.set_min_size(ui.main_frame.from_dip(Size::new(960, 580)));
         ui.ribbon_notebook.set_min_size(ui.ribbon_notebook.from_dip(Size::new(1, generated::RIBBON_HEIGHT_DIP)));
         for (index,page) in [ui.ribbon_file,ui.ribbon_home,ui.ribbon_insert,ui.ribbon_layout,
-            ui.ribbon_references,ui.ribbon_review,ui.ribbon_view,ui.ribbon_typst].iter().enumerate() {
+            ui.ribbon_references,ui.ribbon_review,ui.ribbon_view,ui.ribbon_typst,ui.ribbon_theme].iter().enumerate() {
             page.show(index==1);
         }
         ui.source_panel.hide();
@@ -345,7 +348,7 @@ impl Ribbon {
             last_status: RefCell::new(String::new()), last_title: RefCell::new(String::new()),
             word_count: RefCell::default(), last_scroll: Cell::new(None), navigation: RefCell::new(Vec::new()), navigation_revision: Cell::new(None),
             search_options: Cell::new(Default::default()), search_report: RefCell::new(None), search_job: RefCell::new(None), search_due: Cell::new(Instant::now()), search_cursor: Cell::new(None),
-            last_context: RefCell::new(None), context_key: RefCell::new(None), label_text: RefCell::new(HashMap::new()), equation: RefCell::new(None), comments: RefCell::new(None), style_gallery: RefCell::new(None), style_context: RefCell::new(None), tab_strip: RefCell::new(None), tab_ruler: RefCell::new(None), recent_paths: RefCell::new(Vec::new()), recent_settings_open: Rc::new(Cell::new(false)), table_bar: RefCell::new(None), picture_bar: RefCell::new(None), spell_job: RefCell::new(None), review_pane: RefCell::default(), original_preview: RefCell::default(), original_reader, spelling_languages: RefCell::new(Vec::new()), output_progress: RefCell::new(None), dictionary_install: RefCell::new(None), dictionary_manager: RefCell::new(None), spelling_context: RefCell::new(None), table_context_menu: RefCell::new(None), link_context_menu: RefCell::new(None),
+            last_context: RefCell::new(None), context_key: RefCell::new(None), label_text: RefCell::new(HashMap::new()), equation: RefCell::new(None), comments: RefCell::new(None), style_gallery: RefCell::new(None), style_context: RefCell::new(None), font_list: RefCell::new(None), tab_strip: RefCell::new(None), tab_ruler: RefCell::new(None), recent_paths: RefCell::new(Vec::new()), recent_settings_open: Rc::new(Cell::new(false)), table_bar: RefCell::new(None), picture_bar: RefCell::new(None), spell_job: RefCell::new(None), review_pane: RefCell::default(), original_preview: RefCell::default(), original_reader, spelling_languages: RefCell::new(Vec::new()), output_progress: RefCell::new(None), dictionary_install: RefCell::new(None), dictionary_manager: RefCell::new(None), spelling_context: RefCell::new(None), table_context_menu: RefCell::new(None), link_context_menu: RefCell::new(None),
             source_find: RefCell::default(), source_workspace: RefCell::new(source_workspace::Workspace::new()), source_reader, source_copy_pending: Cell::new(false),
         });
         generated::install_group_relief(&this.ui);
@@ -384,6 +387,7 @@ impl Ribbon {
                 event.skip(true);
             });
         }
+        theme::load();
         this.follow_theme();
         this.refresh_art();
         this.poll();
@@ -397,6 +401,12 @@ impl Ribbon {
             use wxdragon::event::{EventType, WxEvtHandler};
             let weak = Rc::downgrade(self);
             self.ui.main_frame.bind_internal(EventType::CHAR_HOOK, move |event| {
+                if let (Some(r), Some(key)) = (weak.upgrade(), event.get_key_code()) {
+                    if font_preview::handle_key(&r, key) {
+                        event.skip(false);
+                        return;
+                    }
+                }
                 if event.get_key_code() == Some(wxdragon::keycode::WXK_F7)
                     && !event.cmd_down() && !event.alt_down() && !event.shift_down() {
                     if let Some(ribbon) = weak.upgrade() { ribbon.state.borrow_mut().pending_spelling = true; }
@@ -591,13 +601,15 @@ impl Ribbon {
     fn execute(&self, action: Action) -> Result<(), String> {
         if self.state.borrow().revisions.is_original() && !matches!(action,
             Action::ReviewDisplay | Action::ReviewMarkup | Action::ReviewOriginalClose | Action::ReviewPane
-            | Action::InterfaceLanguage | Action::SelectRibbonTab(_) | Action::ToggleRibbon | Action::Help
+            | Action::InterfaceLanguage | Action::Theme(_) | Action::Accent(_) | Action::CustomAccent | Action::SelectRibbonTab(_) | Action::ToggleRibbon | Action::Help
             | Action::New | Action::Open | Action::RecentFiles | Action::Recovery
             | Action::Save | Action::SaveAs | Action::View(_)
         ) {
             return Err("Close Original to edit the document.".into());
         }
         match action {
+            Action::CustomAccent => theme::show_picker(self),
+            Action::Theme(_) | Action::Accent(_) => { theme::select(action)?; self.follow_theme(); }
             Action::InterfaceLanguage => self.show_interface_languages(),
             Action::Brand => {},
             Action::SelectRibbonTab(index) => self.select_tab(index as usize),
@@ -843,7 +855,7 @@ impl Ribbon {
 
     fn select_tab(&self, index: usize) {
         let pages=[self.ui.ribbon_file,self.ui.ribbon_home,self.ui.ribbon_insert,self.ui.ribbon_layout,
-            self.ui.ribbon_references,self.ui.ribbon_review,self.ui.ribbon_view,self.ui.ribbon_typst];
+            self.ui.ribbon_references,self.ui.ribbon_review,self.ui.ribbon_view,self.ui.ribbon_typst, self.ui.ribbon_theme];
         if index>=pages.len() { return; }
         self.ui.ribbon_panel_content.freeze();
         let context = if index == INSERT_TAB { self.insert_context_page() } else { None };
@@ -891,6 +903,7 @@ impl Ribbon {
     /// idle, so its first visit is as quick as a revisit. The Ribbon is frozen
     /// while the page is shown, fitted and hidden again, so nothing flickers.
     fn prepare_hidden_page_when_idle(&self) {
+        if self.ui.font_family_input.is_shown() || self.ui.font_size_combo.has_focus() { return; }
         if self.dpi.get() == 0 || self.last_activity.get().elapsed() < BACKGROUND_PREPARE_IDLE { return; }
         if self.state.borrow().equation_draft.is_some() { return; }
         let current = self.tab_index.get();
@@ -1021,20 +1034,28 @@ impl Ribbon {
         }
     }
 
-    /// Takes the title bar's colours from the desktop theme when it changes,
-    /// so the title bar blends with other windows.
+    /// Apply settings and desktop colour changes without modifying the document.
     fn follow_theme(&self) {
-        // The title bar matches GNOME's apps: the colours their library
-        // (libadwaita) gives title bars in the current style, active or in the
-        // background. Without libadwaita, the GTK theme's header bar.
-        let active = self.window_active.get();
-        let colours = match crate::gtk_native::title_bar_colours() {
-            Some(c) => (if active { c.active } else { c.backdrop }, c.text),
-            None => match crate::gtk_native::theme_title_colours() { Some(c) => c, None => return },
-        };
-        let accent = crate::gtk_native::accent_colour().unwrap_or([53, 132, 228]);
-        let accent_changed = ACCENT.with(|cell| cell.replace(accent)) != accent;
-        if TITLE_COLOURS.with(Cell::get) == colours && !accent_changed { return; }
+        let changed = theme::update(&self.ui.main_frame);
+        let p = theme::palette();
+        let colours = if p.mode == theme::Mode::Classic {
+            crate::gtk_native::title_bar_colours()
+                .map(|c| (if self.window_active.get() { c.active } else { c.backdrop }, c.text))
+                .or_else(crate::gtk_native::theme_title_colours)
+                .unwrap_or(([214, 222, 235], [36, 48, 66]))
+        } else { (p.chrome, p.ink) };
+        if !changed && TITLE_COLOURS.with(Cell::get) == colours { return; }
+        ACCENT.with(|cell| cell.set(p.accent));
+        if changed {
+            self.state.borrow_mut().needs_present = true;
+            generated::apply_theme(&self.ui, p);
+            skin::language_changed();
+            if let Some(strip) = self.tab_strip.borrow().as_ref() { strip.language_changed(); }
+            typst_highlight::reset();
+            typst_highlight::highlight(self.ui.typst_editor, &self.ui.typst_editor.get_value());
+            self.ui.root_panel.refresh(true, None);
+            self.ui.paper_canvas.refresh(false, None);
+        }
         TITLE_COLOURS.with(|cell| cell.set(colours));
         let (bg, ink) = colours;
         crate::gtk_native::set_title_bar_colour(bg);
@@ -1481,7 +1502,7 @@ impl Ribbon {
         let page_height = self.ui.main_frame.from_dip_int(generated::PAGE_HEIGHT_DIP)
             .max(group_height + self.ui.main_frame.from_dip_int(24));
         for page in [self.ui.ribbon_file, self.ui.ribbon_home, self.ui.ribbon_insert, self.ui.ribbon_layout,
-            self.ui.ribbon_references, self.ui.ribbon_review, self.ui.ribbon_view, self.ui.ribbon_typst] {
+            self.ui.ribbon_references, self.ui.ribbon_review, self.ui.ribbon_view, self.ui.ribbon_typst, self.ui.ribbon_theme] {
             page.set_min_size(Size::new(1, page_height));
             page.set_scroll_rate(page.from_dip_int(16), 0);
             page.layout();
@@ -1582,7 +1603,8 @@ impl Ribbon {
         self.sync_original_preview();
         self.sync_revision_controls();
         self.doc_switcher.borrow().as_ref().map(|switcher|switcher.refresh());
-        dropdown::poll();font_preview::poll();
+        dropdown::poll(self.ui.font_family_input.is_shown().then_some(self.ui.font_family_combo));
+        font_preview::poll(self);
         content_controls::poll(self);
         typst_highlight::poll(self.ui.typst_editor);
         if self.last_theme_check.get().elapsed() >= Duration::from_secs(2) { self.last_theme_check.set(Instant::now()); self.follow_theme(); }
@@ -1749,8 +1771,9 @@ impl Ribbon {
         for combo in [self.ui.font_size_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(true); }
         for combo in [self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo] { combo.enable(enabled); }
         let family = format.character.font_family.clone().unwrap_or_default();
-        if !self.ui.font_family_input.has_focus() && self.ui.font_family_input.get_value() != family {
+        if !self.ui.font_family_input.is_shown() && self.ui.font_family_input.get_value() != family {
             self.ui.font_family_input.change_value(&family);
+            self.ui.font_family_combo.refresh(false, None);
         }
         sync_combo(self.ui.font_size_combo, format_number(format.character.font_size_pt));
         sync_combo(self.ui.line_spacing_combo, format_number(format.line_spacing));
@@ -1771,6 +1794,9 @@ impl Ribbon {
                 continue;
             }
             let selected = match spec.action {
+                Action::Theme(mode) => theme::palette().mode == mode,
+                Action::Accent(i) => theme::palette().choice == theme::Accent::Preset(i),
+                Action::CustomAccent => matches!(theme::palette().choice, theme::Accent::Custom(_)),
                 Action::SelectRibbonTab(index) => self.tab_index.get()==index as usize,
                 Action::Editor(AppCommand::Bold) => format.character.bold == Some(true),
                 Action::Editor(AppCommand::Italic) => format.character.italic == Some(true),

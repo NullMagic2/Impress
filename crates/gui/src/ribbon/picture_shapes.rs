@@ -194,7 +194,7 @@ pub(super) fn show_color(ribbon: &Ribbon, id: NodeId, screen: wxdragon::geometry
         .filter(|target| target.id != id || target.part != part).collect();
     let color = color.map(|[r, g, b]| format!("#{r:02X}{g:02X}{b:02X}"));
     let weak = ribbon.owner.clone();
-    colour_menu::popup(&ribbon.ui.main_frame, Point::new(screen.x, screen.y + screen.height), color.as_deref(), true, move |value| {
+    colour_menu::popup(&ribbon.ui.main_frame, Point::new(screen.x, screen.y + screen.height), color.as_deref(), colour_menu::Palette::NoColor, move |value| {
         let Some(ribbon) = weak.upgrade() else { return Ok(()); };
         let color = value.as_deref().map(|value| {
             let color = styles::hex_colour(value).ok_or_else(|| crate::i18n::text("Invalid color"))?;

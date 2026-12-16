@@ -169,7 +169,9 @@ impl Gallery {
         let first = self.first.get();
         // Drawn at the screen's resolution (crisp.rs).
         let Some((mut pixmap, canvas)) = crate::crisp::Canvas::new(&self.panel, w, h) else { return; };
-        pixmap.fill(tiny_skia::Color::WHITE);
+        let p = super::theme::palette();
+        let [r,g,b] = p.surface;
+        pixmap.fill(tiny_skia::Color::from_rgba8(r,g,b,255));
         let (wf, hf) = (w as f32, h as f32);
         let px = scale.max(1.0).round();
         let card_w = cards_w as f32 / VISIBLE as f32;
@@ -184,11 +186,11 @@ impl Gallery {
             let rect = (x + px, px, card_w - 2.0 * px, hf - 2.0 * px);
             let selected = current.as_ref() == Some(&card.id);
             if hover == Some(Hit::Card(index)) || pressed == Some(Hit::Card(index)) {
-                let fill = if pressed == Some(Hit::Card(index)) { (214, 227, 250) } else { (232, 239, 253) };
+                let fill = if pressed == Some(Hit::Card(index)) { super::mix(p.surface,p.accent,0.22).into() } else { p.band.into() };
                 fill_round(&mut pixmap, rect, 3.0 * scale, fill);
             }
             if selected {
-                stroke_round(&mut pixmap, (rect.0 + 0.5 * px, rect.1 + 0.5 * px, rect.2 - px, rect.3 - px), 3.0 * scale, (58, 104, 194), px);
+                stroke_round(&mut pixmap, (rect.0 + 0.5 * px, rect.1 + 0.5 * px, rect.2 - px, rect.3 - px), 3.0 * scale, if p.customized() { p.accent.into() } else { (58, 104, 194) }, px);
             }
         }
         // Strip: row up, row down, More.
@@ -199,10 +201,10 @@ impl Gallery {
         for (row, hit, active) in [(0, Hit::Up, can_up), (1, Hit::Down, can_down), (2, Hit::More, enabled)] {
             let y = row as f32 * third;
             if active && (hover == Some(hit) || pressed == Some(hit)) {
-                let fill = if pressed == Some(hit) { (214, 227, 250) } else { (232, 239, 253) };
+                let fill = if pressed == Some(hit) { super::mix(p.surface,p.accent,0.22).into() } else { p.band.into() };
                 fill_round(&mut pixmap, (sx + px, y + px, strip as f32 - 2.0 * px, third - px), 2.0 * scale, fill);
             }
-            let ink = if active { (68, 81, 102) } else { (190, 198, 210) };
+            let ink = if active { p.ink.into() } else { (190, 198, 210) };
             let cx = sx + strip as f32 * 0.5;
             let cy = y + third * 0.5;
             match hit {
@@ -215,11 +217,11 @@ impl Gallery {
             }
         }
         // Frame, with the strip and each row separated.
-        stroke_round(&mut pixmap, (0.5 * px, 0.5 * px, wf - px, hf - px), 3.0 * scale, (211, 219, 231), px);
-        line(&mut pixmap, &[(sx + 0.5 * px, 0.0), (sx + 0.5 * px, hf)], (221, 227, 236), px);
+        stroke_round(&mut pixmap, (0.5 * px, 0.5 * px, wf - px, hf - px), 3.0 * scale, p.edge.into(), px);
+        line(&mut pixmap, &[(sx + 0.5 * px, 0.0), (sx + 0.5 * px, hf)], p.edge.into(), px);
         for row in 1..3 {
             let y = (row as f32 * third).round() + 0.5 * px;
-            line(&mut pixmap, &[(sx + 3.0 * scale, y), (wf - 3.0 * scale, y)], (230, 234, 241), px);
+            line(&mut pixmap, &[(sx + 3.0 * scale, y), (wf - 3.0 * scale, y)], p.edge.into(), px);
         }
         canvas.present(&dc, &pixmap, 0, 0);
 
@@ -241,13 +243,16 @@ impl Gallery {
                 points -= 1;
             }
             while dc.get_text_extent(&crate::i18n::text(&(&sample))).0 > limit && sample.len() > 2 { sample.pop(); }
-            dc.set_text_foreground(if enabled { gallery_popup::sample_colour(card) } else { Colour::rgb(170, 178, 190) });
+            dc.set_text_foreground(if enabled {
+                let sample = gallery_popup::sample_colour(card);
+                if p.dark() { super::theme::wx(super::mix([sample.r,sample.g,sample.b],p.ink,0.65)) } else { sample }
+            } else { Colour::rgb(170, 178, 190) });
             let (sw, sh) = dc.get_text_extent(&crate::i18n::text(&(&sample)));
             let _ = sh;
             dc.draw_text(&crate::i18n::text(&(&sample)), x + (cw - sw) / 2, self.panel.from_dip_int(12));
             if let Some(font) = Font::new_with_details(9, FontFamily::Default as i32, FontStyle::Normal as i32,
                 FontWeight::Normal as i32, false, "Segoe UI") { dc.set_font(&font); }
-            dc.set_text_foreground(if enabled { Colour::rgb(36, 48, 66) } else { Colour::rgb(170, 178, 190) });
+            dc.set_text_foreground(if enabled { super::theme::wx(p.ink) } else { Colour::rgb(170, 178, 190) });
             let mut name = card.name.clone();
             let limit = cw - self.panel.from_dip_int(8);
             if dc.get_text_extent(&crate::i18n::text(&(&name))).0 > limit {

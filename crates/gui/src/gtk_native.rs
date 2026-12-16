@@ -139,8 +139,22 @@ pub fn set_title_bar_colour(colour: [u8; 3]) {
         // Without transitions: the theme fades a button's hover state over
         // 200 ms, and moving or resizing the window under the pointer made
         // the whole Ribbon repaint every frame for that long.
-        let css = format!(".impress-titlebar, .titlebar.impress-titlebar, headerbar.impress-titlebar {{ min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: rgb({}, {}, {}); }} .impress-main-window button {{ transition: none; }}",
+        let mut css = format!(".impress-titlebar, .titlebar.impress-titlebar, headerbar.impress-titlebar {{ min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: rgb({}, {}, {}); }} .impress-main-window button {{ transition: none; }}",
             colour[0], colour[1], colour[2]);
+        let p = crate::ribbon::theme::palette();
+        let rgb = |[r,g,b]: [u8;3]| format!("rgb({r},{g},{b})");
+        if p.dark() || p.mode == crate::ribbon::theme::Mode::Classic {
+            css.push_str(&format!(
+                ".impress-main-window entry, .impress-main-window textview text {{ caret-color: {}; }}
+                 .impress-main-window combobox button {{ background: {}; color: {}; border-color: {}; }}",
+                rgb(p.ink), rgb(p.surface), rgb(p.ink), rgb(p.edge)));
+        }
+        if p.customized() {
+            css.push_str(&format!(
+                ".impress-main-window entry selection, .impress-main-window textview text selection {{ background: {}; color: {}; }}
+                 .impress-main-window scale highlight {{ background: {}; }}",
+                rgb(crate::ribbon::mix(p.surface, p.accent, 0.35)), rgb(p.ink), rgb(p.accent)));
+        }
         let Ok(css) = std::ffi::CString::new(css) else { return; };
         ffi::gtk_css_provider_load_from_data(provider, css.as_ptr(), -1, std::ptr::null_mut());
     }
@@ -263,6 +277,21 @@ pub fn press_with_shift() -> bool { PRESS_SHIFT.load(std::sync::atomic::Ordering
 /// The last mouse press: where on the screen, and when.
 pub fn last_press() -> Option<(Point, std::time::Instant)> {
     LAST_PRESS.lock().ok().and_then(|last| last.map(|(x, y, when)| (Point::new(x, y), when)))
+}
+
+/// Native GTK named colours, independent of the application's own CSS.
+#[cfg(target_os = "linux")]
+pub fn theme_surfaces(frame: &impl WxWidget) -> Option<([u8; 3], [u8; 3], [u8; 3])> {
+    unsafe {
+        let ctx = ffi::gtk_widget_get_style_context(frame.get_handle());
+        if ctx.is_null() { return None; }
+        let named = |name: &std::ffi::CStr| {
+            let mut c = ffi::Rgba::default();
+            (ffi::gtk_style_context_lookup_color(ctx, name.as_ptr(), &mut c) != 0 && c.alpha > 0.5)
+                .then(|| [c.red, c.green, c.blue].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
+        };
+        Some((named(c"theme_base_color")?, named(c"theme_bg_color")?, named(c"theme_text_color")?))
+    }
 }
 
 /// The current GTK theme's title-bar colours, background and text, read from
@@ -484,8 +513,7 @@ pub fn title_bar_colours() -> Option<TitleBarColours> {
 }
 
 
-/// Font inputs use the Ribbon's white/blue field palette rather than inheriting
-/// a contrasting desktop entry fill and orange native focus ring.
+/// The ribbon paints the entry border and supplies the theme colours.
 pub fn style_font_input(control:&impl WxWidget) {
     #[cfg(target_os="linux")]
     unsafe {
@@ -494,7 +522,7 @@ pub fn style_font_input(control:&impl WxWidget) {
         let context=ffi::gtk_widget_get_style_context(widget);if context.is_null(){return;}
         ffi::gtk_style_context_add_class(context,c"impress-font-input".as_ptr());
         let provider=ffi::gtk_css_provider_new();
-        let css=c"entry.impress-font-input, entry.impress-font-input:focus {background: #ffffff; color: #23324a; border: none; border-radius: 0; box-shadow: none; outline-style: none; padding: 0; min-height: 0;} entry.impress-font-input selection {background: #cfe1ff; color: #23324a;}";
+        let css=c"entry.impress-font-input, entry.impress-font-input:focus {background-image: none; border: none; border-radius: 0; box-shadow: none; outline-style: none; padding: 0; min-height: 0;}";
         ffi::gtk_css_provider_load_from_data(provider,css.as_ptr(),-1,std::ptr::null_mut());
         ffi::gtk_style_context_add_provider(context,provider,USER_STYLE_PRIORITY);ffi::g_object_unref(provider);
     }

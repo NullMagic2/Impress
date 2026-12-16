@@ -181,6 +181,7 @@ struct CanvasState {
     overlay: CanvasOverlay,
     dragging_selection: bool,
     caret_visible: bool,
+    font_edit_started: Option<Instant>,
     last_caret_toggle: Instant,
     needs_present: bool,
     /// Wheel scrolling still to glide through, in pixels (x, y).
@@ -324,6 +325,7 @@ fn main() {
             overlay: CanvasOverlay::default(),
             dragging_selection: false,
             caret_visible: true,
+            font_edit_started: None,
             last_caret_toggle: Instant::now(),
             needs_present: true,
             wheel_glide: (0.0, 0.0),
@@ -487,7 +489,7 @@ fn rotate_cursor() -> Option<wxdragon::cursor::Cursor> {
 /// Everything drawn over the pages: caret, selections and object chrome.
 fn frame_overlay(state: &CanvasState) -> render::CanvasOverlay {
         let mut overlay = state.overlay.clone();
-        if !state.caret_visible { overlay.caret = None; }
+        if !state.caret_visible || state.font_edit_started.is_some() { overlay.caret = None; }
         overlay.chrome = header_footer_ui::chrome(state);
         let table_chrome = table_ui::chrome(state);
         overlay.chrome.extend(table_chrome.iter().cloned());

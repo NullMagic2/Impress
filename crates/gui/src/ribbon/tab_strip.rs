@@ -5,8 +5,6 @@ use super::*;
 use tiny_skia::{FillRule, Paint, PathBuilder, Stroke};
 use wxdragon::{dc::AutoBufferedPaintDC, event::window_events::WindowEvents, window::BackgroundStyle, DeviceContext};
 
-const BORDER: (u8, u8, u8) = (218, 224, 233);
-const TITLE: (u8, u8, u8) = (232, 236, 242);
 const PAD_DIP: i32 = 20;
 const LEFT_DIP: i32 = 8;
 const TOP_DIP: i32 = 6;
@@ -124,7 +122,7 @@ impl TabStrip {
         if let Some(font) = panel.get_font() { dc.set_font(&font); }
         for (slot, (tx, tw)) in tabs.iter().enumerate() {
             let (label, index) = self.tabs[slot];
-            dc.set_text_foreground(if index == active { Colour::rgb(28, 44, 70) } else { Colour::rgb(52, 64, 82) });
+            dc.set_text_foreground(if super::theme::palette().customized() { super::theme::wx(super::theme::palette().ink) } else if index == active { Colour::rgb(28, 44, 70) } else { Colour::rgb(52, 64, 82) });
             let (lw, lh) = self.measure(&panel).labels[slot];
             let y = panel.from_dip_int(TOP_DIP) + (h - panel.from_dip_int(TOP_DIP) - lh) / 2;
             dc.draw_text(&crate::i18n::text(&(label)), tx + (tw - lw) / 2, y);
@@ -135,7 +133,9 @@ impl TabStrip {
     /// Drawn at the screen's resolution: the bitmap and its scale.
     fn draw_background(&self, panel: &impl WxWidget, tabs: &[(i32, i32)], active: usize, w: i32, h: i32, scale: f32) -> Option<(wxdragon::Bitmap, f32)> {
         let (mut pixmap, canvas) = crate::crisp::Canvas::new(panel, w, h)?;
-        pixmap.fill(tiny_skia::Color::from_rgba8(TITLE.0, TITLE.1, TITLE.2, 255));
+        let palette = super::theme::palette();
+        let [r,g,b] = palette.chrome;
+        pixmap.fill(tiny_skia::Color::from_rgba8(r,g,b,255));
         let top = panel.from_dip_int(TOP_DIP) as f32;
         let radius = 6.0 * scale;
         let px = scale.max(1.0).round();
@@ -156,9 +156,14 @@ impl TabStrip {
                 p.quad_to(x1, hf, x1 + radius, hf);
                 let outline = p.clone().finish();
                 p.close();
-                if let Some(path) = p.finish() { pixmap.fill_path(&path, &paint((255, 255, 255)), FillRule::Winding, crate::crisp::transform(), None); }
+                if let Some(path) = p.finish() { pixmap.fill_path(&path, &paint(palette.surface.into()), FillRule::Winding, crate::crisp::transform(), None); }
                 if let Some(path) = outline {
-                    pixmap.stroke_path(&path, &paint(BORDER), &Stroke { width: px, ..Stroke::default() }, crate::crisp::transform(), None);
+                    pixmap.stroke_path(&path, &paint(palette.edge.into()), &Stroke { width: px, ..Stroke::default() }, crate::crisp::transform(), None);
+                }
+                if palette.customized() {
+                    if let Some(line) = tiny_skia::Rect::from_xywh(x0 + radius, top, x1-x0-2.0*radius, 2.0*px) {
+                        pixmap.fill_rect(line, &paint(palette.accent.into()), crate::crisp::transform(), None);
+                    }
                 }
             } else if self.hover.get() == Some(slot) {
                 let mut p = PathBuilder::new();
@@ -169,7 +174,7 @@ impl TabStrip {
                 p.quad_to(x1, top, x1, top + radius);
                 p.line_to(x1, hf - 2.0 * px);
                 p.close();
-                if let Some(path) = p.finish() { pixmap.fill_path(&path, &paint((222, 228, 237)), FillRule::Winding, crate::crisp::transform(), None); }
+                if let Some(path) = p.finish() { pixmap.fill_path(&path, &paint(palette.band.into()), FillRule::Winding, crate::crisp::transform(), None); }
             }
         }
         crate::crisp::bitmap(&pixmap).map(|bitmap| (bitmap, canvas.scale()))

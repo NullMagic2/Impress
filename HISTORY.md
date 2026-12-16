@@ -1,3 +1,9 @@
+## 0.8.7-34
+
+- Choose Classic, Dark or System on the new Theme tab. Use Automatic or pick an accent from the ribbon, standard colors or up to 16 saved custom swatches.
+- Keep the accent picker compact and separate from the five recent colors used for document formatting.
+- Fix flicker while selecting fonts. Click the font name to type and filter the list without the document selection interrupting your search.
+
 ## 0.8.7-33
 
 - Keep Split view input focus and caret ownership independent between the paper and Typst source, including generated blocks, source edits, compilation, and Undo/Redo.

@@ -36,12 +36,12 @@ const APRON: u32 = 2;
 const FRAME_BUDGET: Duration = Duration::from_millis(8);
 /// Rasterizing time per idle tick for tiles just outside the view.
 const PREFETCH_BUDGET: Duration = Duration::from_millis(4);
-const WORKSPACE: Color = Color { r: 232.0 / 255.0, g: 236.0 / 255.0, b: 243.0 / 255.0, a: 1.0 };
+
 const PAGE_SHADOW: Color = Color { r: 192.0 / 255.0, g: 202.0 / 255.0, b: 215.0 / 255.0, a: 1.0 };
 
 struct Tile { pixmap: Pixmap, used: u64 }
 
-struct Base { document: usize, viewport: ViewportState, rects: Vec<Rect>, pixmap: Pixmap }
+struct Base { background: [u8; 3], document: usize, viewport: ViewportState, rects: Vec<Rect>, pixmap: Pixmap }
 
 /// Update of the native bitmap: all of it, or its previous content moved by
 /// `shift` (a scroll) with only the listed view rectangles replaced.
@@ -360,7 +360,8 @@ impl WxCanvasRenderer {
 
         // Pages without overlay. Rebuilt when the view moves or tiles change.
         let key = Arc::as_ptr(document) as usize;
-        let sized = |b: &Base| b.pixmap.width() == width && b.pixmap.height() == height;
+        let background = crate::ribbon::theme::palette().chrome;
+        let sized = |b: &Base| b.background == background && b.pixmap.width() == width && b.pixmap.height() == height;
         let same_view = self.base.as_ref().is_some_and(|b| sized(b) && b.viewport == *viewport && b.rects == rects);
         let reusable = same_view && self.base.as_ref().is_some_and(|b| b.document == key);
         // A pure scroll moves every page by the same whole-pixel offset.
@@ -401,7 +402,7 @@ impl WxCanvasRenderer {
             if let Some(changed) = changed.as_mut() { changed.extend(fresh.iter().copied()); }
             if partial { repaired = damaged.into_iter().chain(fresh).collect(); }
             self.evict(&rects, view);
-            self.base = Some(Base { document: key, viewport: *viewport, rects, pixmap });
+            self.base = Some(Base { background, document: key, viewport: *viewport, rects, pixmap });
             self.frame_on_base = partial;
         }
         self.damaged.clear();
@@ -481,7 +482,8 @@ impl WxCanvasRenderer {
     /// cached tiles.
     fn compose_area(&mut self, base: &mut Pixmap, rects: &[Rect], area: Rect) {
         #[cfg(test)] { self.composed_pixels += area.width * area.height; }
-        fill_rect(base, area, WORKSPACE);
+        let [r,g,b] = crate::ribbon::theme::palette().chrome.map(|v| v as f32 / 255.0);
+        fill_rect(base, area, Color { r,g,b,a:1.0 });
         let tile = self.tile;
         let shadow_start = self.page_window.start.saturating_sub(1);
         let shadow_end = (self.page_window.end + 1).min(rects.len());

@@ -36,7 +36,7 @@ Use `build.ps1 debug` or `build.bat debug` for a development build.
 
 The Windows release workflow builds the application and `impress-convert` with
 the native x64 MSVC toolchain, runs the Rust tests, and packages app-local Visual
-C++ runtime DLLs. `packaging/windows/build-package.ps1 -Version 0.8.7-33` creates
+C++ runtime DLLs. `packaging/windows/build-package.ps1 -Version 0.8.7-34` creates
 the portable ZIP from the release binaries. `packaging/windows/verify-package.ps1`
 checks the ZIP's runtime dependencies, a DOCX conversion round trip, and native
 GUI startup before its artifacts are published.

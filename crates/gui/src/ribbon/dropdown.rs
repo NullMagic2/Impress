@@ -102,17 +102,29 @@ pub(super) fn dismiss(panel: Panel) {
     }
 }
 
+pub(super) fn press_since(opened: Instant) -> Option<Point> {
+    #[cfg(windows)]
+    if wxdragon::utils::get_key_state(wxdragon::keycode::WXK_LBUTTON) {
+        return Some(wxdragon::utils::get_mouse_position());
+    }
+    crate::gtk_native::last_press().filter(|(_, when)| *when > opened).map(|(at, _)| at)
+}
+
+pub(super) fn contains(panel: &Panel, at: Point) -> bool {
+    let origin = crate::gtk_native::to_screen(panel, Point::new(0, 0));
+    let size = panel.get_size();
+    at.x >= origin.x && at.x < origin.x + size.width && at.y >= origin.y && at.y < origin.y + size.height
+}
+
 /// Closes the open dropdown when the mouse was pressed outside it since it
 /// opened. Called on every Ribbon tick.
-pub(super) fn poll() {
+pub(super) fn poll(font_field: Option<Panel>) {
     // Taken first: an action's modal dialog keeps the tick running.
     for action in AFTER_EVENT.with(|queue| std::mem::take(&mut *queue.borrow_mut())) { action(); }
     let Some((popup, opened)) = ACTIVE.with(Cell::get) else { return; };
-    let Some((at, when)) = crate::gtk_native::last_press() else { return; };
-    if when <= opened || !popup.is_valid() || !popup.is_shown() { return; }
-    let origin = crate::gtk_native::to_screen(&popup, Point::new(0, 0));
-    let size = popup.get_size();
-    let inside = at.x >= origin.x && at.x < origin.x + size.width && at.y >= origin.y && at.y < origin.y + size.height;
+    if !popup.is_valid() || !popup.is_shown() { return; }
+    let Some(at) = press_since(opened) else { return; };
+    let inside = contains(&popup, at) || font_field.is_some_and(|field| contains(&field, at));
     if !inside { leave(popup); }
 }
 
@@ -151,7 +163,7 @@ pub(super) fn show_below_rect(panel: Panel, rect: Rect, focus: &impl WxWidget) {
     panel.move_window(at.x, at.y);
     panel.show(true);
     panel.raise();
-    focus.set_focus();
+    if !focus.has_focus() { focus.set_focus(); }
 }
 
 /// Handle dismissal before child widgets consume Escape (including scrollbars).
@@ -178,3 +190,7 @@ fn position(anchor: Rect, size: Size, area: Rect) -> Point {
     Point::new(x, y.clamp(area.y, (area.y + area.height - size.height).max(area.y)))
 }
 
+
+pub(super) fn is_open(panel: Panel) -> bool {
+    ACTIVE.with(|cell| cell.get().is_some_and(|(current, _)| current.handle_ptr() == panel.handle_ptr()))
+}

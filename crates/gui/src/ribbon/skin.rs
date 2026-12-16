@@ -18,6 +18,7 @@ thread_local! {
 struct RenderKey { width: i32, height: i32, dpi: i32, selected: bool, language: u8, background: [u8; 3], colour: Option<art::ColourIndicator> }
 
 struct ButtonFace {
+    action: super::Action,
     button: Button,
     label: Cell<&'static str>,
     icon: &'static str,
@@ -72,6 +73,7 @@ pub fn install(spec: &ButtonSpec) -> bool {
     if !spec.button.is_valid() { return false; }
     if let Some(face) = lookup(&spec.button) { face.update(); return true; }
     let face = Rc::new(ButtonFace {
+        action: spec.action,
         button: spec.button,
         label: Cell::new(spec.label),
         icon: spec.icon,
@@ -143,6 +145,10 @@ impl ButtonFace {
             }
         }
         if matches!(self.kind, "quick" | "logo") { super::title_bar() }
+        else if super::theme::palette().customized() && !self.kind.starts_with("dialog") {
+            let p = super::theme::palette();
+            if matches!(self.kind, "tab" | "mode") { p.chrome } else { p.surface }
+        }
         else if matches!(self.kind, "tab" | "dialog" | "dialog-default" | "dialog-menu") { [232, 236, 242] }
         else if self.kind == "mode" { [238, 241, 245] } else { [255, 255, 255] }
     }
@@ -188,7 +194,18 @@ impl ButtonFace {
         let height = key.height as u32;
         let scale = key.dpi as f32 / 96.0;
         let background = key.background;
-        let palette = if self.kind == "gallery-more" {
+        let p = super::theme::palette();
+        let themed = p.customized() && !matches!(self.kind, "quick" | "logo") && !self.kind.starts_with("dialog");
+        let palette = if matches!(self.action, super::Action::Accent(1..)) {
+            // The circular swatch paints its own hover and selection rings.
+            face::Palette { outside: background, top: background, bottom: background, border: background, text: p.ink }
+        } else if themed {
+            let amount = if state.pressed { 0.42 } else if state.selected { 0.26 } else if state.hot { 0.16 } else { 0.0 };
+            let fill = super::mix(background, p.accent, amount);
+            let border = if state.selected || state.hot { p.accent } else { fill };
+            let text = if state.disabled { super::mix(background, p.ink, 0.46) } else { p.ink };
+            face::Palette { outside: background, top: fill, bottom: fill, border, text }
+        } else if self.kind == "gallery-more" {
             // The More strip is the gallery frame's right edge, tinted on hover.
             let fill = if state.pressed { [214, 227, 250] } else if state.hot { [232, 239, 253] } else { [255, 255, 255] };
             face::Palette { outside: [246, 248, 251], top: fill, bottom: fill, border: [223, 228, 236],
@@ -209,7 +226,8 @@ impl ButtonFace {
             else { face::render(width, height, scale, self.segment, palette) };
         let art_width = self.px(self.art_width_dip).max(0) as u32;
         let art_height = self.px(self.art_height_dip).max(0) as u32;
-        let icon = if matches!(self.kind, "tab" | "pane-default") || art_width == 0 || art_height == 0 {
+        let preview = super::theme::icon(self.action, art_width, art_height, state);
+        let icon = if preview.is_some() { preview } else if matches!(self.kind, "tab" | "pane-default") || art_width == 0 || art_height == 0 {
             None
         } else if let Some(colour)=key.colour { art::colour_raster(self.icon,art_width,art_height,state.disabled,colour) }
         else if self.icon == "interface-language" { art::raster(super::interface_language::flag_name(), art_width, art_height, state.disabled) }
@@ -227,6 +245,15 @@ impl ButtonFace {
                     [ink[0], ink[1], ink[2], (p[3] as f32 * coverage * fade).round() as u8]
                 }).collect();
                 Some(std::rc::Rc::<[u8]>::from(glyph))
+            }
+            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::Accent(_) | super::Action::CustomAccent) => {
+                let mut pixels = raster.to_vec();
+                for px in pixels.chunks_exact_mut(4) {
+                    if px[0].max(px[1]).max(px[2]) < 135 && px[0].abs_diff(px[2]) < 50 {
+                        px[..3].copy_from_slice(&palette.text);
+                    }
+                }
+                Some(pixels.into())
             }
             other => other,
         };

@@ -1,7 +1,6 @@
 //! One continuous, lightly raised ribbon frame with shared group seams.
 use wxdragon::{
     BrushStyle, DeviceContext, PenStyle,
-    color::Colour,
     dc::AutoBufferedPaintDC,
     event::window_events::WindowEvents,
     font::{Font, FontFamily, FontStyle, FontWeight},
@@ -14,15 +13,15 @@ pub(super) fn install(panel: Panel, first: bool, last: bool) {
     panel.on_paint(move |_| {
         let dc = AutoBufferedPaintDC::new(&panel);
         let size = panel.get_client_size();
-        dc.set_background(Colour::rgb(255, 255, 255));
+        dc.set_background(super::theme::wx(super::theme::palette().surface));
         dc.clear();
         if size.width < 8 || size.height < 8 { return; }
 
         let unit = panel.from_dip_int(1).max(1);
         let radius = panel.from_dip_int(6).max(3);
         let (right, bottom) = (size.width - unit, size.height - unit);
-        dc.set_brush(Colour::rgb(255, 255, 255), BrushStyle::Solid);
-        dc.set_pen(Colour::rgb(211, 220, 233), unit, PenStyle::Solid);
+        dc.set_brush(super::theme::wx(super::theme::palette().surface), BrushStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().edge), unit, PenStyle::Solid);
         // The hidden side of a rounded rectangle lies beyond this panel's
         // clipping region. Only the outside corners of the ribbon stay round.
         // The frame's top edge lies above the panel: the ribbon body meets the
@@ -42,10 +41,10 @@ pub(super) fn install(panel: Panel, first: bool, last: bool) {
         // straight into the ribbon body, as one uniform surface.
         let top_start = if first { radius } else { 0 };
         let top_end = if last { right - radius } else { right };
-        dc.set_pen(Colour::rgb(194, 207, 224), unit, PenStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().edge), unit, PenStyle::Solid);
         dc.draw_line(top_start, bottom, top_end, bottom);
         if !last {
-            dc.set_pen(Colour::rgb(207, 218, 232), unit, PenStyle::Solid);
+            dc.set_pen(super::theme::wx(super::theme::palette().edge), unit, PenStyle::Solid);
             dc.draw_line(right, 0, right, bottom);
         }
     });
@@ -87,15 +86,15 @@ pub(super) fn install_caption(panel: Panel, label: &'static str, first: bool, la
     panel.on_paint(move |_| {
         let dc = AutoBufferedPaintDC::new(&panel);
         let size = panel.get_client_size();
-        dc.set_background(Colour::rgb(255, 255, 255)); dc.clear();
+        dc.set_background(super::theme::wx(super::theme::palette().surface)); dc.clear();
         let radius = panel.from_dip_int(5);
-        dc.set_pen(Colour::rgb(238, 243, 252), 1, PenStyle::Transparent);
-        dc.set_brush(Colour::rgb(238, 243, 252), BrushStyle::Solid);
+        dc.set_pen(super::theme::wx(super::theme::palette().band), 1, PenStyle::Transparent);
+        dc.set_brush(super::theme::wx(super::theme::palette().band), BrushStyle::Solid);
         let left = if first { 0 } else { -radius };
         let right = size.width + if last { 0 } else { radius };
         dc.draw_rounded_rectangle(left, -radius, right - left, size.height + radius, radius as f64);
         if let Some(font) = &font { dc.set_font(font); }
-        dc.set_text_foreground(Colour::rgb(53, 78, 123));
+        dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
         let scale = panel.from_dip_int(1000) + (crate::i18n::language() as i32) * 100_000;
         let (width, height) = match measured.get() {
             Some((at, extent)) if at == scale => extent,

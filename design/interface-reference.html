@@ -560,6 +560,7 @@
 
   <nav class="tabs" aria-label="Ribbon tabs" role="tablist">
     <button class="file-tab" role="tab" data-tab="File" aria-selected="false" tabindex="-1" aria-controls="ribbon">File</button><button role="tab" data-tab="Home" class="active" aria-selected="true" aria-controls="ribbon">Home</button><button role="tab" data-tab="Insert" aria-selected="false" tabindex="-1" aria-controls="ribbon">Insert</button><button role="tab" data-tab="Layout" aria-selected="false" tabindex="-1" aria-controls="ribbon">Layout</button><button role="tab" data-tab="References" aria-selected="false" tabindex="-1" aria-controls="ribbon">References</button><button role="tab" data-tab="Review" aria-selected="false" tabindex="-1" aria-controls="ribbon">Review</button><button role="tab" data-tab="View" aria-selected="false" tabindex="-1" aria-controls="ribbon">View</button><button role="tab" data-tab="Typst" aria-selected="false" tabindex="-1" aria-controls="ribbon">Typst</button>
+    <button role="tab" data-tab="Theme" aria-selected="false" tabindex="-1" aria-controls="ribbon">Theme</button>
   </nav>
 
   <section class="ribbon" id="ribbon" aria-label="Home ribbon">
@@ -808,6 +809,26 @@
         <button class="big-button" title="Export as PDF (Ctrl+Shift+E)" data-control="export_pdf_button"><svg class="ic lg h-red"><use href="#i-export"/></svg><span class="label">PDF</span></button>
         <div class="stack"><button class="small-button" title="PNG" data-control="export_png_button"><svg class="ic sm h-orange"><use href="#i-picture"/></svg>PNG</button><button class="small-button" title="SVG" data-control="export_svg_button"><svg class="ic sm h-purple"><use href="#i-vector"/></svg>SVG</button><button class="small-button" title="HTML" data-control="export_html_button"><svg class="ic sm h-pink"><use href="#i-code"/></svg>HTML</button></div>
       </div><div class="group-title">Export</div></div>
+    </div>
+    <div class="ribbon-row" data-tab="Theme" aria-label="Theme commands" hidden>
+      <div class="group"><div class="group-main">
+        <button class="big-button">Classic</button>
+        <button class="big-button">Dark</button>
+        <button class="big-button">System</button>
+      </div><div class="group-title">Appearance</div></div>
+      <div class="group"><div class="group-main">
+        <button class="big-button">Automatic</button>
+        <span role="separator" aria-orientation="vertical" style="width:1px;height:56px;margin:0 7px;background:var(--line-strong)"></span>
+        <button style="width:28px;height:28px;border-radius:50%;background:#2e6ad4" aria-label="Blue" title="Blue"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#854ed6" aria-label="Violet" title="Violet"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#c03690" aria-label="Magenta" title="Magenta"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#d03a44" aria-label="Red" title="Red"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#d85d18" aria-label="Orange" title="Orange"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#c99108" aria-label="Gold" title="Gold"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#25924f" aria-label="Green" title="Green"></button>
+        <button style="width:28px;height:28px;border-radius:50%;background:#008c94" aria-label="Teal" title="Teal"></button>
+        <button class="big-button">More colors…</button>
+      </div><div class="group-title">Accent color</div></div>
     </div>
   </section>
 

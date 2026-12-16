@@ -1792,5 +1792,108 @@
         }
       }
     ]
+  },
+  {
+    "title": "Theme",
+    "groups": [
+      {
+        "title": "Appearance",
+        "layout": {
+          "kind": "h",
+          "children": [
+            {
+              "kind": "theme",
+              "name": "theme_classic_button",
+              "mode": "Classic",
+              "label": "Classic"
+            },
+            {
+              "kind": "theme",
+              "name": "theme_dark_button",
+              "mode": "Dark",
+              "label": "Dark"
+            },
+            {
+              "kind": "theme",
+              "name": "theme_system_button",
+              "mode": "System",
+              "label": "System"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Accent color",
+        "layout": {
+          "kind": "h",
+          "children": [
+            {
+              "kind": "theme",
+              "name": "accent_automatic_button",
+              "accent": 0,
+              "label": "Automatic"
+            },
+            {
+              "kind": "divider",
+              "name": "accent_divider"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_blue_button",
+              "accent": 1,
+              "label": "Blue"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_violet_button",
+              "accent": 2,
+              "label": "Violet"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_magenta_button",
+              "accent": 3,
+              "label": "Magenta"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_red_button",
+              "accent": 4,
+              "label": "Red"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_orange_button",
+              "accent": 5,
+              "label": "Orange"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_gold_button",
+              "accent": 6,
+              "label": "Gold"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_green_button",
+              "accent": 7,
+              "label": "Green"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_teal_button",
+              "accent": 8,
+              "label": "Teal"
+            },
+            {
+              "kind": "theme",
+              "name": "accent_custom_button",
+              "accent": "custom",
+              "label": "More colors…"
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

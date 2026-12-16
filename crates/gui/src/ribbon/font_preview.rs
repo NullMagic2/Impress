@@ -6,7 +6,7 @@ use wxdragon::{
     event::{scroll_events::ScrollEvents, window_events::WindowEvents},
     font::{Font, FontFamily, FontStyle, FontWeight},
     geometry::{Point, Size},
-    widgets::textctrl::{TextCtrl, TextCtrlStyle},
+    widgets::textctrl::TextCtrl,
     widgets::{
         combobox::ComboBox,
         panel::Panel,
@@ -19,10 +19,6 @@ const FIELD_WIDTH: i32 = 150;
 const POPUP_WIDTH: i32 = 270;
 const ROW_HEIGHT: i32 = 28;
 const MAX_ROWS: usize = 11;
-const PAPER: Colour = Colour::rgb(255, 255, 255);
-const INK: Colour = Colour::rgb(35, 50, 74);
-const EDGE: Colour = Colour::rgb(175, 186, 200);
-const HOT: Colour = Colour::rgb(229, 237, 252);
 fn rounded_surface(panel: Panel, background: Colour, radius: i32) {
     panel.set_background_style(BackgroundStyle::Paint);
     panel.on_paint(move |_| {
@@ -30,8 +26,15 @@ fn rounded_surface(panel: Panel, background: Colour, radius: i32) {
         let size = panel.get_client_size();
         dc.set_background(background);
         dc.clear();
-        dc.set_brush(PAPER, BrushStyle::Solid);
-        dc.set_pen(EDGE, panel.from_dip_int(1).max(1), PenStyle::Solid);
+        dc.set_brush(
+            super::theme::wx(super::theme::palette().surface),
+            BrushStyle::Solid,
+        );
+        dc.set_pen(
+            super::theme::wx(super::theme::palette().edge),
+            panel.from_dip_int(1).max(1),
+            PenStyle::Solid,
+        );
         dc.draw_rounded_rectangle(
             0,
             0,
@@ -42,19 +45,70 @@ fn rounded_surface(panel: Panel, background: Colour, radius: i32) {
     });
 }
 
-thread_local! { static PENDING_FOCUS:RefCell<Option<std::rc::Weak<Ribbon>>>=const{RefCell::new(None)}; }
-pub(super) fn poll() {
-    let pending = PENDING_FOCUS.with(|slot| slot.borrow_mut().take());
-    if let Some(ribbon) = pending.and_then(|owner| owner.upgrade()) {
+// Keep one native editor for the entire interaction. In particular, never
+// move focus or create another text entry from a text-change notification.
+pub(super) struct FontList {
+    popup: Panel,
+    picker: Rc<RefCell<Picker>>,
+    surface: Panel,
+    bar: ScrollBar,
+    visible: usize,
+}
+impl FontList {
+    fn refresh(&self) {
+        update_bar(self.bar, &self.picker.borrow(), self.visible);
+        self.surface.refresh(false, None);
+    }
+}
+
+fn finish(ribbon: &Ribbon, choice: Option<String>, return_focus: bool) {
+    let list = ribbon.font_list.borrow_mut().take();
+    if let Some(list) = list {
+        dropdown::dismiss(list.popup);
+    }
+    let input = ribbon.ui.font_family_input;
+    input.hide();
+    {
+        let mut state = ribbon.state.borrow_mut();
+        state.font_edit_started = None;
+        state.needs_present = true;
+    }
+    ribbon.ui.paper_canvas.refresh(false, None);
+    if let Some(name) = choice {
+        input.change_value(&name);
+        ribbon.commit_field_value(name, Field::Family);
+    }
+    ribbon.last_key.borrow_mut().take();
+    ribbon.ui.font_family_combo.refresh(false, None);
+    if return_focus {
         ribbon.focus_document();
     }
 }
-fn apply_family(ribbon: &Ribbon, input: TextCtrl, name: String) {
-    input.change_value(&name);
-    ribbon.commit_field_value(name, Field::Family);
-    // wx destroys the popup's focused entry after this mouse/key handler.
-    // Restore the canvas focus after that teardown so typing reaches the page.
-    PENDING_FOCUS.with(|slot| *slot.borrow_mut() = Some(ribbon.owner.clone()));
+
+pub(super) fn poll(ribbon: &Ribbon) {
+    let input = ribbon.ui.font_family_input;
+    if !input.is_shown() {
+        return;
+    }
+    let active = ribbon
+        .font_list
+        .borrow()
+        .as_ref()
+        .map_or(input.has_focus(), |list| {
+            dropdown::is_open(list.popup)
+                && (input.has_focus() || list.bar.has_focus() || list.surface.has_focus())
+        });
+    // Blank areas of the ribbon can receive a press without taking focus.
+    let outside = ribbon.font_list.borrow().is_none()
+        && ribbon
+            .state
+            .borrow()
+            .font_edit_started
+            .and_then(dropdown::press_since)
+            .is_some_and(|at| !dropdown::contains(&ribbon.ui.font_family_combo, at));
+    if outside || !active || !ribbon.ui.ribbon_home.is_shown() {
+        finish(ribbon, None, input.has_focus());
+    }
 }
 
 pub(super) fn install(ribbon: &Rc<Ribbon>) {
@@ -64,12 +118,10 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
     panel.set_tooltip(&crate::i18n::text(&("")));
     input.set_tooltip(&crate::i18n::text(&("")));
     crate::gtk_native::style_font_input(&input);
-    input.on_set_focus(move |event| {
-        let end = input.get_value().chars().count() as i64;
-        input.set_selection(end, end);
-        event.skip(true);
-    });
-    panel.on_paint(move |_| paint_field(panel));
+    // wx can give the first text control focus when a page is shown.
+    // Paint the resting value and expose the native caret only on activation.
+    input.hide();
+    panel.on_paint(move |_| paint_field(panel, input));
     panel.on_size(move |event| {
         layout_input(panel, input);
         panel.refresh(false, None);
@@ -84,42 +136,85 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
     let weak = Rc::downgrade(ribbon);
     // Opening during mouse-down lets the panel's native focus handling steal
     // activation straight back from the new dropdown. Finish the click first.
-    panel.on_mouse_left_up(move |_| {
-        if let Some(r) = weak.upgrade() {
+    panel.on_mouse_left_up(move |event| {
+        let Some(r) = weak.upgrade() else {
+            return;
+        };
+        let arrow = mouse_position(&event)
+            .is_some_and(|p| p.x >= panel.get_client_size().width - panel.from_dip_int(24));
+        if arrow && r.font_list.borrow().is_some() {
+            finish(&r, None, true);
+            return;
+        }
+        // A fresh search has a visible insertion point from the first click.
+        // Opening the arrow instead keeps the current family highlighted.
+        if !arrow && !input.is_shown() {
+            input.change_value("");
+        }
+        input.show(true);
+        {
+            let mut state = r.state.borrow_mut();
+            state.font_edit_started = Some(Instant::now());
+            state.needs_present = true;
+        }
+        r.ui.paper_canvas.refresh(false, None);
+        layout_input(panel, input);
+        input.set_focus();
+        input.set_selection(0, input.get_last_position());
+        panel.refresh(false, None);
+        if arrow {
             show_picker(&r, false);
         }
     });
     let weak = Rc::downgrade(ribbon);
     input.on_text_updated(move |_| {
-        if input.has_focus() {
-            if let Some(r) = weak.upgrade() {
-                show_picker(&r, true);
-            }
+        let Some(r) = weak.upgrade() else {
+            return;
+        };
+        if r.syncing.get() || !input.is_shown() || !input.has_focus() {
+            return;
+        }
+        if r.font_list.borrow().is_none() {
+            show_picker(&r, true);
+        } else if let Some(list) = r.font_list.borrow().as_ref() {
+            list.picker.borrow_mut().filter(&input.get_value());
+            list.refresh();
         }
     });
-    let weak = Rc::downgrade(ribbon);
-    input.on_enter_pressed(move |_| {
-        if let Some(r) = weak.upgrade() {
-            let family = input.get_value();
-            if !family.trim().is_empty() {
-                apply_family(&r, input, family);
+}
+
+// Intercept navigation before wx can send the focus to the next ribbon row.
+pub(super) fn handle_key(r: &Ribbon, key: i32) -> bool {
+    use wxdragon::keycode::*;
+    let input = r.ui.font_family_input;
+    if !input.is_shown() || !input.has_focus() {
+        return false;
+    }
+    match key {
+        WXK_F4 | WXK_UP | WXK_DOWN | WXK_PAGEUP | WXK_PAGEDOWN => {
+            if r.font_list.borrow().is_none() {
+                show_picker(r, false);
             }
-        }
-    });
-    let weak = Rc::downgrade(ribbon);
-    input.on_key_down(move |event| {
-        if let WindowEventData::Keyboard(key) = &event {
-            if key.get_key_code() == Some(wxdragon::keycode::WXK_F4)
-                || (key.alt_down() && key.get_key_code() == Some(wxdragon::keycode::WXK_DOWN))
-            {
-                if let Some(r) = weak.upgrade() {
-                    show_picker(&r, false);
+            if let Some(list) = r.font_list.borrow().as_ref() {
+                if list.picker.borrow_mut().navigate(key, list.visible) {
+                    list.refresh();
                 }
-                return;
             }
         }
-        event.skip(true);
-    });
+        WXK_ESCAPE | WXK_TAB => finish(r, None, true),
+        WXK_RETURN | WXK_NUMPAD_ENTER => {
+            let selected = r.font_list.borrow().as_ref().and_then(|list| {
+                let state = list.picker.borrow();
+                state
+                    .name()
+                    .cloned()
+                    .or_else(|| state.matches.first().map(|&i| state.families[i].clone()))
+            });
+            finish(r, selected, true);
+        }
+        _ => return false,
+    }
+    true
 }
 
 fn layout_input(panel: Panel, input: wxdragon::widgets::textctrl::TextCtrl) {
@@ -134,18 +229,24 @@ fn layout_input(panel: Panel, input: wxdragon::widgets::textctrl::TextCtrl) {
     );
 }
 
-fn paint_field(panel: Panel) {
+fn paint_field(panel: Panel, input: TextCtrl) {
     let dc = AutoBufferedPaintDC::new(&panel);
     let size = panel.get_client_size();
     let dip = |v| panel.from_dip_int(v);
-    dc.set_background(
-        panel
-            .get_parent()
-            .map_or(PAPER, |parent| parent.get_background_color()),
-    );
+    dc.set_background(panel.get_parent().map_or(
+        super::theme::wx(super::theme::palette().surface),
+        |parent| parent.get_background_color(),
+    ));
     dc.clear();
-    dc.set_brush(Colour::rgb(255, 255, 255), BrushStyle::Solid);
-    dc.set_pen(Colour::rgb(175, 186, 200), dip(1).max(1), PenStyle::Solid);
+    dc.set_brush(
+        super::theme::wx(super::theme::palette().surface),
+        BrushStyle::Solid,
+    );
+    dc.set_pen(
+        super::theme::wx(super::theme::palette().edge),
+        dip(1).max(1),
+        PenStyle::Solid,
+    );
     dc.draw_rounded_rectangle(
         0,
         0,
@@ -153,9 +254,26 @@ fn paint_field(panel: Panel) {
         size.height - 1,
         panel.from_dip_int(6) as f64,
     );
+    if !input.is_shown() {
+        if let Some(font) = input.get_font() {
+            dc.set_font(&font);
+        }
+        dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
+        dc.set_clipping_region(dip(7), 0, size.width - dip(30), size.height);
+        dc.draw_text(
+            &input.get_value(),
+            dip(7),
+            (size.height - dc.get_text_extent("Ag").1) / 2,
+        );
+        dc.destroy_clipping_region();
+    }
     let x = size.width - dip(13);
     let y = size.height / 2;
-    dc.set_pen(Colour::rgb(68, 81, 102), dip(1).max(1), PenStyle::Solid);
+    dc.set_pen(
+        super::theme::wx(super::theme::palette().ink),
+        dip(1).max(1),
+        PenStyle::Solid,
+    );
     dc.draw_line(x - dip(4), y - dip(2), x, y + dip(2));
     dc.draw_line(x, y + dip(2), x + dip(4), y - dip(2));
 }
@@ -183,21 +301,13 @@ fn align_allocated_height(panel: Panel, size_combo: ComboBox) {
     let minimum = Size::new(panel.from_dip_int(FIELD_WIDTH), height);
     if panel.get_min_size() != minimum {
         panel.set_min_size(minimum);
-        if let Some(parent) = panel.get_parent() { parent.layout(); }
+        if let Some(parent) = panel.get_parent() {
+            parent.layout();
+        }
     }
     if panel.get_size().height != height {
         panel.set_size(Size::new(panel.get_size().width, height));
     }
-}
-
-fn layout_search(header: Panel, search: TextCtrl) {
-    let size = header.get_client_size();
-    let x = header.from_dip_int(8);
-    let padding = header.from_dip_int(4);
-    let height = (search.get_text_extent("Ag").height + header.from_dip_int(2))
-        .min((size.height - 2 * padding).max(1));
-    search.set_size_with_pos(x, (size.height - height) / 2,
-        (size.width - 2 * x).max(1), height);
 }
 
 #[derive(Default)]
@@ -320,65 +430,30 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
             .iter()
             .position(|index| state.families[*index].eq_ignore_ascii_case(typed.trim()))
             .unwrap_or(0);
+        state.selected = Some(active);
         state.first = active.saturating_sub(3).min(state.scroll_limit(visible));
     }
-    let end = typed.chars().count() as i64;
-    input.set_selection(end, end);
     let picker = Rc::new(RefCell::new(state));
     let width = field.from_dip_int(POPUP_WIDTH);
-    let search_height = field.from_dip_int(36);
     let height = field.from_dip_int(ROW_HEIGHT * visible as i32 + 4);
     let scroll_width = field.from_dip_int(16);
     let popup = dropdown::create(
         &ribbon.ui.main_frame,
         "Fonts",
-        Size::new(width, height + search_height + field.from_dip_int(12)),
+        Size::new(width, height + field.from_dip_int(12)),
     );
     let inside = dropdown::origin(&popup);
     rounded_surface(
         popup,
-        popup
-            .get_parent()
-            .map_or(PAPER, |parent| parent.get_background_color()),
+        popup.get_parent().map_or(
+            super::theme::wx(super::theme::palette().surface),
+            |parent| parent.get_background_color(),
+        ),
         6,
     );
     let inset = field.from_dip_int(6);
-    let header = Panel::builder(&popup)
-        .with_pos(Point::new(inside.x + inset, inside.y + inset))
-        .with_size(Size::new(
-            width - 2 * inset,
-            search_height - field.from_dip_int(4),
-        ))
-        .build();
-    rounded_surface(header, PAPER, 6);
-    let search = TextCtrl::builder(&header)
-        .with_style(TextCtrlStyle::from_bits_retain(
-            TextCtrlStyle::ProcessEnter.bits()
-                | wxdragon::widgets::panel::PanelStyle::BorderNone.bits(),
-        ))
-        .with_value(if search_typed { &typed } else { "" })
-        .with_pos(Point::new(field.from_dip_int(8), field.from_dip_int(4)))
-        .with_size(Size::new(
-            width - 2 * inset - field.from_dip_int(16),
-            search_height - field.from_dip_int(8),
-        ))
-        .build();
-    search.set_background_color(PAPER);
-    search.set_foreground_color(INK);
-    crate::gtk_native::style_font_input(&search);
-    // Keep the native entry entirely inside the painted rounded frame. Its old
-    // height extended to the header's bottom edge and erased the bottom border.
-    layout_search(header, search);
-    header.on_size(move |event| {
-        layout_search(header, search);
-        header.refresh(false, None);
-        event.skip(true);
-    });
     let surface = Panel::builder(&popup)
-        .with_pos(Point::new(
-            inside.x + inset,
-            inside.y + search_height + inset,
-        ))
+        .with_pos(Point::new(inside.x + inset, inside.y + inset))
         .with_size(Size::new(width - scroll_width - 2 * inset, height))
         .build();
     surface.set_background_style(BackgroundStyle::Paint);
@@ -387,7 +462,7 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
         .build();
     bar.set_size_with_pos(
         inside.x + width - scroll_width - inset,
-        inside.y + search_height + inset,
+        inside.y + inset,
         scroll_width,
         height,
     );
@@ -398,16 +473,8 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
     }
     {
         let picker = picker.clone();
-        search.on_text_updated(move |_| {
-            picker.borrow_mut().filter(&search.get_value());
-            update_bar(bar, &picker.borrow(), visible);
-            surface.refresh(false, None);
-        });
-    }
-    {
-        let picker = picker.clone();
         let weak = ribbon.owner.clone();
-        surface.on_mouse_left_down(move |event| {
+        surface.on_mouse_left_up(move |event| {
             if let Some(point) = mouse_position(&event) {
                 let row = point.y / surface.from_dip_int(ROW_HEIGHT);
                 let name = {
@@ -422,10 +489,16 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
                     }
                 };
                 if let Some(name) = name {
-                    dropdown::dismiss(popup);
-                    if let Some(ribbon) = weak.upgrade() {
-                        apply_family(&ribbon, input, name);
-                    }
+                    // Finish the native click before hiding its target. Otherwise
+                    // GTK can refocus a ribbon button underneath the popup.
+                    let weak = weak.clone();
+                    dropdown::after_event(move || {
+                        if let Some(ribbon) = weak.upgrade() {
+                            if dropdown::is_open(popup) {
+                                finish(&ribbon, Some(name), true);
+                            }
+                        }
+                    });
                 }
             }
         });
@@ -496,41 +569,18 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
             surface.refresh(false, None);
         });
     }
-    {
-        let picker = picker.clone();
-        let weak = ribbon.owner.clone();
-        dropdown::bind_keys(popup, input, move |key| {
-            if key == wxdragon::keycode::WXK_RETURN {
-                let name = {
-                    let state = picker.borrow();
-                    state.name().cloned().or_else(|| {
-                        state
-                            .families
-                            .iter()
-                            .find(|family| family.eq_ignore_ascii_case(search.get_value().trim()))
-                            .cloned()
-                    })
-                };
-                if let Some(name) = name {
-                    dropdown::dismiss(popup);
-                    if let Some(ribbon) = weak.upgrade() {
-                        apply_family(&ribbon, input, name);
-                    }
-                }
-                return true;
-            }
-            let mut state = picker.borrow_mut();
-            if state.navigate(key, visible) {
-                update_bar(bar, &state, visible);
-                surface.refresh(false, None);
-                return true;
-            }
-            false
-        });
-    }
-    dropdown::show(popup, &field, &search);
+    ribbon.font_list.replace(Some(FontList {
+        popup,
+        picker,
+        surface,
+        bar,
+        visible,
+    }));
+    dropdown::show(popup, &field, &input);
     if search_typed {
-        search.set_selection(typed.chars().count() as i64, typed.chars().count() as i64);
+        // A native focus notification may select the entire search string.
+        let end = input.get_last_position();
+        input.set_selection(end, end);
     }
 }
 
@@ -547,10 +597,10 @@ fn paint_list(surface: Panel, picker: &Picker, visible: usize) {
     let size = surface.get_client_size();
     let row_height = surface.from_dip_int(ROW_HEIGHT);
     let dip = |v| surface.from_dip_int(v);
-    dc.set_background(Colour::rgb(255, 255, 255));
+    dc.set_background(super::theme::wx(super::theme::palette().surface));
     dc.clear();
     if picker.matches.is_empty() {
-        dc.set_text_foreground(Colour::rgb(107, 119, 138));
+        dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
         dc.draw_text(&crate::i18n::text("No fonts found"), dip(9), dip(7));
     }
     for row in 0..visible {
@@ -564,8 +614,15 @@ fn paint_list(surface: Panel, picker: &Picker, visible: usize) {
         };
         let y = row as i32 * row_height;
         if picker.selected == Some(index) || picker.hovered == Some(index) {
-            dc.set_brush(Colour::rgb(229, 237, 252), BrushStyle::Solid);
-            dc.set_pen(Colour::rgb(181, 200, 238), dip(1).max(1), PenStyle::Solid);
+            dc.set_brush(
+                super::theme::wx(super::theme::palette().band),
+                BrushStyle::Solid,
+            );
+            dc.set_pen(
+                super::theme::wx(super::theme::palette().edge),
+                dip(1).max(1),
+                PenStyle::Solid,
+            );
             dc.draw_rectangle(0, y, size.width, row_height);
         }
         if let Some(font) = Font::new_with_details(
@@ -578,7 +635,7 @@ fn paint_list(surface: Panel, picker: &Picker, visible: usize) {
         ) {
             dc.set_font(&font);
         }
-        dc.set_text_foreground(Colour::rgb(35, 50, 74));
+        dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));
         let mut label = name.clone();
         while dc.get_text_extent(&label).0 > size.width - dip(18) && label.chars().count() > 2 {
             label.pop();

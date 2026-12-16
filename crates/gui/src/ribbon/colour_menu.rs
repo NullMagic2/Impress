@@ -74,7 +74,7 @@ unsafe extern "C" {
         x: i32,
         y: i32,
         selected: *const c_char,
-        empty: i32,
+        automatic_rgb: i32,
         custom: *const c_char,
         recent: *const c_char,
         labels: *const c_char,
@@ -118,20 +118,35 @@ unsafe extern "C" fn callback(context: *mut c_void, action: i32, color: *const c
         }
     }
 }
+pub(super) enum Palette {
+    NoColor,
+    Automatic,
+    Accent([u8; 3]),
+}
+
 pub(super) fn popup(
     parent: &impl WxWidget,
     anchor: Point,
     selected: Option<&str>,
-    empty: bool,
+    palette: Palette,
     apply: impl Fn(Option<String>) -> Result<(), String> + 'static,
 ) {
     let selected =
         CString::new(selected.filter(|s| *s != "none").unwrap_or("")).unwrap_or_default();
     let custom = CString::new(custom_colours::load().join("\n")).unwrap_or_default();
-    let recent = CString::new(custom_colours::recent().join("\n")).unwrap_or_default();
+    let automatic = match palette {
+        Palette::NoColor => None,
+        Palette::Automatic => Some([0; 3]),
+        Palette::Accent(rgb) => Some(rgb),
+    };
+    // Saved swatches are shared. Theme choices should never displace document colors.
+    let use_history = !matches!(palette, Palette::Accent(_));
+    // A null history selects the compact picker without a history row or footer.
+    let recent = use_history
+        .then(|| CString::new(custom_colours::recent().join("\n")).unwrap_or_default());
     let labels = CString::new(
         [
-            if empty { "No Color" } else { "Automatic" },
+            if automatic.is_none() { "No Color" } else { "Automatic" },
             "Standard colors",
             "Custom colors",
             "Add…",
@@ -152,7 +167,7 @@ pub(super) fn popup(
     let handler = Box::new(Handler(Box::new(move |action, color| match action {
         0 => {
             apply((!color.is_empty()).then(|| color.to_owned()))?;
-            if !color.is_empty() {
+            if use_history && !color.is_empty() {
                 if let Err(error) = custom_colours::remember(color) {
                     eprintln!("Could not save recent colors: {error}");
                 }
@@ -174,9 +189,11 @@ pub(super) fn popup(
             anchor.x,
             anchor.y,
             selected.as_ptr(),
-            i32::from(empty),
+            // Negative means "No Color". Otherwise use the actual default
+            // swatch without treating Automatic as an explicit colour.
+            automatic.map_or(-1, |[r,g,b]| i32::from_be_bytes([0,r,g,b])),
             custom.as_ptr(),
-            recent.as_ptr(),
+            recent.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
             labels.as_ptr(),
             names.as_ptr(),
             bundle(&add_icon, false),
@@ -307,7 +324,10 @@ pub(super) fn show(ribbon: &Ribbon, kind: Kind, anchor: Point) {
         &ribbon.ui.main_frame,
         anchor,
         selected.as_deref(),
-        matches!(kind, Kind::Highlight | Kind::CellFill),
+        match kind {
+            Kind::Highlight | Kind::CellFill => Palette::NoColor,
+            Kind::Text | Kind::TableText => Palette::Automatic,
+        },
         move |color| match owner.upgrade() {
             Some(ribbon) => apply(&ribbon, kind, color.as_deref()),
             None => Ok(()),
@@ -368,7 +388,7 @@ pub(super) fn bind_combo(combo: BitmapComboBox, parent: Dialog, changed: impl Fn
             &parent,
             Point::new(x, y),
             current.as_deref(),
-            empty,
+            if empty { Palette::NoColor } else { Palette::Automatic },
             move |color| {
                 let none = if empty {
                     styles::NO_COLOUR

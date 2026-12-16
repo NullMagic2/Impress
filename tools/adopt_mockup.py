@@ -52,7 +52,7 @@ def adopt(env):
     space(tab_row,14)
     for index,tab in enumerate(layout):
         title=tab['title']; name=f'ribbon_{title.lower()}_tab'
-        width={'File':56,'Home':72,'Insert':72,'Layout':78,'References':106,'Review':78,'View':62,'Typst':68}[title]
+        width={'File':56,'Home':72,'Insert':72,'Layout':78,'References':106,'Review':78,'View':62,'Typst':68,'Theme':80}[title]
         # The strip paints the tabs itself (ribbon/tab_strip.rs), so the active
         # tab is one uniform surface with the ribbon body and no native button
         # frame shows. The hidden buttons keep names and accessibility labels.
@@ -139,6 +139,24 @@ def adopt(env):
                 emit(child,box)
             return
         name=data['name']; used.add(name)
+        if kind=='divider':
+            slot=item(parent,0,'wxALIGN_CENTER_VERTICAL|wxLEFT|wxRIGHT',7)
+            divider=obj(slot,'wxPanel',name,bg=colors['line'],style='wxBORDER_NONE')
+            size(divider,name,1,56)
+            return
+        if kind=='theme':
+            swatch = 'accent' in data
+            value = data['accent'] if swatch else data['mode']
+            if value == 'custom':
+                button(parent,name,data['label'],'page-color','CustomAccent','wide',data['label'],
+                       metrics=(150,72,34,34))
+                return
+            action = f'Accent({value})' if swatch else f'Theme(theme::Mode::{value})'
+            compact = swatch and value != 0
+            button(parent,name,'' if compact else data['label'],'page-color',action,
+                   'icon' if compact else 'wide',data['label'],
+                   metrics=(38,38,34,34) if compact else (92,72,54,34))
+            return
         if kind=='button':
             style=data['style']; button_kind,w,h,aw,ah=styles[style]
             # Typography and Hyphenation open menus: a caret, and one width.

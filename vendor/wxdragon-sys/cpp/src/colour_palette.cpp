@@ -2,6 +2,7 @@
 #include <wx/wx.h>
 #include <wx/popupwin.h>
 #include <wx/dcbuffer.h>
+#include <wx/dcgraph.h>
 #include <wx/colordlg.h>
 #include <wx/bmpcbox.h>
 #include <wx/weakref.h>
@@ -39,9 +40,21 @@ void noMouseFocus(wxWindow* window) {
 wxColour edge(){return wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW);}
 wxColour accent(){return wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT);}
 wxColour muted(){auto f=wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT),b=wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);return wxColour((f.Red()*3+b.Red()*2)/5,(f.Green()*3+b.Green()*2)/5,(f.Blue()*3+b.Blue()*2)/5);}
-wxBitmap automaticChip(wxWindow* window,bool empty){
- wxBitmap bitmap(window->FromDIP(23),window->FromDIP(16));wxMemoryDC dc(bitmap);dc.SetBackground(wxBrush(empty?*wxWHITE:*wxBLACK));dc.Clear();dc.SetBrush(*wxTRANSPARENT_BRUSH);dc.SetPen(wxPen(edge()));dc.DrawRectangle(0,0,bitmap.GetWidth(),bitmap.GetHeight());
- if(empty){dc.SetPen(wxPen(wxColour(195,45,35),window->FromDIP(2)));dc.DrawLine(1,bitmap.GetHeight()-2,bitmap.GetWidth()-2,1);}dc.SelectObject(wxNullBitmap);return bitmap;
+wxBitmap automaticChip(wxWindow* window,const wxString& color){
+ const int side=window->FromDIP(18);
+ wxBitmap bitmap(side,side);
+ wxMemoryDC dc(bitmap);
+ dc.SetBackground(wxBrush(window->GetBackgroundColour()));
+ dc.Clear();
+ dc.SetBrush(wxBrush(color.empty()?*wxWHITE:wxColour(color)));
+ dc.SetPen(wxPen(edge()));
+ dc.DrawCircle(side/2,side/2,side/2-1);
+ if(color.empty()){
+  dc.SetPen(wxPen(wxColour(195,45,35),window->FromDIP(2)));
+  dc.DrawLine(side/6,side*5/6,side*5/6,side/6);
+ }
+ dc.SelectObject(wxNullBitmap);
+ return bitmap;
 }
 class Chip:public wxControl {
 public:
@@ -57,13 +70,44 @@ public:
  bool AcceptsFocus()const override{return false;}
 private:
  void Paint(){
-  wxAutoBufferedPaintDC dc(this);dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));dc.Clear();
-  wxRect r=GetClientRect();r.Deflate(FromDIP(3));
-  if(empty){dc.SetPen(wxPen(edge(),FromDIP(1),wxPENSTYLE_SHORT_DASH));dc.SetBrush(*wxTRANSPARENT_BRUSH);dc.DrawRoundedRectangle(r,FromDIP(3));return;}
-  wxColour fill(color.empty() ? (automatic ? "#FFFFFF" : "#000000") : color);dc.SetPen(wxPen(edge(),FromDIP(1)));dc.SetBrush(wxBrush(fill));dc.DrawRoundedRectangle(r,FromDIP(3));
-  if(automatic){dc.SetPen(wxPen(wxColour(195,45,35),FromDIP(2)));dc.DrawLine(r.GetBottomLeft(),r.GetTopRight());}
-  if(selected||hovered||keyboard){wxRect outer=GetClientRect();outer.Deflate(FromDIP(1));dc.SetPen(wxPen(selected||keyboard?accent():edge(),FromDIP(2)));dc.SetBrush(*wxTRANSPARENT_BRUSH);dc.DrawRoundedRectangle(outer,FromDIP(4));}
-  if(selected&&!automatic){int brightness=fill.Red()*299+fill.Green()*587+fill.Blue()*114;dc.SetPen(wxPen(brightness>155000?wxColour(34,34,34):*wxWHITE,FromDIP(2)));wxPoint c(r.x+r.width/2,r.y+r.height/2);dc.DrawLine(c.x-FromDIP(5),c.y,c.x-FromDIP(1),c.y+FromDIP(4));dc.DrawLine(c.x-FromDIP(1),c.y+FromDIP(4),c.x+FromDIP(6),c.y-FromDIP(4));}
+  wxAutoBufferedPaintDC buffer(this);
+  buffer.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
+  buffer.Clear();
+#if wxUSE_GRAPHICS_CONTEXT
+  wxGCDC dc(buffer);
+#else
+  wxDC& dc=buffer;
+#endif
+  const wxSize size=GetClientSize();
+  const wxPoint center(size.x/2,size.y/2);
+  const int radius=std::min(size.x,size.y)/2-FromDIP(3);
+  if(radius<=0)return;
+  if(empty){
+   dc.SetPen(wxPen(edge(),FromDIP(1),wxPENSTYLE_SHORT_DASH));
+   dc.SetBrush(*wxTRANSPARENT_BRUSH);
+   dc.DrawCircle(center,radius);
+   return;
+  }
+  const wxColour fill(color.empty() ? (automatic ? "#FFFFFF" : "#000000") : color);
+  dc.SetPen(wxPen(edge(),FromDIP(1)));
+  dc.SetBrush(wxBrush(fill));
+  dc.DrawCircle(center,radius);
+  if(automatic){
+   const int d=radius*7/10;
+   dc.SetPen(wxPen(wxColour(195,45,35),FromDIP(2)));
+   dc.DrawLine(center.x-d,center.y+d,center.x+d,center.y-d);
+  }
+  if(selected||hovered||keyboard){
+   dc.SetPen(wxPen(selected||keyboard?accent():edge(),FromDIP(2)));
+   dc.SetBrush(*wxTRANSPARENT_BRUSH);
+   dc.DrawCircle(center,radius+FromDIP(2));
+  }
+  if(selected&&!automatic){
+   const int brightness=fill.Red()*299+fill.Green()*587+fill.Blue()*114;
+   dc.SetPen(wxPen(brightness>128000?wxColour(34,34,34):*wxWHITE,FromDIP(2)));
+   dc.DrawLine(center.x-FromDIP(5),center.y,center.x-FromDIP(1),center.y+FromDIP(4));
+   dc.DrawLine(center.x-FromDIP(1),center.y+FromDIP(4),center.x+FromDIP(6),center.y-FromDIP(4));
+  }
  }
 };
 constexpr int RecentStart = sizeof(standard) / sizeof(standard[0]);
@@ -78,30 +122,39 @@ Palette* activePalette=nullptr;
 class Palette final:public wxPopupTransientWindow,public wxEventFilter {
  wxWeakRef<wxWindow> owner,previousFocus;Callback callback;void* context;
  std::vector<wxString> labels,custom,recent,names;std::array<Chip*,AddButton> chips{};
- wxButton *automatic,*add,*remove;wxStaticText *count,*value;Chip* current;
- wxString selected;int customIndex=-1,keyboardIndex=-1;bool noColor,choosing=false,closing=false;
+ wxButton *automatic,*add,*remove;wxStaticText *count,*value=nullptr;Chip* current=nullptr;
+ wxString selected,automaticColor;int customIndex=-1,keyboardIndex=-1;bool choosing=false,closing=false;
 public:
- Palette(wxWindow* parent,const wxPoint& point,const char* initial,bool empty,const char* customs,const char* history,const char* strings,const char* standardNames,const wxBitmapBundle& addIcon,const wxBitmapBundle& addDisabled,const wxBitmapBundle& deleteIcon,const wxBitmapBundle& deleteDisabled,Callback fn,void* data)
- :wxPopupTransientWindow(parent,wxBORDER_NONE|wxPU_CONTAINS_CONTROLS|wxFRAME_SHAPED),owner(parent),previousFocus(wxWindow::FindFocus()),callback(fn),context(data),labels(lines(strings)),custom(lines(customs)),recent(lines(history)),names(lines(standardNames)),selected(wxString::FromUTF8(initial?initial:"")),noColor(empty){
+ Palette(wxWindow* parent,const wxPoint& point,const char* initial,int automaticRgb,const char* customs,const char* history,const char* strings,const char* standardNames,const wxBitmapBundle& addIcon,const wxBitmapBundle& addDisabled,const wxBitmapBundle& deleteIcon,const wxBitmapBundle& deleteDisabled,Callback fn,void* data)
+ :wxPopupTransientWindow(parent,wxBORDER_NONE|wxPU_CONTAINS_CONTROLS|wxFRAME_SHAPED),owner(parent),previousFocus(wxWindow::FindFocus()),callback(fn),context(data),labels(lines(strings)),custom(lines(customs)),recent(lines(history)),names(lines(standardNames)),selected(wxString::FromUTF8(initial?initial:"")){
+  if(automaticRgb>=0){
+   const wxColour rgb((automaticRgb>>16)&255,(automaticRgb>>8)&255,automaticRgb&255);
+   automaticColor=rgb.GetAsString(wxC2S_HTML_SYNTAX);
+  }
   recent.resize(std::min(recent.size(),size_t(RecentCount)));
   custom.resize(std::min(custom.size(),size_t(16)));SetName(Label(5));SetBackgroundStyle(wxBG_STYLE_PAINT);SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
   auto* panel=new wxPanel(this);panel->SetBackgroundColour(GetBackgroundColour());auto* root=new wxBoxSizer(wxVERTICAL);
-  automatic=new wxButton(panel,wxID_ANY,Label(0),wxDefaultPosition,wxDefaultSize,wxBU_LEFT|wxBORDER_NONE);noMouseFocus(automatic);automatic->SetMinSize(FromDIP(wxSize(-1,43)));automatic->SetBitmap(automaticChip(this,noColor));
+  automatic=new wxButton(panel,wxID_ANY,Label(0),wxDefaultPosition,wxDefaultSize,wxBU_LEFT|wxBORDER_NONE);noMouseFocus(automatic);automatic->SetMinSize(FromDIP(wxSize(-1,43)));automatic->SetBitmap(automaticChip(this,automaticColor));
   automatic->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){keyboardIndex=-1;Select("",-1);});root->Add(automatic,0,wxEXPAND|wxLEFT|wxRIGHT,FromDIP(10));root->Add(new wxStaticLine(panel),0,wxEXPAND);
   auto* body=new wxBoxSizer(wxVERTICAL);body->Add(Heading(panel,Label(1)),0,wxBOTTOM,FromDIP(6));auto* grid=new wxGridSizer(3,8,FromDIP(2),FromDIP(2));
   for(int i=0;i<24;i++){auto* chip=new Chip(panel,i<int(names.size())?names[i]:wxString(standard[i]),36);chip->color=standard[i];chip->activate=[this,i]{keyboardIndex=i;Select(standard[i],-1);};chips[i]=chip;grid->Add(chip,0,wxEXPAND);}body->Add(grid,0,wxEXPAND);
-  body->Add(Heading(panel,Label(6)),0,wxTOP|wxBOTTOM,FromDIP(8));
-  auto* recentGrid = new wxGridSizer(0, 8, FromDIP(2), FromDIP(2));
-  for (int i = 0; i < RecentCount; ++i) {
-   auto* chip = new Chip(panel, "", 36);
-   chip->activate = [this, i] {
-    keyboardIndex = RecentStart + i;
-    Select(recent[i], -1);
-   };
-   chips[RecentStart + i] = chip;
-   recentGrid->Add(chip, 0, wxEXPAND);
+  // Document palettes supply a history (even when empty) and a current-color
+  // footer. The compact accent picker only needs standard and saved swatches.
+  const bool documentPalette = history != nullptr;
+  if (documentPalette) {
+   body->Add(Heading(panel,Label(6)),0,wxTOP|wxBOTTOM,FromDIP(8));
+   auto* recentGrid = new wxGridSizer(0, 8, FromDIP(2), FromDIP(2));
+   for (int i = 0; i < RecentCount; ++i) {
+    auto* chip = new Chip(panel, "", 36);
+    chip->activate = [this, i] {
+     keyboardIndex = RecentStart + i;
+     Select(recent[i], -1);
+    };
+    chips[RecentStart + i] = chip;
+    recentGrid->Add(chip, 0, wxEXPAND);
+   }
+   body->Add(recentGrid, 0, wxEXPAND);
   }
-  body->Add(recentGrid, 0, wxEXPAND);
   auto* header=new wxBoxSizer(wxHORIZONTAL);header->Add(Heading(panel,Label(2)),1,wxALIGN_CENTER_VERTICAL);count=new wxStaticText(panel,wxID_ANY,"");count->SetForegroundColour(muted());header->Add(count,0,wxALIGN_CENTER_VERTICAL);body->Add(header,0,wxEXPAND|wxTOP|wxBOTTOM,FromDIP(12));
   auto* customsGrid=new wxGridSizer(2,8,FromDIP(2),FromDIP(2));for(int i=0;i<16;i++){auto* chip=new Chip(panel,"",37);chip->activate=[this,i]{if(i<int(custom.size())){keyboardIndex=CustomStart+i;Select(custom[i],i);}};chips[CustomStart+i]=chip;customsGrid->Add(chip,0,wxEXPAND);}body->Add(customsGrid,0,wxEXPAND);
   auto* actions=new wxBoxSizer(wxHORIZONTAL);add=new wxButton(panel,wxID_ANY,Label(3));remove=new wxButton(panel,wxID_ANY,Label(4));for(auto* b:{add,remove}){noMouseFocus(b);b->SetMinSize(FromDIP(wxSize(92,34)));}
@@ -111,17 +164,25 @@ public:
    b->SetBitmapMargins(FromDIP(6),0);
    b->SetMinSize(wxSize(std::max(FromDIP(92),b->GetBestSize().x+FromDIP(12)),FromDIP(34)));
   }
-  add->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Choose();});remove->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Delete();});actions->Add(add,0,wxRIGHT,FromDIP(9));actions->Add(remove);body->Add(actions,0,wxTOP,FromDIP(12));root->Add(body,0,wxALL,FromDIP(16));root->Add(new wxStaticLine(panel),0,wxEXPAND);
-  auto* footer=new wxBoxSizer(wxHORIZONTAL);current=new Chip(panel,"",23);value=new wxStaticText(panel,wxID_ANY,"");value->SetForegroundColour(muted());footer->Add(current,0,wxALIGN_CENTER_VERTICAL|wxRIGHT,FromDIP(6));footer->Add(value,1,wxALIGN_CENTER_VERTICAL);
-  root->Add(footer,0,wxEXPAND|wxALL,FromDIP(10));
+  add->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Choose();});remove->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Delete();});actions->Add(add,0,wxRIGHT,FromDIP(9));actions->Add(remove);body->Add(actions,0,wxTOP,FromDIP(12));root->Add(body,0,wxALL,FromDIP(16));
+  if (documentPalette) {
+   root->Add(new wxStaticLine(panel), 0, wxEXPAND);
+   auto* footer = new wxBoxSizer(wxHORIZONTAL);
+   current = new Chip(panel, "", 23);
+   current->activate = [this] { Select(selected, customIndex); };
+   value = new wxStaticText(panel, wxID_ANY, "");
+   value->SetForegroundColour(muted());
+   footer->Add(current, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+   footer->Add(value, 1, wxALIGN_CENTER_VERTICAL);
+   root->Add(footer, 0, wxEXPAND | wxALL, FromDIP(10));
+  }
   panel->SetSizerAndFit(root);auto* outer=new wxBoxSizer(wxVERTICAL);outer->Add(panel,1,wxEXPAND|wxALL,FromDIP(1));SetSizerAndFit(outer);
   Bind(wxEVT_PAINT,[this](wxPaintEvent&){wxPaintDC dc(this);dc.SetBrush(wxBrush(GetBackgroundColour()));dc.SetPen(wxPen(edge()));auto r=GetClientRect();r.Deflate(0,0);dc.DrawRoundedRectangle(r,FromDIP(8));});
   wxBitmap mask(GetSize().x,GetSize().y,1);wxMemoryDC shape(mask);shape.SetBackground(*wxBLACK_BRUSH);shape.Clear();shape.SetPen(*wxWHITE_PEN);shape.SetBrush(*wxWHITE_BRUSH);shape.DrawRoundedRectangle(0,0,GetSize().x,GetSize().y,FromDIP(8));shape.SelectObject(wxNullBitmap);SetShape(wxRegion(mask,*wxBLACK));
   wxToolTip::Enable(false);wxToolTip::Enable(true);
   for(int i=0;i<int(custom.size());i++)if(custom[i].CmpNoCase(selected)==0){customIndex=i;break;}
-  current->activate = [this] { Select(selected, customIndex); };
   Update();
-  if (!selected.empty()) keyboardIndex = CurrentColour;
+  if (current && !selected.empty()) keyboardIndex = CurrentColour;
   for (int i = 0; i < AddButton; ++i) {
    if (chips[i] && chips[i]->selected) {
     keyboardIndex = i;
@@ -170,6 +231,7 @@ private:
  wxStaticText* Heading(wxWindow* p,const wxString& text){auto* l=new wxStaticText(p,wxID_ANY,text);auto font=l->GetFont();font.SetWeight(wxFONTWEIGHT_BOLD);l->SetFont(font);l->SetForegroundColour(muted());return l;}
  bool Emit(int action,const wxString& color){auto utf8=color.ToUTF8();return callback&&callback(context,action,utf8.data())!=0;}
  bool Available(int index) {
+  if (index == CurrentColour) return current != nullptr;
   if (index < RecentStart) return true;
   if (index < CustomStart) return index - RecentStart < int(recent.size());
   if (index < AddButton) return index - CustomStart < int(custom.size());
@@ -204,13 +266,21 @@ private:
    chip->keyboard = keyboardIndex == i;
    chip->Refresh();
   }
-  count->SetLabel(wxString::Format("%zu / 16",custom.size()));add->Enable(custom.size()<16);remove->Enable(customIndex>=0&&customIndex<int(custom.size())&&custom[customIndex]==selected);current->keyboard=keyboardIndex==CurrentColour;current->color=selected;current->automatic=selected.empty()&&noColor;current->Refresh();value->SetLabel(selected.empty()?Label(0):selected);automatic->SetLabel(Label(0)+(selected.empty()?wxString::FromUTF8("    ✓"):wxString()));Layout();
+  count->SetLabel(wxString::Format("%zu / 16",custom.size()));add->Enable(custom.size()<16);remove->Enable(customIndex>=0&&customIndex<int(custom.size())&&custom[customIndex]==selected);
+  if (current) {
+   current->keyboard = keyboardIndex == CurrentColour;
+   current->color = selected.empty() ? automaticColor : selected;
+   current->automatic = current->color.empty();
+   current->Refresh();
+   value->SetLabel(selected.empty() ? Label(0) : selected);
+  }
+  automatic->SetLabel(Label(0)+(selected.empty()?wxString::FromUTF8("    ✓"):wxString()));Layout();
  }
  void Select(wxString color, int index) {
   if (!Emit(Apply, color)) return;
   selected = color;
   customIndex = index;
-  if (!color.empty()) {
+  if (chips[RecentStart] && !color.empty()) {
    recent.erase(std::remove(recent.begin(), recent.end(), color), recent.end());
    recent.insert(recent.begin(), color);
    if (recent.size() > RecentCount) recent.pop_back();
@@ -240,7 +310,7 @@ std::unordered_map<wxWindow*,ComboProxy*> proxies;
 }
 extern "C" {
 WXD_EXPORTED bool wxd_ColourPalette_FilterNative(void* event){return activePalette&&activePalette->NativeKey(event);}
-WXD_EXPORTED void wxd_ColourPalette_Show(void* parent,int x,int y,const char* selected,int empty,const char* custom,const char* recent,const char* labels,const char* names,const void* addIcon,const void* addDisabled,const void* deleteIcon,const void* deleteDisabled,Callback callback,void* context){if(!parent){if(callback)callback(context,Closed,"");return;}auto bitmap=[](const void* raw){return raw?*static_cast<const wxBitmapBundle*>(raw):wxBitmapBundle();};new Palette(static_cast<wxWindow*>(parent),wxPoint(x,y),selected,empty!=0,custom,recent,labels,names,bitmap(addIcon),bitmap(addDisabled),bitmap(deleteIcon),bitmap(deleteDisabled),callback,context);}
+WXD_EXPORTED void wxd_ColourPalette_Show(void* parent,int x,int y,const char* selected,int automaticRgb,const char* custom,const char* recent,const char* labels,const char* names,const void* addIcon,const void* addDisabled,const void* deleteIcon,const void* deleteDisabled,Callback callback,void* context){if(!parent){if(callback)callback(context,Closed,"");return;}auto bitmap=[](const void* raw){return raw?*static_cast<const wxBitmapBundle*>(raw):wxBitmapBundle();};new Palette(static_cast<wxWindow*>(parent),wxPoint(x,y),selected,automaticRgb,custom,recent,labels,names,bitmap(addIcon),bitmap(addDisabled),bitmap(deleteIcon),bitmap(deleteDisabled),callback,context);}
 WXD_EXPORTED void wxd_ColourPalette_ComboAnchor(void* raw,int* x,int* y){
  auto it=proxies.find(static_cast<wxWindow*>(raw));auto* w=it!=proxies.end()&&it->second->button?static_cast<wxWindow*>(it->second->button.get()):static_cast<wxWindow*>(raw);
  auto p=w->ClientToScreen(wxPoint(0,w->GetSize().y));*x=p.x;*y=p.y;

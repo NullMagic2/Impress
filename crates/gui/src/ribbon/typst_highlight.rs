@@ -6,8 +6,16 @@ use wxdragon::{widgets::textctrl::{TextAttr, TextCtrl}, window::WxWidget, Colour
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind { Comment, Text, Number, Keyword, Function, Argument, Constant }
 
-/// Colours of a light code editor.
+/// Keep syntax legible on both editor backgrounds.
 fn colour(kind: Kind) -> Colour {
+    if super::theme::palette().dark() {
+        return super::theme::wx(match kind {
+            Kind::Comment => [130,195,134], Kind::Text => [242,166,140],
+            Kind::Number => [139,222,192], Kind::Keyword => [219,157,250],
+            Kind::Function => [239,205,133], Kind::Argument => [132,208,250],
+            Kind::Constant => [144,174,255],
+        });
+    }
     match kind {
         Kind::Comment => Colour::rgb(0x3a, 0x80, 0x3a),
         Kind::Text => Colour::rgb(0xa3, 0x15, 0x15),
@@ -238,7 +246,7 @@ pub(super) fn poll(control: TextCtrl) {
         for &span in &state.pending[state.next..end] {
             let idx = attrs.iter().position(|(ink,_)| *ink == span.ink).unwrap_or_else(|| {
                 let mut attr = TextAttr::new();
-                attr.set_text_colour(match span.ink { Ink::Token(kind) => colour(kind), _ => Colour::rgb(35,35,35) });
+                attr.set_text_colour(match span.ink { Ink::Token(kind) => colour(kind), _ => super::theme::wx(super::theme::palette().ink) });
                 attrs.push((span.ink, attr));
                 attrs.len() - 1
             });
