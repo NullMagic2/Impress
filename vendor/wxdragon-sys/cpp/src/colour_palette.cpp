@@ -58,7 +58,7 @@ wxBitmap automaticChip(wxWindow* window,const wxString& color){
 }
 class Chip:public wxControl {
 public:
- wxString color;bool selected=false,keyboard=false,hovered=false,empty=false,automatic=false;
+ wxString color;bool selected=false,keyboard=false,hovered=false,empty=false;
  std::function<void()> activate;
  Chip(wxWindow* parent,const wxString& name,int side):wxControl(parent,wxID_ANY,wxDefaultPosition,parent->FromDIP(wxSize(side,side)),wxBORDER_NONE){
   SetMinSize(GetSize());SetName(name);SetToolTip(name);SetBackgroundStyle(wxBG_STYLE_PAINT);noMouseFocus(this);
@@ -88,21 +88,16 @@ private:
    dc.DrawCircle(center,radius);
    return;
   }
-  const wxColour fill(color.empty() ? (automatic ? "#FFFFFF" : "#000000") : color);
+  const wxColour fill(color.empty() ? "#000000" : color);
   dc.SetPen(wxPen(edge(),FromDIP(1)));
   dc.SetBrush(wxBrush(fill));
   dc.DrawCircle(center,radius);
-  if(automatic){
-   const int d=radius*7/10;
-   dc.SetPen(wxPen(wxColour(195,45,35),FromDIP(2)));
-   dc.DrawLine(center.x-d,center.y+d,center.x+d,center.y-d);
-  }
   if(selected||hovered||keyboard){
    dc.SetPen(wxPen(selected||keyboard?accent():edge(),FromDIP(2)));
    dc.SetBrush(*wxTRANSPARENT_BRUSH);
    dc.DrawCircle(center,radius+FromDIP(2));
   }
-  if(selected&&!automatic){
+  if(selected){
    const int brightness=fill.Red()*299+fill.Green()*587+fill.Blue()*114;
    dc.SetPen(wxPen(brightness>128000?wxColour(34,34,34):*wxWHITE,FromDIP(2)));
    dc.DrawLine(center.x-FromDIP(5),center.y,center.x-FromDIP(1),center.y+FromDIP(4));
@@ -116,17 +111,17 @@ constexpr int RecentCount = 5;
 constexpr int CustomStart = RecentStart + 8;
 constexpr int AddButton = CustomStart + 16;
 constexpr int DeleteButton = AddButton + 1;
-constexpr int CurrentColour = -2;
 class Palette;
 Palette* activePalette=nullptr;
 class Palette final:public wxPopupTransientWindow,public wxEventFilter {
  wxWeakRef<wxWindow> owner,previousFocus;Callback callback;void* context;
  std::vector<wxString> labels,custom,recent,names;std::array<Chip*,AddButton> chips{};
- wxButton *automatic,*add,*remove;wxStaticText *count,*value=nullptr;Chip* current=nullptr;
- wxString selected,automaticColor;int customIndex=-1,keyboardIndex=-1;bool choosing=false,closing=false;
+ wxButton *automatic,*add,*remove;wxStaticText *count;
+ wxString selected;int customIndex=-1,keyboardIndex=-1;bool choosing=false,closing=false;
 public:
  Palette(wxWindow* parent,const wxPoint& point,const char* initial,int automaticRgb,const char* customs,const char* history,const char* strings,const char* standardNames,const wxBitmapBundle& addIcon,const wxBitmapBundle& addDisabled,const wxBitmapBundle& deleteIcon,const wxBitmapBundle& deleteDisabled,Callback fn,void* data)
  :wxPopupTransientWindow(parent,wxBORDER_NONE|wxPU_CONTAINS_CONTROLS|wxFRAME_SHAPED),owner(parent),previousFocus(wxWindow::FindFocus()),callback(fn),context(data),labels(lines(strings)),custom(lines(customs)),recent(lines(history)),names(lines(standardNames)),selected(wxString::FromUTF8(initial?initial:"")){
+  wxString automaticColor;
   if(automaticRgb>=0){
    const wxColour rgb((automaticRgb>>16)&255,(automaticRgb>>8)&255,automaticRgb&255);
    automaticColor=rgb.GetAsString(wxC2S_HTML_SYNTAX);
@@ -138,10 +133,8 @@ public:
   automatic->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){keyboardIndex=-1;Select("",-1);});root->Add(automatic,0,wxEXPAND|wxLEFT|wxRIGHT,FromDIP(10));root->Add(new wxStaticLine(panel),0,wxEXPAND);
   auto* body=new wxBoxSizer(wxVERTICAL);body->Add(Heading(panel,Label(1)),0,wxBOTTOM,FromDIP(6));auto* grid=new wxGridSizer(3,8,FromDIP(2),FromDIP(2));
   for(int i=0;i<24;i++){auto* chip=new Chip(panel,i<int(names.size())?names[i]:wxString(standard[i]),36);chip->color=standard[i];chip->activate=[this,i]{keyboardIndex=i;Select(standard[i],-1);};chips[i]=chip;grid->Add(chip,0,wxEXPAND);}body->Add(grid,0,wxEXPAND);
-  // Document palettes supply a history (even when empty) and a current-color
-  // footer. The compact accent picker only needs standard and saved swatches.
-  const bool documentPalette = history != nullptr;
-  if (documentPalette) {
+  // A null history omits the row. An empty string keeps all five slots.
+  if (history) {
    body->Add(Heading(panel,Label(6)),0,wxTOP|wxBOTTOM,FromDIP(8));
    auto* recentGrid = new wxGridSizer(0, 8, FromDIP(2), FromDIP(2));
    for (int i = 0; i < RecentCount; ++i) {
@@ -165,24 +158,12 @@ public:
    b->SetMinSize(wxSize(std::max(FromDIP(92),b->GetBestSize().x+FromDIP(12)),FromDIP(34)));
   }
   add->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Choose();});remove->Bind(wxEVT_BUTTON,[this](wxCommandEvent&){Delete();});actions->Add(add,0,wxRIGHT,FromDIP(9));actions->Add(remove);body->Add(actions,0,wxTOP,FromDIP(12));root->Add(body,0,wxALL,FromDIP(16));
-  if (documentPalette) {
-   root->Add(new wxStaticLine(panel), 0, wxEXPAND);
-   auto* footer = new wxBoxSizer(wxHORIZONTAL);
-   current = new Chip(panel, "", 23);
-   current->activate = [this] { Select(selected, customIndex); };
-   value = new wxStaticText(panel, wxID_ANY, "");
-   value->SetForegroundColour(muted());
-   footer->Add(current, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-   footer->Add(value, 1, wxALIGN_CENTER_VERTICAL);
-   root->Add(footer, 0, wxEXPAND | wxALL, FromDIP(10));
-  }
   panel->SetSizerAndFit(root);auto* outer=new wxBoxSizer(wxVERTICAL);outer->Add(panel,1,wxEXPAND|wxALL,FromDIP(1));SetSizerAndFit(outer);
   Bind(wxEVT_PAINT,[this](wxPaintEvent&){wxPaintDC dc(this);dc.SetBrush(wxBrush(GetBackgroundColour()));dc.SetPen(wxPen(edge()));auto r=GetClientRect();r.Deflate(0,0);dc.DrawRoundedRectangle(r,FromDIP(8));});
   wxBitmap mask(GetSize().x,GetSize().y,1);wxMemoryDC shape(mask);shape.SetBackground(*wxBLACK_BRUSH);shape.Clear();shape.SetPen(*wxWHITE_PEN);shape.SetBrush(*wxWHITE_BRUSH);shape.DrawRoundedRectangle(0,0,GetSize().x,GetSize().y,FromDIP(8));shape.SelectObject(wxNullBitmap);SetShape(wxRegion(mask,*wxBLACK));
   wxToolTip::Enable(false);wxToolTip::Enable(true);
   for(int i=0;i<int(custom.size());i++)if(custom[i].CmpNoCase(selected)==0){customIndex=i;break;}
   Update();
-  if (current && !selected.empty()) keyboardIndex = CurrentColour;
   for (int i = 0; i < AddButton; ++i) {
    if (chips[i] && chips[i]->selected) {
     keyboardIndex = i;
@@ -231,7 +212,6 @@ private:
  wxStaticText* Heading(wxWindow* p,const wxString& text){auto* l=new wxStaticText(p,wxID_ANY,text);auto font=l->GetFont();font.SetWeight(wxFONTWEIGHT_BOLD);l->SetFont(font);l->SetForegroundColour(muted());return l;}
  bool Emit(int action,const wxString& color){auto utf8=color.ToUTF8();return callback&&callback(context,action,utf8.data())!=0;}
  bool Available(int index) {
-  if (index == CurrentColour) return current != nullptr;
   if (index < RecentStart) return true;
   if (index < CustomStart) return index - RecentStart < int(recent.size());
   if (index < AddButton) return index - CustomStart < int(custom.size());
@@ -239,8 +219,7 @@ private:
  }
  void Activate() {
   if (!Available(keyboardIndex)) return;
-  if (keyboardIndex == CurrentColour) current->activate();
-  else if (keyboardIndex < 0) Select("", -1);
+  if (keyboardIndex < 0) Select("", -1);
   else if (keyboardIndex < AddButton) chips[keyboardIndex]->activate();
   else if (keyboardIndex == AddButton) Choose();
   else Delete();
@@ -267,13 +246,6 @@ private:
    chip->Refresh();
   }
   count->SetLabel(wxString::Format("%zu / 16",custom.size()));add->Enable(custom.size()<16);remove->Enable(customIndex>=0&&customIndex<int(custom.size())&&custom[customIndex]==selected);
-  if (current) {
-   current->keyboard = keyboardIndex == CurrentColour;
-   current->color = selected.empty() ? automaticColor : selected;
-   current->automatic = current->color.empty();
-   current->Refresh();
-   value->SetLabel(selected.empty() ? Label(0) : selected);
-  }
   automatic->SetLabel(Label(0)+(selected.empty()?wxString::FromUTF8("    ✓"):wxString()));Layout();
  }
  void Select(wxString color, int index) {

@@ -141,7 +141,7 @@ pub(super) fn popup(
     };
     // Saved swatches are shared. Theme choices should never displace document colors.
     let use_history = !matches!(palette, Palette::Accent(_));
-    // A null history selects the compact picker without a history row or footer.
+    // A null history selects the compact picker without a history row.
     let recent = use_history
         .then(|| CString::new(custom_colours::recent().join("\n")).unwrap_or_default());
     let labels = CString::new(

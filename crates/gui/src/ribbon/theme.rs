@@ -307,14 +307,19 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
             } else {
                 *ACCENTS.get((i - 1) as usize)?
             };
-            swatch(&mut img, Some(color), p, state)?;
+            swatch(&mut img, color, p, state)?;
         }
         Action::CustomAccent => {
-            let color = match p.choice {
-                Accent::Custom(rgb) => Some(rgb),
-                _ => None,
-            };
-            swatch(&mut img, color, p, state)?;
+            // Preview the active accent even when Automatic or a preset is selected.
+            swatch(
+                &mut img,
+                p.accent,
+                p,
+                face::State {
+                    selected: true,
+                    ..state
+                },
+            )?;
         }
         _ => unreachable!(),
     }
@@ -331,12 +336,7 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
     Some(pixels.into())
 }
 
-fn swatch(
-    img: &mut tiny_skia::Pixmap,
-    color: Option<Rgb>,
-    p: Palette,
-    state: face::State,
-) -> Option<()> {
+fn swatch(img: &mut tiny_skia::Pixmap, rgb: Rgb, p: Palette, state: face::State) -> Option<()> {
     use tiny_skia::{FillRule, Paint, PathBuilder, Stroke, Transform};
     let (x, y) = (img.width() as f32 / 2., img.height() as f32 / 2.);
     let scale = x.min(y) / 17.;
@@ -352,46 +352,23 @@ fn swatch(
     };
     let transform = Transform::identity();
     let disk = circle(13.5)?;
-    if let Some(rgb) = color {
-        img.fill_path(&disk, &paint(rgb), FillRule::Winding, transform, None);
-        if state.selected {
-            let mut check = PathBuilder::new();
-            check.move_to(x - 6. * scale, y);
-            check.line_to(x - 2. * scale, y + 4. * scale);
-            check.line_to(x + 6. * scale, y - 4. * scale);
-            img.stroke_path(
-                &check.finish()?,
-                &paint(if dark(rgb) { [255; 3] } else { [28; 3] }),
-                &line(2.4),
-                transform,
-                None,
-            );
-        }
-    } else {
-        // The multi-colour button displays the chosen colour once applied.
-        let mut brush = Paint::default();
-        let stops = ACCENTS
-            .iter()
-            .enumerate()
-            .map(|(i, &[r, g, b])| {
-                tiny_skia::GradientStop::new(
-                    i as f32 / (ACCENTS.len() - 1) as f32,
-                    tiny_skia::Color::from_rgba8(r, g, b, 255),
-                )
-            })
-            .collect();
-        brush.shader = tiny_skia::LinearGradient::new(
-            tiny_skia::Point::from_xy(x - 10. * scale, y - 10. * scale),
-            tiny_skia::Point::from_xy(x + 10. * scale, y + 10. * scale),
-            stops,
-            tiny_skia::SpreadMode::Pad,
+    img.fill_path(&disk, &paint(rgb), FillRule::Winding, transform, None);
+    if state.selected {
+        let mut check = PathBuilder::new();
+        check.move_to(x - 6. * scale, y);
+        check.line_to(x - 2. * scale, y + 4. * scale);
+        check.line_to(x + 6. * scale, y - 4. * scale);
+        img.stroke_path(
+            &check.finish()?,
+            &paint(if dark(rgb) { [255; 3] } else { [28; 3] }),
+            &line(2.4),
             transform,
-        )?;
-        img.fill_path(&disk, &brush, FillRule::Winding, transform, None);
+            None,
+        );
     }
     img.stroke_path(
         &disk,
-        &paint(mix(color.unwrap_or(p.surface), p.ink, 0.24)),
+        &paint(mix(rgb, p.ink, 0.24)),
         &line(1.),
         transform,
         None,
@@ -435,6 +412,23 @@ mod tests {
         );
         let old: Settings = serde_json::from_str(r#"{"mode":"Dark","accent":3}"#).unwrap();
         assert_eq!(old.accent, Accent::Preset(3));
+    }
+
+    #[test]
+    fn more_colors_previews_the_checked_active_accent() {
+        let active = icon(
+            Action::Accent(0),
+            34,
+            34,
+            face::State {
+                selected: true,
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            icon(Action::CustomAccent, 34, 34, Default::default()),
+            active
+        );
     }
 
     #[test]
