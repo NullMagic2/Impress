@@ -196,10 +196,7 @@ impl ButtonFace {
         let background = key.background;
         let p = super::theme::palette();
         let themed = p.customized() && !matches!(self.kind, "quick" | "logo") && !self.kind.starts_with("dialog");
-        let palette = if matches!(self.action, super::Action::Accent(1..)) {
-            // The circular swatch paints its own hover and selection rings.
-            face::Palette { outside: background, top: background, bottom: background, border: background, text: p.ink }
-        } else if themed {
+        let palette = if themed {
             let amount = if state.pressed { 0.42 } else if state.selected { 0.26 } else if state.hot { 0.16 } else { 0.0 };
             let fill = super::mix(background, p.accent, amount);
             let border = if state.selected || state.hot { p.accent } else { fill };
@@ -247,7 +244,7 @@ impl ButtonFace {
                 }).collect();
                 Some(std::rc::Rc::<[u8]>::from(glyph))
             }
-            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::Accent(_) | super::Action::CustomAccent | super::Action::CustomInterface | super::Action::AutomaticInterface) => {
+            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::AutomaticAccent | super::Action::CustomAccent | super::Action::CustomInterface | super::Action::AutomaticInterface) => {
                 let mut pixels = raster.to_vec();
                 for px in pixels.chunks_exact_mut(4) {
                     if px[0].max(px[1]).max(px[2]) < 135 && px[0].abs_diff(px[2]) < 50 {

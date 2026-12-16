@@ -145,21 +145,14 @@ def adopt(env):
             size(divider,name,1,56)
             return
         if kind=='theme':
-            if 'interface' in data or data.get('accent') == 'custom':
-                action = 'CustomAccent'
-                if 'interface' in data:
-                    action = 'CustomInterface' if data['interface']=='custom' else 'AutomaticInterface'
-                width = 92 if action == 'AutomaticInterface' else 150
-                button(parent,name,data['label'],'page-color',action,'wide',data['label'],
-                       metrics=(width,72,34,34))
-                return
-            swatch = 'accent' in data
-            value = data['accent'] if swatch else data['mode']
-            action = f'Accent({value})' if swatch else f'Theme(theme::Mode::{value})'
-            compact = swatch and value != 0
-            button(parent,name,'' if compact else data['label'],'page-color',action,
-                   'icon' if compact else 'wide',data['label'],
-                   metrics=(38,38,34,34) if compact else (92,72,54,34))
+            if 'mode' in data:
+                action = f"Theme(theme::Mode::{data['mode']})"
+                metrics = (92,72,54,34)
+            else:
+                target = 'accent' if 'accent' in data else 'interface'
+                action = data[target].capitalize() + target.capitalize()
+                metrics = (92 if data[target]=='automatic' else 150,72,34,34)
+            button(parent,name,data['label'],'page-color',action,'wide',data['label'],metrics=metrics)
             return
         if kind=='button':
             style=data['style']; button_kind,w,h,aw,ah=styles[style]

@@ -235,15 +235,7 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.theme_classic_button, name: "theme_classic_button", label: "Classic", icon: "page-color", action: Action::Theme(theme::Mode::Classic), segment: "single", kind: "wide", tip: "Classic", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 54, art_height_dip: 34 },
         ButtonSpec { button: ui.theme_dark_button, name: "theme_dark_button", label: "Dark", icon: "page-color", action: Action::Theme(theme::Mode::Dark), segment: "single", kind: "wide", tip: "Dark", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 54, art_height_dip: 34 },
         ButtonSpec { button: ui.theme_system_button, name: "theme_system_button", label: "System", icon: "page-color", action: Action::Theme(theme::Mode::System), segment: "single", kind: "wide", tip: "System", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 54, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_automatic_button, name: "accent_automatic_button", label: "Automatic", icon: "page-color", action: Action::Accent(0), segment: "single", kind: "wide", tip: "Automatic", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 54, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_blue_button, name: "accent_blue_button", label: "", icon: "page-color", action: Action::Accent(1), segment: "single", kind: "icon", tip: "Blue", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_violet_button, name: "accent_violet_button", label: "", icon: "page-color", action: Action::Accent(2), segment: "single", kind: "icon", tip: "Violet", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_magenta_button, name: "accent_magenta_button", label: "", icon: "page-color", action: Action::Accent(3), segment: "single", kind: "icon", tip: "Magenta", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_red_button, name: "accent_red_button", label: "", icon: "page-color", action: Action::Accent(4), segment: "single", kind: "icon", tip: "Red", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_orange_button, name: "accent_orange_button", label: "", icon: "page-color", action: Action::Accent(5), segment: "single", kind: "icon", tip: "Orange", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_gold_button, name: "accent_gold_button", label: "", icon: "page-color", action: Action::Accent(6), segment: "single", kind: "icon", tip: "Gold", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_green_button, name: "accent_green_button", label: "", icon: "page-color", action: Action::Accent(7), segment: "single", kind: "icon", tip: "Green", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
-        ButtonSpec { button: ui.accent_teal_button, name: "accent_teal_button", label: "", icon: "page-color", action: Action::Accent(8), segment: "single", kind: "icon", tip: "Teal", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
+        ButtonSpec { button: ui.accent_automatic_button, name: "accent_automatic_button", label: "Automatic", icon: "page-color", action: Action::AutomaticAccent, segment: "single", kind: "wide", tip: "Automatic", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
         ButtonSpec { button: ui.accent_custom_button, name: "accent_custom_button", label: "More colors…", icon: "page-color", action: Action::CustomAccent, segment: "single", kind: "wide", tip: "More colors…", disabled: false, width_dip: 150, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
         ButtonSpec { button: ui.interface_automatic_button, name: "interface_automatic_button", label: "Automatic", icon: "page-color", action: Action::AutomaticInterface, segment: "single", kind: "wide", tip: "Automatic", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
         ButtonSpec { button: ui.interface_custom_button, name: "interface_custom_button", label: "More colors…", icon: "page-color", action: Action::CustomInterface, segment: "single", kind: "wide", tip: "More colors…", disabled: false, width_dip: 150, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
@@ -576,14 +568,6 @@ pub fn scale_controls(ui: &MainUi) {
     ui.theme_accent_color_1_group_caption.set_min_size(ui.theme_accent_color_1_group_caption.from_dip(Size::new(-1, 18)));
     ui.accent_automatic_button.set_min_size(ui.accent_automatic_button.from_dip(Size::new(92, 72)));
     ui.accent_divider.set_min_size(ui.accent_divider.from_dip(Size::new(1, 56)));
-    ui.accent_blue_button.set_min_size(ui.accent_blue_button.from_dip(Size::new(38, 38)));
-    ui.accent_violet_button.set_min_size(ui.accent_violet_button.from_dip(Size::new(38, 38)));
-    ui.accent_magenta_button.set_min_size(ui.accent_magenta_button.from_dip(Size::new(38, 38)));
-    ui.accent_red_button.set_min_size(ui.accent_red_button.from_dip(Size::new(38, 38)));
-    ui.accent_orange_button.set_min_size(ui.accent_orange_button.from_dip(Size::new(38, 38)));
-    ui.accent_gold_button.set_min_size(ui.accent_gold_button.from_dip(Size::new(38, 38)));
-    ui.accent_green_button.set_min_size(ui.accent_green_button.from_dip(Size::new(38, 38)));
-    ui.accent_teal_button.set_min_size(ui.accent_teal_button.from_dip(Size::new(38, 38)));
     ui.accent_custom_button.set_min_size(ui.accent_custom_button.from_dip(Size::new(150, 72)));
     ui.theme_interface_color_2_group_caption.set_min_size(ui.theme_interface_color_2_group_caption.from_dip(Size::new(-1, 18)));
     ui.interface_automatic_button.set_min_size(ui.interface_automatic_button.from_dip(Size::new(92, 72)));
@@ -716,22 +700,22 @@ pub fn apply_theme(ui: &MainUi, p: super::theme::Palette) {
     p.label(&ui.i18n_control_218);
     p.surface(&ui.theme_accent_color_1_group);
     ui.accent_divider.set_background_color(theme::wx(p.edge));
-    p.label(&ui.i18n_control_229);
+    p.label(&ui.i18n_control_221);
     p.surface(&ui.theme_interface_color_2_group);
     ui.interface_divider.set_background_color(theme::wx(p.edge));
-    p.label(&ui.i18n_control_232);
+    p.label(&ui.i18n_control_224);
     p.surface(&ui.table_context_tools);
     p.surface(&ui.header_context_tools);
     p.surface(&ui.header_tools_navigation_0_group);
-    p.label(&ui.i18n_control_235);
+    p.label(&ui.i18n_control_227);
     p.surface(&ui.header_tools_options_1_group);
-    p.label(&ui.i18n_control_239);
+    p.label(&ui.i18n_control_231);
     p.surface(&ui.header_tools_insert_2_group);
-    p.label(&ui.i18n_control_243);
+    p.label(&ui.i18n_control_235);
     p.surface(&ui.header_tools_edit_3_group);
-    p.label(&ui.i18n_control_245);
+    p.label(&ui.i18n_control_237);
     p.surface(&ui.header_tools_close_4_group);
-    p.label(&ui.i18n_control_247);
+    p.label(&ui.i18n_control_239);
     p.surface(&ui.picture_context_tools);
     p.surface(&ui.ribbon_rule);
     p.surface(&ui.body_panel);

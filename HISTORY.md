@@ -1,6 +1,6 @@
 ## 0.8.7-34
 
-- Choose Classic, Dark or System on the new Theme tab. Use Automatic or pick an accent from the ribbon, standard colors or up to 16 saved custom swatches.
+- Choose Classic, Dark or System on the new Theme tab. Use Automatic or open More colors to select from standard colors and up to 16 saved custom swatches.
 - Set a custom interface color for the title bar, tab strip and workspace. Reset it with Automatic without changing the accent or document formatting.
 - Show a checked accent swatch on More colors. Remove the hexadecimal footer from the color pickers and keep recent colors in document formatting menus.
 - Fix flicker while selecting fonts. Click the font name to type and filter the list without the document selection interrupting your search.

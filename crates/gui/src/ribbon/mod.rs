@@ -142,7 +142,7 @@ pub enum ViewMode { Graphical, Typst, Split }
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Action {
     InterfaceLanguage,
-    Theme(theme::Mode), Accent(u8), CustomAccent, AutomaticInterface, CustomInterface,
+    Theme(theme::Mode), AutomaticAccent, CustomAccent, AutomaticInterface, CustomInterface,
     New, Open, RecentFiles, Save, SaveAs, Recovery, Editor(AppCommand),
     Pdf, ImportPdf, Print, CommentNew, CommentDelete, CommentResolve, CommentStep(bool), StyleManager, ManageStyles, StyleGalleryMore, StylesClose, StyleNew, StyleModify, StyleApply, StyleInspect, StyleDelete, ClearDirect, SelectObjects, Highlight, Hyphenation, TextLanguage,
     SearchOptions, SearchStep(bool), ReplaceOne, ReplaceAll,
@@ -601,7 +601,7 @@ impl Ribbon {
     fn execute(&self, action: Action) -> Result<(), String> {
         if self.state.borrow().revisions.is_original() && !matches!(action,
             Action::ReviewDisplay | Action::ReviewMarkup | Action::ReviewOriginalClose | Action::ReviewPane
-            | Action::InterfaceLanguage | Action::Theme(_) | Action::Accent(_) | Action::CustomAccent | Action::CustomInterface | Action::AutomaticInterface | Action::SelectRibbonTab(_) | Action::ToggleRibbon | Action::Help
+            | Action::InterfaceLanguage | Action::Theme(_) | Action::AutomaticAccent | Action::CustomAccent | Action::CustomInterface | Action::AutomaticInterface | Action::SelectRibbonTab(_) | Action::ToggleRibbon | Action::Help
             | Action::New | Action::Open | Action::RecentFiles | Action::Recovery
             | Action::Save | Action::SaveAs | Action::View(_)
         ) {
@@ -609,7 +609,7 @@ impl Ribbon {
         }
         match action {
             Action::CustomAccent | Action::CustomInterface => theme::show_picker(self, action),
-            Action::Theme(_) | Action::Accent(_) | Action::AutomaticInterface => { theme::select(action)?; self.follow_theme(); }
+            Action::Theme(_) | Action::AutomaticAccent | Action::AutomaticInterface => { theme::select(action)?; self.follow_theme(); }
             Action::InterfaceLanguage => self.show_interface_languages(),
             Action::Brand => {},
             Action::SelectRibbonTab(index) => self.select_tab(index as usize),
@@ -1795,10 +1795,10 @@ impl Ribbon {
             }
             let selected = match spec.action {
                 Action::Theme(mode) => theme::palette().mode == mode,
-                Action::Accent(i) => theme::palette().choice == theme::Accent::Preset(i),
+                Action::AutomaticAccent => theme::palette().choice == theme::Accent::default(),
                 Action::AutomaticInterface => theme::palette().interface.is_none(),
                 Action::CustomInterface => theme::palette().interface.is_some(),
-                Action::CustomAccent => matches!(theme::palette().choice, theme::Accent::Custom(_)),
+                Action::CustomAccent => theme::palette().choice != theme::Accent::default(),
                 Action::SelectRibbonTab(index) => self.tab_index.get()==index as usize,
                 Action::Editor(AppCommand::Bold) => format.character.bold == Some(true),
                 Action::Editor(AppCommand::Italic) => format.character.italic == Some(true),

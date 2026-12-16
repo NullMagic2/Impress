@@ -102,7 +102,7 @@ pub(super) fn select(action: Action) -> Result<(), String> {
     match action {
         Action::Theme(mode) => s.mode = mode,
         Action::AutomaticInterface => s.interface = None,
-        Action::Accent(i) => s.accent = Accent::Preset(i),
+        Action::AutomaticAccent => s.accent = Accent::default(),
         _ => return Ok(()),
     }
     save(s)
@@ -316,7 +316,7 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
     if !matches!(
         action,
         Action::Theme(_)
-            | Action::Accent(_)
+            | Action::AutomaticAccent
             | Action::CustomAccent
             | Action::CustomInterface
             | Action::AutomaticInterface
@@ -359,18 +359,11 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
                 rect(0.35, y, 0.3, 0.05, [156, 164, 180]);
             }
         }
-        Action::Accent(i) => {
-            let color = if i == 0 {
-                p.automatic
-            } else {
-                *ACCENTS.get((i - 1) as usize)?
-            };
-            swatch(&mut img, color, p, state)?;
-        }
+        Action::AutomaticAccent => swatch(&mut img, p.automatic, p, state)?,
         Action::AutomaticInterface => swatch(&mut img, p.automatic_chrome, p, state)?,
         Action::CustomInterface => swatch(&mut img, p.chrome, p, state)?,
         Action::CustomAccent => {
-            // Preview the active accent even when Automatic or a preset is selected.
+            // Preview the active accent even when Automatic is selected.
             swatch(
                 &mut img,
                 p.accent,
@@ -504,7 +497,7 @@ mod tests {
     #[test]
     fn more_colors_previews_the_checked_active_accent() {
         let active = icon(
-            Action::Accent(0),
+            Action::AutomaticAccent,
             34,
             34,
             face::State {
@@ -521,12 +514,13 @@ mod tests {
     #[test]
     fn round_swatches_keep_transparent_corners_at_both_scales() {
         for scale in [1, 2] {
-            for action in [Action::Accent(0), Action::Accent(1), Action::CustomAccent] {
-                let w = if action == Action::Accent(0) {
-                    54 * scale
-                } else {
-                    34 * scale
-                };
+            for action in [
+                Action::AutomaticAccent,
+                Action::CustomAccent,
+                Action::AutomaticInterface,
+                Action::CustomInterface,
+            ] {
+                let w = 34 * scale;
                 let h = 34 * scale;
                 for selected in [false, true] {
                     let rgba = icon(

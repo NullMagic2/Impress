@@ -4933,86 +4933,6 @@
                                             <object class="sizeritem">
                                               <option>0</option>
                                               <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_blue_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Blue</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_violet_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Violet</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_magenta_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Magenta</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_red_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Red</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_orange_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Orange</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_gold_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Gold</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_green_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Green</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
-                                              <object class="wxButton" name="accent_teal_button">
-                                                <label></label>
-                                                <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                <minsize>38,38</minsize>
-                                                <tooltip>Teal</tooltip>
-                                              </object>
-                                            </object>
-                                            <object class="sizeritem">
-                                              <option>0</option>
-                                              <flag>wxALIGN_CENTER_VERTICAL</flag>
                                               <object class="wxButton" name="accent_custom_button">
                                                 <label></label>
                                                 <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
@@ -5039,7 +4959,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_229">
+                                        <object class="wxStaticText" name="i18n_control_221">
                                           <label>Accent color</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5126,7 +5046,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_232">
+                                        <object class="wxStaticText" name="i18n_control_224">
                                           <label>Interface color</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5226,7 +5146,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_235">
+                                        <object class="wxStaticText" name="i18n_control_227">
                                           <label>Navigation</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5313,7 +5233,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_239">
+                                        <object class="wxStaticText" name="i18n_control_231">
                                           <label>Options</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5400,7 +5320,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_243">
+                                        <object class="wxStaticText" name="i18n_control_235">
                                           <label>Insert</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5460,7 +5380,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_245">
+                                        <object class="wxStaticText" name="i18n_control_237">
                                           <label>Edit</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
@@ -5520,7 +5440,7 @@
                                         <option>1</option>
                                         <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
                                         <border>1</border>
-                                        <object class="wxStaticText" name="i18n_control_247">
+                                        <object class="wxStaticText" name="i18n_control_239">
                                           <label>Close</label>
                                           <style>wxALIGN_CENTRE</style>
                                           <hidden>1</hidden>
