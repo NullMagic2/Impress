@@ -1494,7 +1494,7 @@ impl Ribbon {
         if self.dpi.replace(dpi) == dpi { return; }
         self.prepared_pages.borrow_mut().clear();
         generated::scale_controls(&self.ui);
-        font_preview::align_with_size(self.ui.font_family_combo, self.ui.font_size_combo);
+        font_preview::align_with_size(self.ui.font_family_combo, self.ui.font_size_combo, self.ui.line_spacing_combo);
         // The wxDragon face already paints its own icon. Building a second
         // seven-resolution bundle for every ribbon button duplicated startup
         // bitmap work and was immediately overwritten by the face bundle.

@@ -70,19 +70,26 @@ fn outlined_palette(state: State, primary: bool, outside: [u8;3]) -> Palette {
 pub fn render(width: u32, height: u32, scale: f32, segment: Segment, colors: Palette) -> Vec<u8> {
     let mut out=vec![0; (width as usize)*(height as usize)*4];
     if width == 0 || height == 0 { return out; }
-    let radius=(5.0*scale).min(width.min(height) as f32/2.0);
-    let stroke=scale.max(1.0);
-    // Omit the left inner border after the first segment: one shared seam,
-    // not two outlines plus margins between every pair of buttons.
-    let left=if matches!(segment,Segment::Middle|Segment::Last) { -1.0 } else { 0.5+stroke };
+    // Keep both straight edges on pixel boundaries. A half-pixel inset
+    // spreads the stroke over two rows while the arcs can still reach full
+    // opacity. Leave a clear rim where native buttons clip the bitmap.
+    let stroke=scale.round().max(1.0);
+    let inset=stroke.min((width.min(height) as f32-1.0)*0.5);
+    let top=inset;
+    let bottom=height as f32-inset;
+    let left=if matches!(segment,Segment::Single|Segment::First) { inset } else { 0.0 };
+    let right=width as f32-if matches!(segment,Segment::Single|Segment::Last) { inset } else { 0.0 };
+    let radius=(5.0*scale).min((right-left).min(bottom-top)*0.5);
+    // The preceding segment owns the shared seam.
+    let inner_left=if matches!(segment,Segment::Middle|Segment::Last) { 0.0 } else { left+stroke };
     let covers=|px:f32,py:f32| {
-        let outer=coverage(px,py,0.5,0.5,width as f32-0.5,height as f32-0.5,radius,segment);
-        let inner=coverage(px,py,left,0.5+stroke,width as f32-0.5-stroke,height as f32-0.5-stroke,(radius-stroke).max(0.0),segment).min(outer);
+        let outer=coverage(px,py,left,top,right,bottom,radius,segment);
+        let inner=coverage(px,py,inner_left,top+stroke,right-stroke,bottom-stroke,(radius-stroke).max(0.0),segment).min(outer);
         (outer,inner)
     };
     // Away from the rounded corners the outlines' coverage varies along one
     // axis only, so it is worked out once per column and once per row.
-    let margin=(radius+stroke+2.0).ceil() as u32;
+    let margin=(radius+stroke+inset+1.0).ceil() as u32;
     let band=|v:u32,size:u32| v>=margin && v+margin<size;
     let across:Vec<(f32,f32)>=if band(height/2,height) {
         (0..width).map(|x| covers(x as f32+0.5,(height/2) as f32+0.5)).collect()
@@ -211,3 +218,5 @@ pub fn gallery_more_mark(dst:&mut [u8],width:u32,height:u32,scale:f32,color:[u8;
     chevron(dst,width,height,cx,cy+1.5*scale,scale,color);
     stroke(dst,width,height,&[((cx-3.0*scale,cy-2.5*scale),(cx+3.0*scale,cy-2.5*scale))],0.6*scale,color);
 }
+
+#[cfg(test)] #[path = "../../tests/unit/ribbon/face.rs"] mod tests;

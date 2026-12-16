@@ -278,14 +278,16 @@ fn paint_field(panel: Panel, input: TextCtrl) {
     dc.draw_line(x, y + dip(2), x + dip(4), y - dip(2));
 }
 
-pub(super) fn align_with_size(panel: Panel, size_combo: ComboBox) {
+pub(super) fn align_with_size(panel: Panel, size_combo: ComboBox, spacing_combo: ComboBox) {
     // Native editable combo boxes may clamp their height. Match the resulting
     // control, rather than forcing a larger minimum that only the panel obeys.
     // The width is the one generated.rs gave the size box (room for "10.5"
     // beside GTK's dropdown button).
     let width = size_combo.get_min_size().width;
     size_combo.set_min_size(Size::new(width, -1));
-    let height = size_combo.get_best_size().height.max(1);
+    spacing_combo.set_min_size(Size::new(width, -1));
+    let height = size_combo.get_best_size().height.max(spacing_combo.get_best_size().height).max(1);
+    spacing_combo.set_min_size(Size::new(width, height));
     size_combo.set_min_size(Size::new(width, height));
     panel.set_min_size(Size::new(panel.from_dip_int(FIELD_WIDTH), height));
     panel.set_size(Size::new(

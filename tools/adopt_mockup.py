@@ -19,6 +19,8 @@ SPIN_MARGIN_DIP = 4
 COMBO_CHROME_DIP = 56
 COMBO_CHAR_DIP = 7.5
 COMBO_MIN_CHARS = 4
+NUMERIC_WIDTH_DIP = 96
+FIELD_HEIGHT_DIP = 28
 # Gap between side-by-side columns of stacked commands in a group, so a long
 # label or a dropdown arrow never touches the next column.
 COLUMN_GAP_DIP = 10
@@ -158,7 +160,7 @@ def adopt(env):
             style=data['style']; button_kind,w,h,aw,ah=styles[style]
             # Typography and Hyphenation open menus: a caret, and one width.
             menu_buttons=('typography_menu_button','hyphenation_button','show_markup_button','markup_display_button')
-            if name in menu_buttons: w=156 if name=='markup_display_button' else 132
+            if name in menu_buttons: w=156 if name in ('markup_display_button','show_markup_button') else 132
             colour_menu = name in ('font_color_button', 'highlight_button')
             if colour_menu: w=42
             art=style_icons.get(name,data['icon'])
@@ -194,7 +196,8 @@ def adopt(env):
             # native combo, so it keeps its designed width.
             longest=max([len(entry) for entry in data['items']+[data['value']]]+[COMBO_MIN_CHARS])
             native=name!='font_family_combo'
-            w=max(data['width'],round(longest*COMBO_CHAR_DIP)+COMBO_CHROME_DIP) if native else data['width']; h=28
+            w=max(NUMERIC_WIDTH_DIP,round(longest*COMBO_CHAR_DIP)+COMBO_CHROME_DIP) if native else data['width']
+            h=FIELD_HEIGHT_DIP
             if name in original:
                 node=original[name]
                 set_prop(node,'minsize',f'{w},{h}')
@@ -217,7 +220,7 @@ def adopt(env):
             return
         if kind=='spin':
             node=obj(item(parent,0,center(parent)+'|wxALL',SPIN_MARGIN_DIP),'wxTextCtrl',name,value=data['value'],style='wxTE_PROCESS_ENTER')
-            size(node,name,54,24)
+            size(node,name,NUMERIC_WIDTH_DIP,FIELD_HEIGHT_DIP)
 
     def page(title,selected=False):
         sc=obj(item(content_box,1,'wxEXPAND'),'wxScrolledWindow','ribbon_'+title.lower(),style='wxHSCROLL|wxTAB_TRAVERSAL',

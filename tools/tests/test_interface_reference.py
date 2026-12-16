@@ -40,10 +40,15 @@ class InterfaceReferenceTests(unittest.TestCase):
         self.assertNotIn('.tabs button.active::after',self.html)
         self.assertIn('.ribbon-row { display: flex; flex-wrap: nowrap;',self.html)
 
-    def test_home_numeric_combos_share_dimensions(self):
+    def test_matching_ribbon_controls_share_dimensions(self):
         sizes = {n.get('name'): n.findtext('minsize') for n in self.xrc.iter('object')}
-        self.assertEqual(sizes['font_size_combo'], sizes['line_spacing_combo'])
-        self.assertEqual(sizes['font_size_combo'], '96,28')
+        numeric = ('font_size_combo', 'line_spacing_combo', 'indent_left_spin',
+                   'indent_right_spin', 'spacing_before_spin', 'spacing_after_spin')
+        self.assertEqual({sizes[n] for n in numeric}, {'96,28'})
+        for group in [('font_color_button', 'highlight_button'),
+                      ('typography_menu_button', 'hyphenation_button'),
+                      ('markup_display_button', 'show_markup_button')]:
+            self.assertEqual(len({sizes[n] for n in group}), 1, group)
 
     def test_native_pages_match_reference(self):
         nodes={node.get('name'):node for node in self.xrc.iter('object') if node.get('name')}

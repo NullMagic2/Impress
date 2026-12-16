@@ -193,7 +193,7 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.next_comment_button, name: "next_comment_button", label: "Next", icon: "arrow-down", action: Action::CommentStep(true), segment: "single", kind: "small", tip: "Next", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.track_changes_button, name: "track_changes_button", label: "Track changes", icon: "track", action: Action::TrackChanges, segment: "single", kind: "large", tip: "Track changes", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.markup_display_button, name: "markup_display_button", label: "All markup", icon: "markup", action: Action::ReviewDisplay, segment: "single", kind: "typography-menu", tip: "Display for review", disabled: false, width_dip: 156, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
-        ButtonSpec { button: ui.show_markup_button, name: "show_markup_button", label: "Show markup", icon: "markup", action: Action::ReviewMarkup, segment: "single", kind: "typography-menu", tip: "Show markup", disabled: false, width_dip: 132, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
+        ButtonSpec { button: ui.show_markup_button, name: "show_markup_button", label: "Show markup", icon: "markup", action: Action::ReviewMarkup, segment: "single", kind: "typography-menu", tip: "Show markup", disabled: false, width_dip: 156, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.reviewing_pane_button, name: "reviewing_pane_button", label: "Reviewing pane", icon: "pane-right", action: Action::ReviewPane, segment: "single", kind: "small", tip: "Reviewing pane", disabled: false, width_dip: 68, height_dip: 24, art_width_dip: 16, art_height_dip: 16 },
         ButtonSpec { button: ui.accept_change_button, name: "accept_change_button", label: "Accept", icon: "accept", action: Action::RevisionResolve(true), segment: "single", kind: "large", tip: "Accept change", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
         ButtonSpec { button: ui.reject_change_button, name: "reject_change_button", label: "Reject", icon: "reject", action: Action::RevisionResolve(false), segment: "single", kind: "large", tip: "Reject change", disabled: false, width_dip: 62, height_dip: 78, art_width_dip: 32, art_height_dip: 32 },
@@ -460,10 +460,10 @@ pub fn scale_controls(ui: &MainUi) {
     ui.watermark_button.set_min_size(ui.watermark_button.from_dip(Size::new(68, 24)));
     ui.page_color_button.set_min_size(ui.page_color_button.from_dip(Size::new(68, 24)));
     ui.layout_paragraph_2_group_caption.set_min_size(ui.layout_paragraph_2_group_caption.from_dip(Size::new(-1, 18)));
-    ui.indent_left_spin.set_min_size(ui.indent_left_spin.from_dip(Size::new(54, 24)));
-    ui.indent_right_spin.set_min_size(ui.indent_right_spin.from_dip(Size::new(54, 24)));
-    ui.spacing_before_spin.set_min_size(ui.spacing_before_spin.from_dip(Size::new(54, 24)));
-    ui.spacing_after_spin.set_min_size(ui.spacing_after_spin.from_dip(Size::new(54, 24)));
+    ui.indent_left_spin.set_min_size(ui.indent_left_spin.from_dip(Size::new(96, 28)));
+    ui.indent_right_spin.set_min_size(ui.indent_right_spin.from_dip(Size::new(96, 28)));
+    ui.spacing_before_spin.set_min_size(ui.spacing_before_spin.from_dip(Size::new(96, 28)));
+    ui.spacing_after_spin.set_min_size(ui.spacing_after_spin.from_dip(Size::new(96, 28)));
     ui.layout_arrange_3_group_caption.set_min_size(ui.layout_arrange_3_group_caption.from_dip(Size::new(-1, 18)));
     ui.position_button.set_min_size(ui.position_button.from_dip(Size::new(68, 24)));
     ui.wrap_text_button.set_min_size(ui.wrap_text_button.from_dip(Size::new(68, 24)));
@@ -502,7 +502,7 @@ pub fn scale_controls(ui: &MainUi) {
     ui.review_tracking_2_group_caption.set_min_size(ui.review_tracking_2_group_caption.from_dip(Size::new(-1, 18)));
     ui.track_changes_button.set_min_size(ui.track_changes_button.from_dip(Size::new(62, 78)));
     ui.markup_display_button.set_min_size(ui.markup_display_button.from_dip(Size::new(156, 24)));
-    ui.show_markup_button.set_min_size(ui.show_markup_button.from_dip(Size::new(132, 24)));
+    ui.show_markup_button.set_min_size(ui.show_markup_button.from_dip(Size::new(156, 24)));
     ui.reviewing_pane_button.set_min_size(ui.reviewing_pane_button.from_dip(Size::new(68, 24)));
     ui.review_changes_3_group_caption.set_min_size(ui.review_changes_3_group_caption.from_dip(Size::new(-1, 18)));
     ui.accept_change_button.set_min_size(ui.accept_change_button.from_dip(Size::new(62, 78)));

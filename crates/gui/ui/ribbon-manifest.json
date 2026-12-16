@@ -2626,7 +2626,7 @@
       "kind": "typography-menu",
       "tip": "Show markup",
       "disabled": false,
-      "width_dip": 132,
+      "width_dip": 156,
       "height_dip": 24,
       "art_width_dip": 16,
       "art_height_dip": 16,
@@ -4351,23 +4351,23 @@
     ],
     [
       "indent_left_spin",
-      54,
-      24
+      96,
+      28
     ],
     [
       "indent_right_spin",
-      54,
-      24
+      96,
+      28
     ],
     [
       "spacing_before_spin",
-      54,
-      24
+      96,
+      28
     ],
     [
       "spacing_after_spin",
-      54,
-      24
+      96,
+      28
     ],
     [
       "layout_arrange_3_group_caption",
@@ -4561,7 +4561,7 @@
     ],
     [
       "show_markup_button",
-      132,
+      156,
       24
     ],
     [

@@ -2382,7 +2382,7 @@
                                                   <object class="wxTextCtrl" name="indent_left_spin">
                                                     <value>0</value>
                                                     <style>wxTE_PROCESS_ENTER</style>
-                                                    <minsize>54,24</minsize>
+                                                    <minsize>96,28</minsize>
                                                   </object>
                                                 </object>
                                                 <object class="sizeritem">
@@ -2392,7 +2392,7 @@
                                                   <object class="wxTextCtrl" name="indent_right_spin">
                                                     <value>0</value>
                                                     <style>wxTE_PROCESS_ENTER</style>
-                                                    <minsize>54,24</minsize>
+                                                    <minsize>96,28</minsize>
                                                   </object>
                                                 </object>
                                               </object>
@@ -2413,7 +2413,7 @@
                                                   <object class="wxTextCtrl" name="spacing_before_spin">
                                                     <value>0</value>
                                                     <style>wxTE_PROCESS_ENTER</style>
-                                                    <minsize>54,24</minsize>
+                                                    <minsize>96,28</minsize>
                                                   </object>
                                                 </object>
                                                 <object class="sizeritem">
@@ -2423,7 +2423,7 @@
                                                   <object class="wxTextCtrl" name="spacing_after_spin">
                                                     <value>6</value>
                                                     <style>wxTE_PROCESS_ENTER</style>
-                                                    <minsize>54,24</minsize>
+                                                    <minsize>96,28</minsize>
                                                   </object>
                                                 </object>
                                               </object>
@@ -3443,7 +3443,7 @@
                                                   <object class="wxButton" name="show_markup_button">
                                                     <label></label>
                                                     <style>wxBU_EXACTFIT|wxBU_NOTEXT|wxBORDER_NONE</style>
-                                                    <minsize>132,24</minsize>
+                                                    <minsize>156,24</minsize>
                                                     <tooltip>Show markup</tooltip>
                                                   </object>
                                                 </object>
