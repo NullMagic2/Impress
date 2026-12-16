@@ -3345,6 +3345,34 @@
       "art_width_dip": 34,
       "art_height_dip": 34,
       "segment": "single"
+    },
+    {
+      "name": "interface_automatic_button",
+      "label": "Automatic",
+      "icon": "page-color",
+      "action": "AutomaticInterface",
+      "kind": "wide",
+      "tip": "Automatic",
+      "disabled": false,
+      "width_dip": 92,
+      "height_dip": 72,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
+    },
+    {
+      "name": "interface_custom_button",
+      "label": "More colors…",
+      "icon": "page-color",
+      "action": "CustomInterface",
+      "kind": "wide",
+      "tip": "More colors…",
+      "disabled": false,
+      "width_dip": 150,
+      "height_dip": 72,
+      "art_width_dip": 34,
+      "art_height_dip": 34,
+      "segment": "single"
     }
   ],
   "sizes": [
@@ -5019,6 +5047,26 @@
       72
     ],
     [
+      "theme_interface_color_2_group_caption",
+      -1,
+      18
+    ],
+    [
+      "interface_automatic_button",
+      92,
+      72
+    ],
+    [
+      "interface_divider",
+      1,
+      56
+    ],
+    [
+      "interface_custom_button",
+      150,
+      72
+    ],
+    [
       "table_context_tools",
       1,
       118
@@ -5099,6 +5147,7 @@
     "typst_export_5_group",
     "theme_appearance_0_group",
     "theme_accent_color_1_group",
+    "theme_interface_color_2_group",
     "header_tools_navigation_0_group",
     "header_tools_options_1_group",
     "header_tools_insert_2_group",

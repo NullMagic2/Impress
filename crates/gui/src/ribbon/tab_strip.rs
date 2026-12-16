@@ -122,7 +122,10 @@ impl TabStrip {
         if let Some(font) = panel.get_font() { dc.set_font(&font); }
         for (slot, (tx, tw)) in tabs.iter().enumerate() {
             let (label, index) = self.tabs[slot];
-            dc.set_text_foreground(if super::theme::palette().customized() { super::theme::wx(super::theme::palette().ink) } else if index == active { Colour::rgb(28, 44, 70) } else { Colour::rgb(52, 64, 82) });
+            let p = super::theme::palette();
+            dc.set_text_foreground(if p.customized() {
+                super::theme::wx(if index == active || self.hover.get() == Some(slot) { p.ink } else { p.chrome_ink })
+            } else if index == active { Colour::rgb(28, 44, 70) } else { Colour::rgb(52, 64, 82) });
             let (lw, lh) = self.measure(&panel).labels[slot];
             let y = panel.from_dip_int(TOP_DIP) + (h - panel.from_dip_int(TOP_DIP) - lh) / 2;
             dc.draw_text(&crate::i18n::text(&(label)), tx + (tw - lw) / 2, y);

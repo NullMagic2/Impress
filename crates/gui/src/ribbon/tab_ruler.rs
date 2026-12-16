@@ -1233,7 +1233,7 @@ impl TabRuler {
 
     fn paint_vertical(&self) {
         let dc = AutoBufferedPaintDC::new(&self.vertical);
-        dc.set_background(super::theme::wx(super::theme::palette().chrome));
+        dc.set_background(super::theme::wx(super::theme::palette().ruler_margin()));
         dc.clear();
         dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
         if let Some(font) = self.vertical.get_font() {
@@ -1371,7 +1371,7 @@ impl TabRuler {
 
     fn paint(&self) {
         let dc = AutoBufferedPaintDC::new(&self.panel);
-        dc.set_background(super::theme::wx(super::theme::palette().chrome));
+        dc.set_background(super::theme::wx(super::theme::palette().ruler_margin()));
         dc.clear();
         dc.set_background_mode(wxdragon::dc::BackgroundMode::Transparent);
         if let Some(font) = self.panel.get_font() {
@@ -1542,7 +1542,7 @@ impl TabRuler {
         }
         dc.set_pen(super::theme::wx(super::theme::palette().edge), 1, PenStyle::Solid);
         dc.draw_line(0, size.height - 1, size.width, size.height - 1);
-        dc.set_brush(super::theme::wx(super::theme::palette().chrome), BrushStyle::Solid);
+        dc.set_brush(super::theme::wx(super::theme::palette().ruler_margin()), BrushStyle::Solid);
         dc.set_pen(super::theme::wx(super::theme::palette().edge), 1, PenStyle::Solid);
         dc.draw_rectangle(0, 0, d(SELECTOR_DIP), size.height);
         marker(

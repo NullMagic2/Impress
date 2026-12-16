@@ -10,7 +10,7 @@ Impress is a desktop word processor for writing, formatting and printing documen
 - **Control typography.** Choose font families, adjust kerning and ligatures, check spelling in multiple languages, and optionally embed fonts when saving `.impress` or DOCX files.
 - **Exchange files.** Open and save native `.impress`, DOCX, Word 97–2003 DOC, RTF and structured Typst documents. Import PDFs as editable content, export PDFs, and print.
 - **Edit Typst source.** Use a live rendered preview, code Find/Replace, Undo/Redo, and formatting inspection alongside graphical editing.
-- **Personalize the interface.** Choose Classic, Dark or System on the Theme tab, then select an accent or save custom colors.
+- **Personalize the interface.** Choose Classic, Dark or System on the Theme tab, then choose separate interface and accent colors. Save up to 16 custom colors for reuse.
 - **Keep working comfortably.** Open multiple documents in one window, return through Recent Files, and recover unsaved work.
 
 Format support depends on the features used in a document. The [DOCX](docs/DOCX-COMPATIBILITY.md) and [DOC](docs/DOC-COMPATIBILITY.md) guides describe the supported structures and current limits.

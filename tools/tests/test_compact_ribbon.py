@@ -34,7 +34,7 @@ class CompactRibbonTests(unittest.TestCase):
         pages = [page for page in pages if page.get('name') not in contextual]
         self.assertEqual(len(pages), 9)
         self.assertTrue(all(page.get('class') == 'wxScrolledWindow' for page in pages))
-        self.assertEqual(len(UI['groups']), 44 + 5)
+        self.assertEqual(len(UI['groups']), 45 + 5)
 
     def test_automatic_is_separated_from_accent_presets(self):
         divider = NODES['accent_divider']

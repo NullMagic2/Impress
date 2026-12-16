@@ -245,6 +245,8 @@ pub fn buttons(ui: &MainUi) -> Vec<ButtonSpec> {
         ButtonSpec { button: ui.accent_green_button, name: "accent_green_button", label: "", icon: "page-color", action: Action::Accent(7), segment: "single", kind: "icon", tip: "Green", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
         ButtonSpec { button: ui.accent_teal_button, name: "accent_teal_button", label: "", icon: "page-color", action: Action::Accent(8), segment: "single", kind: "icon", tip: "Teal", disabled: false, width_dip: 38, height_dip: 38, art_width_dip: 34, art_height_dip: 34 },
         ButtonSpec { button: ui.accent_custom_button, name: "accent_custom_button", label: "More colors…", icon: "page-color", action: Action::CustomAccent, segment: "single", kind: "wide", tip: "More colors…", disabled: false, width_dip: 150, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
+        ButtonSpec { button: ui.interface_automatic_button, name: "interface_automatic_button", label: "Automatic", icon: "page-color", action: Action::AutomaticInterface, segment: "single", kind: "wide", tip: "Automatic", disabled: false, width_dip: 92, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
+        ButtonSpec { button: ui.interface_custom_button, name: "interface_custom_button", label: "More colors…", icon: "page-color", action: Action::CustomInterface, segment: "single", kind: "wide", tip: "More colors…", disabled: false, width_dip: 150, height_dip: 72, art_width_dip: 34, art_height_dip: 34 },
     ]
 }
 
@@ -583,6 +585,10 @@ pub fn scale_controls(ui: &MainUi) {
     ui.accent_green_button.set_min_size(ui.accent_green_button.from_dip(Size::new(38, 38)));
     ui.accent_teal_button.set_min_size(ui.accent_teal_button.from_dip(Size::new(38, 38)));
     ui.accent_custom_button.set_min_size(ui.accent_custom_button.from_dip(Size::new(150, 72)));
+    ui.theme_interface_color_2_group_caption.set_min_size(ui.theme_interface_color_2_group_caption.from_dip(Size::new(-1, 18)));
+    ui.interface_automatic_button.set_min_size(ui.interface_automatic_button.from_dip(Size::new(92, 72)));
+    ui.interface_divider.set_min_size(ui.interface_divider.from_dip(Size::new(1, 56)));
+    ui.interface_custom_button.set_min_size(ui.interface_custom_button.from_dip(Size::new(150, 72)));
     ui.table_context_tools.set_min_size(ui.table_context_tools.from_dip(Size::new(1, 118)));
     ui.header_tools_navigation_0_group_caption.set_min_size(ui.header_tools_navigation_0_group_caption.from_dip(Size::new(-1, 18)));
     ui.header_tools_options_1_group_caption.set_min_size(ui.header_tools_options_1_group_caption.from_dip(Size::new(-1, 18)));
@@ -711,18 +717,21 @@ pub fn apply_theme(ui: &MainUi, p: super::theme::Palette) {
     p.surface(&ui.theme_accent_color_1_group);
     ui.accent_divider.set_background_color(theme::wx(p.edge));
     p.label(&ui.i18n_control_229);
+    p.surface(&ui.theme_interface_color_2_group);
+    ui.interface_divider.set_background_color(theme::wx(p.edge));
+    p.label(&ui.i18n_control_232);
     p.surface(&ui.table_context_tools);
     p.surface(&ui.header_context_tools);
     p.surface(&ui.header_tools_navigation_0_group);
-    p.label(&ui.i18n_control_232);
+    p.label(&ui.i18n_control_235);
     p.surface(&ui.header_tools_options_1_group);
-    p.label(&ui.i18n_control_236);
+    p.label(&ui.i18n_control_239);
     p.surface(&ui.header_tools_insert_2_group);
-    p.label(&ui.i18n_control_240);
+    p.label(&ui.i18n_control_243);
     p.surface(&ui.header_tools_edit_3_group);
-    p.label(&ui.i18n_control_242);
+    p.label(&ui.i18n_control_245);
     p.surface(&ui.header_tools_close_4_group);
-    p.label(&ui.i18n_control_244);
+    p.label(&ui.i18n_control_247);
     p.surface(&ui.picture_context_tools);
     p.surface(&ui.ribbon_rule);
     p.surface(&ui.body_panel);
@@ -876,8 +885,10 @@ pub fn install_group_relief(ui: &MainUi) {
     super::group_relief::install_caption(ui.typst_export_5_group_caption, "Export", false, true, false);
     super::group_relief::install(ui.theme_appearance_0_group, true, false);
     super::group_relief::install_caption(ui.theme_appearance_0_group_caption, "Appearance", true, false, false);
-    super::group_relief::install(ui.theme_accent_color_1_group, false, true);
-    super::group_relief::install_caption(ui.theme_accent_color_1_group_caption, "Accent color", false, true, false);
+    super::group_relief::install(ui.theme_accent_color_1_group, false, false);
+    super::group_relief::install_caption(ui.theme_accent_color_1_group_caption, "Accent color", false, false, false);
+    super::group_relief::install(ui.theme_interface_color_2_group, false, true);
+    super::group_relief::install_caption(ui.theme_interface_color_2_group_caption, "Interface color", false, true, false);
     super::group_relief::install(ui.header_tools_navigation_0_group, true, false);
     super::group_relief::install_caption(ui.header_tools_navigation_0_group_caption, "Navigation", true, false, false);
     super::group_relief::install(ui.header_tools_options_1_group, false, false);
@@ -935,6 +946,7 @@ pub fn layout_groups(ui: &MainUi) {
     super::group_relief::measure_caption(ui.typst_export_5_group_caption, "Export", false);
     super::group_relief::measure_caption(ui.theme_appearance_0_group_caption, "Appearance", false);
     super::group_relief::measure_caption(ui.theme_accent_color_1_group_caption, "Accent color", false);
+    super::group_relief::measure_caption(ui.theme_interface_color_2_group_caption, "Interface color", false);
     super::group_relief::measure_caption(ui.header_tools_navigation_0_group_caption, "Navigation", false);
     super::group_relief::measure_caption(ui.header_tools_options_1_group_caption, "Options", false);
     super::group_relief::measure_caption(ui.header_tools_insert_2_group_caption, "Insert", false);
@@ -984,6 +996,7 @@ pub fn layout_groups(ui: &MainUi) {
     super::group_relief::layout(ui.typst_export_5_group);
     super::group_relief::layout(ui.theme_appearance_0_group);
     super::group_relief::layout(ui.theme_accent_color_1_group);
+    super::group_relief::layout(ui.theme_interface_color_2_group);
     super::group_relief::layout(ui.header_tools_navigation_0_group);
     super::group_relief::layout(ui.header_tools_options_1_group);
     super::group_relief::layout(ui.header_tools_insert_2_group);
@@ -1038,6 +1051,7 @@ pub fn groups(ui: &MainUi) -> Vec<Panel> {
         ui.typst_export_5_group,
         ui.theme_appearance_0_group,
         ui.theme_accent_color_1_group,
+        ui.theme_interface_color_2_group,
         ui.header_tools_navigation_0_group,
         ui.header_tools_options_1_group,
         ui.header_tools_insert_2_group,
@@ -1092,6 +1106,7 @@ pub fn group_height(ui: &MainUi) -> i32 {
         ui.typst_export_5_group.get_best_size().height,
         ui.theme_appearance_0_group.get_best_size().height,
         ui.theme_accent_color_1_group.get_best_size().height,
+        ui.theme_interface_color_2_group.get_best_size().height,
         ui.header_tools_navigation_0_group.get_best_size().height,
         ui.header_tools_options_1_group.get_best_size().height,
         ui.header_tools_insert_2_group.get_best_size().height,

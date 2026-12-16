@@ -1893,6 +1893,30 @@
             }
           ]
         }
+      },
+      {
+        "title": "Interface color",
+        "layout": {
+          "kind": "h",
+          "children": [
+            {
+              "kind": "theme",
+              "name": "interface_automatic_button",
+              "interface": "automatic",
+              "label": "Automatic"
+            },
+            {
+              "kind": "divider",
+              "name": "interface_divider"
+            },
+            {
+              "kind": "theme",
+              "name": "interface_custom_button",
+              "interface": "custom",
+              "label": "More colors…"
+            }
+          ]
+        }
       }
     ]
   }

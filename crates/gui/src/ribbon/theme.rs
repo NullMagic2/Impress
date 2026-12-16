@@ -44,13 +44,17 @@ impl Default for Accent {
     }
 }
 
+fn parse_rgb(hex: &str) -> Result<Rgb, String> {
+    let c = styles::hex_colour(hex).ok_or_else(|| crate::i18n::text("Invalid color"))?;
+    Ok([c.r, c.g, c.b])
+}
+
 impl Accent {
     fn from_picker(value: Option<&str>) -> Result<Self, String> {
         let Some(hex) = value else {
             return Ok(Self::default());
         };
-        let c = styles::hex_colour(hex).ok_or_else(|| crate::i18n::text("Invalid color"))?;
-        let rgb = [c.r, c.g, c.b];
+        let rgb = parse_rgb(hex)?;
         Ok(match ACCENTS.iter().position(|&v| v == rgb) {
             Some(index) => Self::Preset(index as u8 + 1),
             None => Self::Custom(rgb),
@@ -63,6 +67,7 @@ impl Accent {
 struct Settings {
     mode: Mode,
     accent: Accent,
+    interface: Option<Rgb>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +76,9 @@ pub struct Palette {
     pub(super) choice: Accent,
     pub surface: Rgb,
     pub chrome: Rgb,
+    pub chrome_ink: Rgb,
+    pub interface: Option<Rgb>,
+    automatic_chrome: Rgb,
     pub ink: Rgb,
     pub edge: Rgb,
     pub band: Rgb,
@@ -93,33 +101,47 @@ pub(super) fn select(action: Action) -> Result<(), String> {
     let mut s = SETTINGS.get();
     match action {
         Action::Theme(mode) => s.mode = mode,
+        Action::AutomaticInterface => s.interface = None,
         Action::Accent(i) => s.accent = Accent::Preset(i),
         _ => return Ok(()),
     }
     save(s)
 }
 
-pub(super) fn show_picker(ribbon: &Ribbon) {
-    let button = ribbon.ui.accent_custom_button;
+pub(super) fn show_picker(ribbon: &Ribbon, action: Action) {
+    let p = palette();
+    let (button, current, automatic) = match action {
+        Action::CustomInterface => (
+            ribbon.ui.interface_custom_button,
+            p.interface,
+            p.automatic_chrome,
+        ),
+        Action::CustomAccent => (
+            ribbon.ui.accent_custom_button,
+            (p.choice != Accent::default()).then_some(p.accent),
+            p.automatic,
+        ),
+        _ => return,
+    };
     let anchor = crate::gtk_native::to_screen(&button, Point::new(0, button.get_size().height));
     let owner = ribbon.owner.clone();
-    let p = palette();
-    let [r, g, b] = p.accent;
-    let selected = (p.choice != Accent::default()).then(|| format!("#{r:02X}{g:02X}{b:02X}"));
+    let selected = current.map(|[r, g, b]| format!("#{r:02X}{g:02X}{b:02X}"));
     colour_menu::popup(
         &ribbon.ui.main_frame,
         anchor,
         selected.as_deref(),
-        colour_menu::Palette::Accent(p.automatic),
+        colour_menu::Palette::Theme(automatic),
         move |value| {
             let Some(ribbon) = owner.upgrade() else {
                 return Ok(());
             };
-            let accent = Accent::from_picker(value.as_deref())?;
-            save(Settings {
-                accent,
-                ..SETTINGS.get()
-            })?;
+            let mut settings = SETTINGS.get();
+            if action == Action::CustomInterface {
+                settings.interface = value.as_deref().map(parse_rgb).transpose()?;
+            } else {
+                settings.accent = Accent::from_picker(value.as_deref())?;
+            }
+            save(settings)?;
             ribbon.follow_theme();
             ribbon.last_key.borrow_mut().take();
             Ok(())
@@ -142,6 +164,22 @@ pub fn wx([r, g, b]: Rgb) -> Colour {
 fn system_color(id: SystemColour) -> Rgb {
     let c = SystemSettings::get_colour(id);
     [c.r, c.g, c.b]
+}
+// Pick the higher-contrast text color using linear sRGB luminance.
+pub(super) fn contrast_ink(rgb: Rgb) -> Rgb {
+    let [r, g, b] = rgb.map(|v| {
+        let v = v as f32 / 255.;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 {
+        [0; 3]
+    } else {
+        [255; 3]
+    }
 }
 fn dark([r, g, b]: Rgb) -> bool {
     299 * r as u32 + 587 * g as u32 + 114 * (b as u32) < 128000
@@ -210,17 +248,24 @@ impl Palette {
             Accent::Custom(rgb) => (settings.accent, rgb),
             _ => (Accent::default(), automatic),
         };
-        let (surface, chrome, ink) = match mode {
+        let (surface, automatic_chrome, ink) = match mode {
             Mode::Classic => ([255; 3], [232, 236, 242], [35, 50, 74]),
             Mode::Dark => ([27, 28, 31], [9, 10, 12], [237, 239, 244]),
             Mode::System => system,
         };
-        let edge = if mode == Mode::Classic {
+        // The title, tabs and workspace use the exact choice. Tint the ribbon
+        // lightly so the mode's text, icons and syntax colors stay legible.
+        let interface = settings.interface;
+        let chrome = interface.unwrap_or(automatic_chrome);
+        let chrome_ink = interface.map(contrast_ink).unwrap_or(ink);
+        let surface = interface.map_or(surface, |rgb| mix(surface, rgb, 0.18));
+        let classic = mode == Mode::Classic && interface.is_none();
+        let edge = if classic {
             [211, 220, 233]
         } else {
             mix(surface, ink, 0.22)
         };
-        let band = if mode == Mode::Classic && choice == Accent::default() {
+        let band = if classic && choice == Accent::default() {
             [238, 243, 252]
         } else {
             mix(surface, accent, if dark(surface) { 0.18 } else { 0.10 })
@@ -230,6 +275,9 @@ impl Palette {
             choice,
             surface,
             chrome,
+            chrome_ink,
+            interface,
+            automatic_chrome,
             ink,
             edge,
             band,
@@ -242,7 +290,12 @@ impl Palette {
         dark(self.surface)
     }
     pub fn customized(self) -> bool {
-        self.mode != Mode::Classic || self.choice != Accent::default()
+        self.mode != Mode::Classic || self.choice != Accent::default() || self.interface.is_some()
+    }
+    // Tick labels cross both the ruler margin and its paper-colored area.
+    pub fn ruler_margin(self) -> Rgb {
+        self.interface
+            .map_or(self.chrome, |rgb| mix(self.surface, rgb, 0.22))
     }
     pub fn surface(self, w: &impl WxWidget) {
         w.set_background_color(wx(self.surface));
@@ -250,7 +303,7 @@ impl Palette {
     }
     pub fn chrome(self, w: &impl WxWidget) {
         w.set_background_color(wx(self.chrome));
-        self.label(w);
+        w.set_foreground_color(wx(self.chrome_ink));
     }
     pub fn label(self, w: &impl WxWidget) {
         w.set_foreground_color(wx(self.ink));
@@ -262,7 +315,11 @@ impl Palette {
 pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option<Rc<[u8]>> {
     if !matches!(
         action,
-        Action::Theme(_) | Action::Accent(_) | Action::CustomAccent
+        Action::Theme(_)
+            | Action::Accent(_)
+            | Action::CustomAccent
+            | Action::CustomInterface
+            | Action::AutomaticInterface
     ) {
         return None;
     }
@@ -287,6 +344,7 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
                 Settings {
                     mode,
                     accent: p.choice,
+                    interface: p.interface,
                 },
                 p.system,
                 p.automatic,
@@ -309,6 +367,8 @@ pub(super) fn icon(action: Action, w: u32, h: u32, state: face::State) -> Option
             };
             swatch(&mut img, color, p, state)?;
         }
+        Action::AutomaticInterface => swatch(&mut img, p.automatic_chrome, p, state)?,
+        Action::CustomInterface => swatch(&mut img, p.chrome, p, state)?,
         Action::CustomAccent => {
             // Preview the active accent even when Automatic or a preset is selected.
             swatch(
@@ -360,7 +420,7 @@ fn swatch(img: &mut tiny_skia::Pixmap, rgb: Rgb, p: Palette, state: face::State)
         check.line_to(x + 6. * scale, y - 4. * scale);
         img.stroke_path(
             &check.finish()?,
-            &paint(if dark(rgb) { [255; 3] } else { [28; 3] }),
+            &paint(contrast_ink(rgb)),
             &line(2.4),
             transform,
             None,
@@ -395,6 +455,7 @@ mod tests {
         let data = serde_json::to_vec(&Settings {
             mode: Mode::Classic,
             accent: color,
+            ..Settings::default()
         })
         .unwrap();
         let mut settings: Settings = serde_json::from_slice(&data).unwrap();
@@ -412,6 +473,32 @@ mod tests {
         );
         let old: Settings = serde_json::from_str(r#"{"mode":"Dark","accent":3}"#).unwrap();
         assert_eq!(old.accent, Accent::Preset(3));
+    }
+
+    #[test]
+    fn interface_and_accent_are_independent_and_persistent() {
+        let mut s: Settings = serde_json::from_str(r#"{"mode":"Classic","accent":2}"#).unwrap();
+        let resolve = |s| Palette::new(s, ([255; 3], [228; 3], [0; 3]), [0, 40, 160]);
+        let original = resolve(s);
+        assert_eq!(original.interface, None);
+        for (color, ink) in [([15, 25, 75], [255; 3]), ([255, 238, 112], [0; 3])] {
+            s.interface = Some(color);
+            let saved = serde_json::to_vec(&s).unwrap();
+            let p = resolve(serde_json::from_slice(&saved).unwrap());
+            assert_eq!((p.chrome, p.chrome_ink), (color, ink));
+            assert_eq!(p.accent, original.accent);
+            assert_ne!(p.surface, original.surface);
+            assert_eq!(
+                resolve(Settings {
+                    accent: Accent::Preset(1),
+                    ..s
+                })
+                .chrome,
+                color
+            );
+        }
+        s.interface = None;
+        assert_eq!(resolve(s), original);
     }
 
     #[test]
@@ -469,6 +556,7 @@ mod tests {
         let system = Settings {
             mode: Mode::System,
             accent: Accent::Preset(2),
+            ..Settings::default()
         };
         let light = Palette::new(system, ([255; 3], [240; 3], [15; 3]), [0, 40, 160]);
         let dark = Palette::new(system, ([20; 3], [10; 3], [240; 3]), [255, 80, 120]);
@@ -492,7 +580,12 @@ mod tests {
         for mode in [Mode::Classic, Mode::Dark, Mode::System] {
             for accent in 0..=ACCENTS.len() as u8 {
                 let accent = Accent::Preset(accent);
-                let data = serde_json::to_vec(&Settings { mode, accent }).unwrap();
+                let data = serde_json::to_vec(&Settings {
+                    mode,
+                    accent,
+                    ..Settings::default()
+                })
+                .unwrap();
                 let restored: Settings = serde_json::from_slice(&data).unwrap();
                 assert_eq!((restored.mode, restored.accent), (mode, accent));
             }
@@ -501,6 +594,7 @@ mod tests {
             Settings {
                 mode: Mode::Dark,
                 accent: Accent::Preset(255),
+                ..Settings::default()
             },
             ([255; 3], [245; 3], [0; 3]),
             [1, 2, 3],

@@ -121,7 +121,7 @@ unsafe extern "C" fn callback(context: *mut c_void, action: i32, color: *const c
 pub(super) enum Palette {
     NoColor,
     Automatic,
-    Accent([u8; 3]),
+    Theme([u8; 3]),
 }
 
 pub(super) fn popup(
@@ -137,10 +137,10 @@ pub(super) fn popup(
     let automatic = match palette {
         Palette::NoColor => None,
         Palette::Automatic => Some([0; 3]),
-        Palette::Accent(rgb) => Some(rgb),
+        Palette::Theme(rgb) => Some(rgb),
     };
     // Saved swatches are shared. Theme choices should never displace document colors.
-    let use_history = !matches!(palette, Palette::Accent(_));
+    let use_history = !matches!(palette, Palette::Theme(_));
     // A null history selects the compact picker without a history row.
     let recent = use_history
         .then(|| CString::new(custom_colours::recent().join("\n")).unwrap_or_default());

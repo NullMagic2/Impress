@@ -203,7 +203,8 @@ impl ButtonFace {
             let amount = if state.pressed { 0.42 } else if state.selected { 0.26 } else if state.hot { 0.16 } else { 0.0 };
             let fill = super::mix(background, p.accent, amount);
             let border = if state.selected || state.hot { p.accent } else { fill };
-            let text = if state.disabled { super::mix(background, p.ink, 0.46) } else { p.ink };
+            let ink = if p.interface.is_some() && background == p.chrome { super::theme::contrast_ink(fill) } else { p.ink };
+            let text = if state.disabled { super::mix(background, ink, 0.46) } else { ink };
             face::Palette { outside: background, top: fill, bottom: fill, border, text }
         } else if self.kind == "gallery-more" {
             // The More strip is the gallery frame's right edge, tinted on hover.
@@ -246,7 +247,7 @@ impl ButtonFace {
                 }).collect();
                 Some(std::rc::Rc::<[u8]>::from(glyph))
             }
-            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::Accent(_) | super::Action::CustomAccent) => {
+            Some(raster) if themed && p.dark() && !matches!(self.action, super::Action::Theme(_) | super::Action::Accent(_) | super::Action::CustomAccent | super::Action::CustomInterface | super::Action::AutomaticInterface) => {
                 let mut pixels = raster.to_vec();
                 for px in pixels.chunks_exact_mut(4) {
                     if px[0].max(px[1]).max(px[2]) < 135 && px[0].abs_diff(px[2]) < 50 {
