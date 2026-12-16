@@ -220,5 +220,3 @@ fn guess_language(words: &[String]) -> Option<(&'static str, &'static str)> {
     ACCENTED.iter().map(|(name, code, common)| (tokens.iter().filter(|t| common.contains(t)).count(), *name, *code))
         .filter(|(n, ..)| *n as f64 / tokens.len() as f64 >= 0.1).max_by_key(|(n, ..)| *n).map(|(_, name, code)| (name, code))
 }
-
-#[cfg(test)] #[path = "../tests/unit/ocr.rs"] mod tests;

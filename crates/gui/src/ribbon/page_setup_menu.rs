@@ -558,5 +558,3 @@ fn show_dialog(ribbon: &Ribbon) -> Result<(), String> {
     ribbon.focus_document();
     result
 }
-
-#[cfg(test)] #[path = "../../tests/unit/ribbon/page_setup_menu.rs"] mod tests;

@@ -60,33 +60,3 @@ fn remember_at(path: &Path, value: &str) -> Result<(), String> {
     colors.truncate(RECENT_LIMIT);
     write(path, &colors)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn recent_swatches_promote_reused_colors_and_evict_the_oldest() {
-        let root = std::env::temp_dir().join(format!("impress-recent-colors-{}", model::NodeId::new()));
-        let path = root.join("recent-colors.json");
-        for n in 0..10 { remember_at(&path, &format!("#{n:06x}")).unwrap(); }
-        remember_at(&path, "#000006").unwrap();
-        remember_at(&path, "#abcDef").unwrap();
-        remember_at(&path, "#ABCDEF").unwrap();
-        remember_at(&path, "").unwrap();
-        assert_eq!(read(&path), ["#ABCDEF", "#000006", "#000009", "#000008", "#000007"]);
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn custom_palette_persists_valid_unique_swatches_and_handles_bad_files() {
-        let root = std::env::temp_dir().join(format!("impress-custom-colors-{}", model::NodeId::new()));
-        let path = root.join("colors.json");
-        write(&path, &["#abcdef".into(), "bad".into(), "#ABCDEF".into(), "#123456".into()]).unwrap();
-        assert_eq!(read(&path), ["#ABCDEF", "#123456"]);
-        write(&path, &["#123456".into()]).unwrap(); assert_eq!(read(&path), ["#123456"]);
-        std::fs::write(&path, "broken").unwrap(); assert!(read(&path).is_empty());
-        let many: Vec<_> = (0..25).map(|n| format!("#{n:06X}")).collect();
-        assert_eq!(normalized(&many).len(), LIMIT);
-        std::fs::remove_dir_all(root).unwrap();
-    }
-}

@@ -48,12 +48,20 @@ cargo check --workspace --locked
 cargo test --workspace --locked
 ```
 
-`check.ps1` and `check.bat` run the workspace checks and tests on Windows. The
-standard-library UI resource checks can be run with Python, for example:
+The 50 cases cover 35 Rust tests, one ribbon layout check, 12 native
+desktop scenarios and two platform package checks. The desktop scenarios
+include three keyboard input cases, two Unicode selection cases, three
+save and close cases, two Split view focus checks, source spacing and zoom.
+
+Run the Rust tests with the Cargo command above or use `check.ps1` or
+`check.bat` on Windows. Run the ribbon layout check with Python.
 
 ```sh
-python3 -m unittest discover -s tools/tests -p 'test_ribbon_runtime_contracts.py'
+python3 -m unittest discover -s tools/tests
 ```
+
+The Linux workflow runs the desktop scenarios under Xvfb. The Linux and
+Windows workflows each verify their packaged application.
 
 ## Source map
 

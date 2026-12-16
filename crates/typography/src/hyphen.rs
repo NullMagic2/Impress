@@ -23,5 +23,3 @@ pub fn hyphenation_points(word: &str, language_tag: Option<&str>) -> Vec<usize> 
     }
     points
 }
-
-#[cfg(test)] #[path = "../tests/unit/hyphen.rs"] mod tests;

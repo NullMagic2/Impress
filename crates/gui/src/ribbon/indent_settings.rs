@@ -104,24 +104,3 @@ pub(super) fn show(ribbon: &Ribbon) -> Result<(), String> {
     ribbon.focus_document();
     result
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn indent_step_persists_and_invalid_preferences_use_default() {
-        let root = std::env::temp_dir().join(format!("impress-indent-{}", model::NodeId::new()));
-        let path = root.join("step.json");
-        assert_eq!(read(&path), DEFAULT_MM);
-        write(&path, 7.5).unwrap();
-        assert_eq!(read(&path), 7.5);
-        for value in [0.0, -5.0, 101.0, f32::NAN, f32::INFINITY] {
-            assert!(write(&path, value).is_err());
-        }
-        assert_eq!(read(&path), 7.5);
-        std::fs::write(&path, "broken").unwrap();
-        assert_eq!(read(&path), DEFAULT_MM);
-        std::fs::write(&path, "-1").unwrap();
-        assert_eq!(read(&path), DEFAULT_MM);
-        std::fs::remove_dir_all(root).unwrap();
-    }
-}

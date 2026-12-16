@@ -185,4 +185,3 @@ fn decode(bytes: &[u8]) -> Option<ClipboardFragment> {
     let envelope: Envelope = serde_json::from_slice(payload).ok()?;
     (envelope.version == 3 && envelope.fragment.validate().is_ok()).then_some(envelope.fragment)
 }
-#[cfg(test)] #[path = "../tests/unit/system_clipboard.rs"] mod tests;

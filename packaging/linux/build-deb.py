@@ -64,7 +64,7 @@ def main():
         for source in [ROOT/'LICENSE',ROOT/'LICENSE.md',ROOT/'README.md',ROOT/'HISTORY.md',*sorted((ROOT/'docs').glob('*.md'))]:
             if source.is_file(): install(source,'usr/share/doc/impress/'+source.name)
         # Preserve the license notices for embedded artwork and vendored code.
-        for folder in [ROOT/'vendor',ROOT/'crates/gui/assets',ROOT/'crates/typography/tests/fixtures']:
+        for folder in [ROOT/'vendor',ROOT/'crates/gui/assets']:
             for source in folder.rglob('*'):
                 if source.is_file() and any(word in source.name.upper() for word in ['LICENSE','COPYRIGHT','COPYING','YARU_ICONS']):
                     install(source,'usr/share/doc/impress/licenses/'+str(source.relative_to(ROOT)))

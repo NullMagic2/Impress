@@ -960,10 +960,6 @@ fn media_extension(media_type: &str) -> &'static str { match media_type { "image
 fn xml_escape(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;") }
 fn zip_err(e: zip::result::ZipError) -> FormatError { FormatError::Invalid { format: "DOCX", message: e.to_string() } }
 
-#[cfg(test)] #[path = "../tests/unit/package/column_tests.rs"] mod column_tests;
-
-#[cfg(test)] #[path = "../tests/unit/package.rs"] mod tests;
-
 /// The `wp:wrap*` element of a floating picture or text box.
 fn wrap_xml(wrap: model::ImageWrap) -> &'static str {
     match wrap {

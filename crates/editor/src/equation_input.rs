@@ -78,5 +78,3 @@ pub fn format_with_display(node:&N,display:EquationDisplay)->String {
     let body=format(node);
     match display { EquationDisplay::Inline=>format!("${body}$"), EquationDisplay::Block=>format!("$ {body} $") }
 }
-
-#[cfg(test)] #[path = "../tests/unit/equation_input.rs"] mod tests;

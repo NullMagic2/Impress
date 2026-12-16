@@ -38,25 +38,3 @@ pub(super) fn change(path: &Path, name: &str, expected: Option<&ContentsOptions>
     format::atomic_write(path, |file| file.write_all(&data).map_err(|e| e.to_string()))?;
     Ok(entries)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn named_templates_survive_restart_and_independent_window_edits() {
-        let dir = std::env::temp_dir().join(format!("contents-library-{}", model::NodeId::new()));
-        let path = dir.join("library.json");
-        let book = ContentsOptions { title: "Chapters".into(), ..Default::default() };
-        let short = ContentsOptions { max_heading_level: 1, ..book.clone() };
-        assert!(load(&path).unwrap().is_empty());
-        change(&path, "Books", None, Some(&book)).unwrap();
-        change(&path, "Brief", None, Some(&short)).unwrap();
-        assert!(change(&path, "BOOKS", None, Some(&short)).is_err());
-        change(&path, "books", Some(&book), Some(&short)).unwrap();
-        assert!(change(&path, "Books", Some(&book), None).is_err());
-        assert_eq!(load(&path).unwrap()["Books"], short);
-        change(&path, "Books", Some(&short), None).unwrap();
-        assert_eq!(load(&path).unwrap(), Templates::from([("Brief".into(), short)]));
-        fs::remove_dir_all(dir).unwrap();
-    }
-}

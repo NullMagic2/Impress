@@ -509,5 +509,3 @@ pub(crate) fn typst_string(text: &str) -> String {
 pub fn literal_hyperlink(label: &str, target: &str) -> String {
     format!("#link({})[#underline[#text(fill: rgb(\"#0563c1\"))[{}]]]", typst_string(target), escape_markup(label, false))
 }
-
-#[cfg(test)] #[path = "../tests/unit/text_export.rs"] mod tests;

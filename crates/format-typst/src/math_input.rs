@@ -331,5 +331,3 @@ fn classify(value: &str) -> N {
     if "+−-±∓×·÷∘∗⊕⊖⊗⊘⊙∪∩∖∧∨¬!,;:′/⋅⋆".contains(c) { return N::Operator { value: value.into() }; }
     N::Symbol { value: value.into() }
 }
-
-#[cfg(test)] #[path = "../tests/unit/math_input.rs"] mod tests;

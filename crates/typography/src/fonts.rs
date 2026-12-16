@@ -320,5 +320,3 @@ fn script_fallback_families(text: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/fonts.rs"] mod tests;

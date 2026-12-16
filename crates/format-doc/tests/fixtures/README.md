@@ -9,7 +9,4 @@ page field, a footnote, a comment and a bookmark.
 
 SHA-256: `071466557186d0ab49d79c4f7301f23bb9fff0f2468ce381b74675dc54b84cac`.
 
-LibreOffice is a fixture-generation and independent QA tool only. The tests use
-the checked-in bytes and the native Rust importer; they do not start an office
-application or require one to be installed. Corruption tests mutate disposable
-in-memory copies of this fixture.
+The test reads this sample with the native Rust importer. Running the test requires no office installation.

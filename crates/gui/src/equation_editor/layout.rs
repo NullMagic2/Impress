@@ -608,6 +608,3 @@ fn spacing(previous: Option<&Item>, item: &Item, style: Style) -> (f32, f32) {
         _ => (0.0, 0.0),
     }
 }
-
-
-#[cfg(test)] #[path = "../../tests/unit/equation_editor/layout.rs"] mod tests;

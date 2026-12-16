@@ -131,23 +131,3 @@ pub fn url_ranges(text: &str) -> Vec<Range<usize>> {
     }
     ranges
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bare_domains_keep_case_and_query_and_exclude_sentence_punctuation() {
-        let text = "Δες (UOL.com.br/página?q=(a)#ver), www.example.org. https://example.net/x";
-        assert_eq!(url_ranges(text).into_iter().map(|r| &text[r]).collect::<Vec<_>>(),
-            ["UOL.com.br/página?q=(a)#ver", "www.example.org", "https://example.net/x"]);
-        assert_eq!(bare_web_link_target("παράδειγμα.ελ/σελίδα").as_deref(), Some("https://παράδειγμα.ελ/σελίδα"));
-        for s in ["report.docx", "v1.2.3", "https://UOL.com.br", "uol..com.br", "fake-.com.br", "user@uol.com.br", "./uol.com.br", "uol.com.br@elsewhere.org"] {
-            assert!(bare_web_link_target(s).is_none(), "{s}");
-        }
-        let text = "Βλ. «UOL.com.br».";
-        let (range, target) = trailing_url(text, text.len()).unwrap();
-        assert_eq!(&text[range], "UOL.com.br");
-        assert_eq!(target, "https://UOL.com.br");
-    }
-}

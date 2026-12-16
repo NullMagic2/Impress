@@ -116,5 +116,3 @@ impl Job {
         } else {Err("A clipboard operation is still finishing. Press Escape to cancel it.".into())}
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/clipboard_jobs/target_tests.rs"] mod target_tests;

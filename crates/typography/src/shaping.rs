@@ -199,10 +199,3 @@ fn push_feature(out: &mut Vec<Feature>, tag: &str, enabled: bool) -> Result<(), 
     out.push(feature);
     Ok(())
 }
-
-
-#[cfg(test)]
-#[path="../../../test-support/ligature_font.rs"]
-mod ligature_fixture;
-#[cfg(test)] #[path = "../tests/unit/shaping/ligature_tests.rs"] mod ligature_tests;
-

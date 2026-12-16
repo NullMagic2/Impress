@@ -724,5 +724,3 @@ fn rank_headings(items: &mut [Item], body: f64) {
         }
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/structure.rs"] mod tests;

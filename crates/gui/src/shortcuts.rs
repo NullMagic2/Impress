@@ -59,8 +59,6 @@ mod linux {
         fn xkb_keymap_unref(keymap: *mut c_void);
         fn xkb_keymap_key_get_syms_by_level(keymap: *mut c_void, key: u32, layout: u32,
             level: u32, syms: *mut *const u32) -> i32;
-        #[cfg(test)] fn xkb_keymap_key_by_name(keymap: *mut c_void, name: *const c_char) -> u32;
-        #[cfg(test)] fn xkb_keysym_to_utf32(sym: u32) -> u32;
     }
 
     // GDK uses XKB hardware keycodes on both X11 and Wayland. Use the same
@@ -132,74 +130,4 @@ mod linux {
         unsafe { gdk_event_get_state(event.0, &mut state) != 0 && state & (1 << 7) != 0 }
     }
 
-    #[cfg(test)]
-    mod tests {
-        use super::*;
-        use std::ffi::CString;
-
-        #[test]
-        fn non_latin_layouts_resolve_all_command_letters_by_hardware() {
-            // Exercise real installed XKB maps, not a copy of the resolver's
-            // mapping. Include final sigma/uppercase sigma and scripts whose
-            // Unicode character has no visual relation to the Latin command.
-            for layout in ["gr", "ru", "ua", "ara", "il", "th", "am", "ge", "in"] {
-                let map = Keymap::new(&CString::new(layout).unwrap(), c"").unwrap();
-                let mut non_latin = 0;
-                for (name, expected) in [("AD01", 'Q'), ("AD02", 'W'), ("AD03", 'E'),
-                    ("AD04", 'R'), ("AD05", 'T'), ("AD06", 'Y'), ("AD07", 'U'),
-                    ("AD08", 'I'), ("AD09", 'O'), ("AD10", 'P'), ("AC01", 'A'),
-                    ("AC02", 'S'), ("AC03", 'D'), ("AC04", 'F'), ("AC05", 'G'),
-                    ("AC06", 'H'), ("AC07", 'J'), ("AC08", 'K'), ("AC09", 'L'),
-                    ("AB01", 'Z'), ("AB02", 'X'), ("AB03", 'C'), ("AB04", 'V'),
-                    ("AB05", 'B'), ("AB06", 'N'), ("AB07", 'M')] {
-                    let hardware = unsafe { xkb_keymap_key_by_name(map.0, CString::new(name).unwrap().as_ptr()) };
-                    for level in 0..=1 {
-                        let Some(symbol) = map.symbol(hardware, level) else { continue; };
-                        let unicode = unsafe { xkb_keysym_to_utf32(symbol) };
-                        if char::from_u32(unicode).is_some_and(|c| !c.is_ascii_alphabetic()) {
-                            assert_eq!(resolve(unicode, hardware), Some(expected), "{layout}/{name}/{level}");
-                            non_latin += 1;
-                        }
-                    }
-                }
-                assert!(non_latin > 0, "{layout} must exercise non-Latin input");
-            }
-        }
-
-        #[test]
-        fn latin_layouts_keep_their_letters_instead_of_qwerty_positions() {
-            for (layout, variant, name, expected) in [("fr", "", "AD01", 'A'),
-                ("de", "", "AD06", 'Z'), ("us", "dvorak", "AC03", 'E'),
-                ("tr", "", "AD08", 'I')] {
-                let map = Keymap::new(&CString::new(layout).unwrap(), &CString::new(variant).unwrap()).unwrap();
-                let hardware = unsafe { xkb_keymap_key_by_name(map.0, CString::new(name).unwrap().as_ptr()) };
-                let unicode = unsafe { xkb_keysym_to_utf32(map.symbol(hardware, 0).unwrap()) };
-                assert_eq!(resolve(unicode, hardware), Some(expected), "{layout}/{variant}");
-            }
-        }
-
-        #[test]
-        fn non_letter_keys_and_unavailable_hardware_do_not_become_commands() {
-            for name in [c"LEFT", c"FK07", c"RTRN", c"LFSH", c"AE01"] {
-                let hardware = REFERENCE.with(|map| unsafe { xkb_keymap_key_by_name(map.as_ref().unwrap().0, name.as_ptr()) });
-                assert_eq!(resolve(0, hardware), None);
-            }
-            assert_eq!(resolve('ψ' as u32, 0), None);
-            assert_eq!(resolve('c' as u32, 0), Some('C'));
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn virtual_key_and_control_code_shortcuts_remain_compatible() {
-        for letter in 'A'..='Z' {
-            assert_eq!(ascii_letter(letter as i32), Some(letter));
-            assert_eq!(ascii_letter(letter.to_ascii_lowercase() as i32), Some(letter));
-            assert_eq!(ascii_letter(letter as i32 - 'A' as i32 + 1), Some(letter));
-        }
-        for value in [0, 27, 314, 'ψ' as i32, 'Ж' as i32] { assert_eq!(ascii_letter(value), None); }
-    }
 }

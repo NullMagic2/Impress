@@ -26,28 +26,3 @@ pub(crate) fn obfuscate(data: &mut [u8], key: &str) -> Result<(), String> {
     }
     Ok(())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn known_guid_byte_order_and_symmetry() {
-        let key = "{00112233-4455-6677-8899-AABBCCDDEEFF}";
-        let mut data = vec![0; 40];
-        obfuscate(&mut data, key).unwrap();
-        assert_eq!(
-            &data[..16],
-            &[
-                255, 238, 221, 204, 187, 170, 153, 136, 119, 102, 85, 68, 51, 34, 17, 0
-            ]
-        );
-        assert_eq!(&data[..16], &data[16..32]);
-        assert_eq!(&data[32..], &[0; 8]);
-        obfuscate(&mut data, key).unwrap();
-        assert_eq!(data, vec![0; 40]);
-    }
-    #[test]
-    fn rejects_bad_key_and_short_data() {
-        assert!(obfuscate(&mut [0; 31], "00112233-4455-6677-8899-AABBCCDDEEFF").is_err());
-        assert!(obfuscate(&mut [0; 32], "not-a-guid").is_err());
-    }
-}

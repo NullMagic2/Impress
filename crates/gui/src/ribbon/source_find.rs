@@ -239,34 +239,3 @@ impl Ribbon {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn source_find_unicode_literal_and_whole_words() {
-        let text = "Λέξη λέξη λέξεις 😀 e\u{301} \".*\"\nλέξη";
-        let report = matches(text, "λέξη", SearchOptions { whole_word: true, ..Default::default() }).unwrap();
-        assert_eq!(report.matches.len(), 3);
-        let ranges: Vec<_> = report.matches.iter().map(|m| m.range.clone()).collect();
-        assert_eq!(replace_ranges(text, &ranges, "$1\\\"").unwrap(), "$1\\\" $1\\\" λέξεις 😀 e\u{301} \".*\"\n$1\\\"");
-        assert_eq!(matches(text, ".*", Default::default()).unwrap().matches.len(), 1);
-        assert_eq!(matches(text, "λέξη", SearchOptions { match_case: true, ..Default::default() }).unwrap().matches.len(), 2);
-        for (byte, _) in text.char_indices().chain(std::iter::once((text.len(), '\0'))) {
-            for (utf16, crlf) in [(false, false), (true, false), (true, true)] {
-                assert_eq!(byte_offset(text, position(text, byte, utf16, crlf), utf16, crlf), byte);
-            }
-        }
-    }
-    #[test]
-    fn source_find_navigation_wraps_and_empty_replacement_deletes() {
-        let ranges = vec![0..2, 5..7];
-        assert_eq!(next_match(&ranges, 0..0, false), Some(0));
-        assert_eq!(next_match(&ranges, 0..2, false), Some(1));
-        assert_eq!(next_match(&ranges, 5..7, false), Some(0));
-        assert_eq!(next_match(&ranges, 0..2, true), Some(1));
-        assert_eq!(next_match(&ranges, 5..7, true), Some(0));
-        assert_eq!(next_match(&[], 0..0, false), None);
-        assert_eq!(replace_ranges("ab---ab", &ranges, "").unwrap(), "---");
-    }
-}

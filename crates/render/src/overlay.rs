@@ -175,8 +175,6 @@ fn caret_overlay_matching(
     None
 }
 
-#[cfg(test)] #[path = "../tests/unit/overlay.rs"] mod tests;
-
 /// A physical-page affinity for repeating header/footer source streams.
 pub fn caret_on_page(document: &VectorDocument, position: &SourcePosition, page_index: usize, line: Option<usize>) -> Option<OverlayRect> {
     let page = document.pages.get(page_index)?;

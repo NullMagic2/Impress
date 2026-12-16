@@ -462,7 +462,3 @@ fn remap_commands(commands: &mut [DrawCommand], maps: &HashMap<String, Vec<Gap>>
         }
     }
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/review_projection.rs"]
-mod tests;

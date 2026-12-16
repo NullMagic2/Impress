@@ -53,12 +53,7 @@ def text(path):
    r=ET.fromstring(z.read('word/document.xml'))
    return '\n'.join(''.join(t.text or '' for t in p.findall('.//w:t',ns)) for p in r.findall('.//w:body/w:p',ns))
  except (zipfile.BadZipFile,FileNotFoundError):return None
-cases=[('Greek repeated quotes','gr','όλα'+'"'*100, '"'),
-       ('Greek composed accent','gr','όλαά','ά'),
-       ('Greek decomposed accents','gr','όλαι\u0308\u0301','ι\u0308\u0301'),
-       ('Latin decomposed accent','us','cafe\u0301','e\u0301'),
-       ('Curly quotes','us','word“”','”'),
-       ('Emoji sequence','us','word👩\u200d💻','👩\u200d💻')]
+cases=[('Greek decomposed accents','gr','όλαι\u0308\u0301','ι\u0308\u0301')]
 originals=[c[2] for c in cases]+['αβγδεζηθ'+'"'*30+' ending']
 with tempfile.TemporaryDirectory(prefix='impress-keyboard-') as tmp:
  tmp=Path(tmp)

@@ -1518,9 +1518,6 @@ fn zoom_key_factor(code: i32) -> Option<f32> {
     }
 }
 
-#[cfg(test)] #[path = "../tests/unit/main/hidpi_tests.rs"] mod hidpi_tests;
-
-
 /// Extends a mouse selection to `view_point`. A drag that began in a table
 /// cell selects whole cells once it reaches another cell; within its own cell
 /// it keeps to that cell's text, on every page the cell spans.

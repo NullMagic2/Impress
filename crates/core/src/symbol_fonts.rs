@@ -38,5 +38,3 @@ pub fn replace_symbol_font_chars(text: &str) -> Cow<'_, str> {
     if !text.chars().any(|ch| SYMBOL_FONT_RANGE.contains(&u32::from(ch))) { return Cow::Borrowed(text); }
     Cow::Owned(text.chars().map(symbol_font_fallback).collect())
 }
-
-#[cfg(test)] #[path = "../tests/unit/symbol_fonts.rs"] mod tests;

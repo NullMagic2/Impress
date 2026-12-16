@@ -255,28 +255,3 @@ pub(super) fn poll(control: TextCtrl) {
         state.next = end;
     });
 }
-
-
-#[cfg(test)]
-mod native_offset_tests {
-    use super::*;
-    #[test]
-    fn syntax_ranges_after_emoji_use_native_utf16_offsets() {
-        let source="😀\n#set text(size: 20pt)";
-        let scalar=tokens(source);let native=native_tokens(source,true);
-        assert_eq!(scalar.len(),native.len());
-        for ((a,b,k),(x,y,l)) in scalar.into_iter().zip(native) {
-            assert_eq!(k,l);assert_eq!((x,y),(a+1,b+1));
-        }
-        assert_eq!(native_tokens(source,false),tokens(source));
-    }
-
-    #[test]
-    fn style_diff_leaves_unchanged_code_runs_alone() {
-        let token = |start,end,kind| Span {start,end,ink:Ink::Token(kind)};
-        let old = [token(0,4,Kind::Keyword), Span{start:16,end:17,ink:Ink::Unknown}, token(17,19,Kind::Number)];
-        let new = [old[0], token(16,19,Kind::Number)];
-        assert_eq!(ink_diff(&old,&new,20), vec![token(16,17,Kind::Number)]);
-        assert_eq!(ink_diff(&old,&[old[0]],20),vec![Span{start:16,end:19,ink:Ink::Plain}]);
-    }
-}

@@ -1020,4 +1020,3 @@ pub fn delete_selection(state:&mut CanvasState)->Result<bool,String>{
     }
     state.selected_object=None;submit_layout(state);refresh_overlay(state);Ok(true)
 }
-#[cfg(test)] #[path = "../tests/unit/objects_ui.rs"] mod tests;

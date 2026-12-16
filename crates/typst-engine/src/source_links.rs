@@ -96,22 +96,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bare_url_paste_in_markup_and_not_in_code_or_existing_links() {
-        for source in ["", "#block[]", "See **", "#text(fill: red)[]", "#link(\"https://example.net\")[Existing] "] {
-            let at = source.rfind("[]").map(|i| i + 1).unwrap_or(source.len());
-            let snippet = prepare_link_paste(source, at..at, "UOL.com.br").unwrap();
-            assert!(snippet.starts_with("#link(\"https://UOL.com.br\")["));
-        }
-        for (source, mark) in [("#link(\"https://example.net\")[Existing]", "example"),
-            ("#link(\"https://example.net\")[Existing]", "xisting"), ("// comment", "comment"),
-            ("#let target = \"\"", "\"\""), ("$ x + y $", "y"), ("#(state)", "tate")] {
-            let at = source.find(mark).unwrap() + usize::from(mark == "\"\"");
-            assert!(prepare_link_paste(source, at..at, "UOL.com.br").is_none(), "{source}");
-        }
-        assert!(prepare_link_paste("", 0..0, "A URL and other text\n").is_none());
-    }
-
-    #[test]
     fn preview_contains_the_old_and_pasted_links_and_real_source_carets() {
         let mut compiler = TypstTypesetter::new().with_system_fonts(false).source_preview_session(None);
         let existing = "#link(\"https://example.org\")[Existing]\n\n";

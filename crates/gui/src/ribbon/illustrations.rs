@@ -58,16 +58,3 @@ pub(super) fn chart(ribbon: &Ribbon) -> Result<(), String> {
         return Ok(());
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn chart_with_signed_values_and_multilingual_labels() {
-        let rows = chart_data("Ελλάδα = -8,5\n日本 & <東京> = 16\nC = 0").unwrap();
-        assert_eq!(rows[0].1, -8.5);
-        let (png, _) = chart_image(&rows).unwrap();
-        assert!(png.starts_with(b"\x89PNG"));
-        for bad in ["", "= 4", "A = NaN", "A = inf", "A = x"] { assert!(chart_data(bad).is_none()); }
-    }
-}

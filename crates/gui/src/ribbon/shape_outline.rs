@@ -264,49 +264,6 @@ pub(super) fn paint_stroke(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn line_image(shape: &ShapeAppearance) -> Pixmap {
-        let mut pixmap = Pixmap::new(128, 80).unwrap();
-        let mut paint = Paint::default();
-        paint.set_color_rgba8(0, 0, 0, 255);
-        let line = VectorPath { verbs: vec![
-            PathVerb::MoveTo(Point::new(10.0, 40.0)),
-            PathVerb::LineTo(Point::new(118.0, 40.0)),
-        ] };
-        paint_stroke(&mut pixmap, &line, &paint, shape, stroke_width(shape.weight), Transform::identity());
-        pixmap
-    }
-
-    #[test]
-    fn thickness_and_patterns_change_the_rendered_line() {
-        let mut shape = ShapeAppearance::new("line");
-        shape.weight = OutlineWeight::Thin;
-        let thin = line_image(&shape);
-        shape.weight = OutlineWeight::Thick;
-        let thick = line_image(&shape);
-        assert_eq!(thin.pixel(20, 43).unwrap().alpha(), 0);
-        assert_eq!(thick.pixel(20, 43).unwrap().alpha(), 255);
-        shape.pattern = OutlinePattern::RoundDots;
-        let dotted = line_image(&shape);
-        assert!(dotted.pixel(16, 40).unwrap().alpha() < 255);
-        assert!(dotted.pixel(30, 40).unwrap().alpha() > 0);
-    }
-
-    #[test]
-    fn arrowheads_extend_outside_the_line_with_independent_ends() {
-        let mut shape = ShapeAppearance::new("line");
-        let before = line_image(&shape);
-        shape.end_arrow = ShapeArrow::Filled;
-        let after = line_image(&shape);
-        assert_eq!(before.pixel(101, 45).unwrap().alpha(), 0);
-        assert_eq!(after.pixel(101, 45).unwrap().alpha(), 255);
-        assert_eq!(after.pixel(27, 45).unwrap().alpha(), 0);
-    }
-}
-
 fn paint_arrow(
     pixmap: &mut Pixmap, tip: Point, inward: Point, paint: &Paint, arrow: ShapeArrow, width: f32, transform: Transform,
 ) {

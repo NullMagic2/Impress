@@ -434,6 +434,3 @@ impl Dictionary {
         Ok(())
     }
 }
-#[cfg(test)]
-#[path = "../tests/unit/spelling/session_tests.rs"]
-mod session_tests;

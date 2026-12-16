@@ -44,4 +44,3 @@ fn timestamp_from_seconds(secs:u64)->String {
     let day=doy-(153*mp+2)/5+1;let month=mp+if mp<10{3}else{-9};y+=i64::from(month<=2);
     format!("{y:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",secs/3600%24,secs/60%60,secs%60)
 }
-#[cfg(test)] #[path = "../tests/unit/text_diff.rs"] mod tests;

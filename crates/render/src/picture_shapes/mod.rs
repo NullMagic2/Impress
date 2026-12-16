@@ -217,5 +217,3 @@ pub fn line_ends(path: &VectorPath) -> (LineEnd, LineEnd) {
     }
     (start, end)
 }
-
-#[cfg(test)] #[path = "../../tests/unit/picture_shapes.rs"] mod tests;

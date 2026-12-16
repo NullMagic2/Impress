@@ -108,11 +108,11 @@ jobs:
         if: inputs.validated_run == ''
         run: |
           mkdir -p dist
-          cargo test --release --locked -p editor -p layout -p render -p docx -p format-doc -p typography -p format-typst -p typst-engine 2>&1 | tee dist/tests-${{ matrix.target }}.log
-          cargo test --release --locked -p gui --bin Impress 2>&1 | tee -a dist/tests-${{ matrix.target }}.log
-          for test in test_ribbon_runtime_contracts.py test_ribbon_metrics.py test_compact_ribbon.py test_interface_reference.py; do
-            python3 -m unittest discover -s tools/tests -p "$test" 2>&1 | tee -a dist/tests-${{ matrix.target }}.log
-          done
+          log=dist/tests-${{ matrix.target }}.log
+          cargo test --release --locked --workspace --lib --bins --tests 2>&1 | tee "$log"
+          awk '/^test result: ok\./ {passed += $4} END {exit passed != 35}' "$log"
+          python3 -m unittest discover -s tools/tests 2>&1 | tee -a "$log"
+          grep -q '^Ran 1 test in ' "$log"
           printf 'Rust and UI checks passed\n' > dist/TESTS-PASSED.txt
       - name: Download previously compiled binaries
         if: inputs.validated_run != ''

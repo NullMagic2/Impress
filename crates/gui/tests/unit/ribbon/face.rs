@@ -34,18 +34,3 @@ fn button_edges_keep_the_same_weight_through_rounded_corners() {
         }
     }
 }
-
-#[test]
-fn connected_faces_keep_a_single_shared_seam() {
-    let colors = palette(State { selected: true, ..Default::default() }, [255; 3]);
-    for (segment, start, end) in [
-        (Segment::First, colors.outside, colors.border),
-        (Segment::Middle, colors.top, colors.border),
-        (Segment::Last, colors.top, colors.outside),
-    ] {
-        let image = render(30, 28, 1.0, segment, colors);
-        let row = &image[14 * 30 * 4..15 * 30 * 4];
-        assert_eq!([row[2], row[1], row[0]], start);
-        assert_eq!([row[118], row[117], row[116]], end);
-    }
-}

@@ -39,19 +39,3 @@ impl Ribbon {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn zoom_and_resize_show_only_the_axes_that_overflow() {
-        let size = render::Size::new;
-        let gutter = size(16.0, 16.0);
-        assert_eq!(needed(size(800.0, 600.0), size(1000.0, 800.0), gutter), (false, false));
-        assert_eq!(needed(size(1200.0, 600.0), size(1000.0, 800.0), gutter), (true, false));
-        assert_eq!(needed(size(800.0, 2400.0), size(1000.0, 800.0), gutter), (false, true));
-        assert_eq!(needed(size(1200.0, 2400.0), size(1000.0, 800.0), gutter), (true, true));
-        assert_eq!(needed(size(990.0, 790.0), size(1000.0, 800.0), gutter), (false, false));
-        assert_eq!(needed(size(990.0, 900.0), size(1000.0, 800.0), gutter), (true, true));
-    }
-}

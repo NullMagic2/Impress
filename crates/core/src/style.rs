@@ -527,5 +527,3 @@ pub enum ParagraphAlignment {
     Right,
     Justify,
 }
-
-#[cfg(test)] #[path = "../tests/unit/style.rs"] mod tests;

@@ -194,5 +194,3 @@ pub(super) fn apply(glyphs: &mut [ShapedGlyph], face: &Face<'_>,
         }
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/optical_kerning.rs"] mod tests;

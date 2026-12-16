@@ -174,5 +174,3 @@ impl EditorState {
         self.commit("Columns", mutations, selection, None)
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/columns.rs"] mod tests;

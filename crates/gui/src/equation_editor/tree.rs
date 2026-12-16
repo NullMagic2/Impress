@@ -820,5 +820,3 @@ fn push_base(base: &N, out: &mut Row) {
     let single = items.len() == 1 && !matches!(&items[0], Item::Node(n) if n.kind.is_script());
     if single { out.extend(items); } else { out.push(node(Kind::Group, vec![items])); }
 }
-
-#[cfg(test)] #[path = "../../tests/unit/equation_editor/tree.rs"] mod tests;

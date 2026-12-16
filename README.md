@@ -44,4 +44,4 @@ Open Impress to start with an empty document, or use **File → Open** to work o
 
 ## License and credits
 
-Impress is distributed under the [MIT License](LICENSE). The interface uses [Yaru artwork](crates/gui/assets/ribbon/YARU_ICONS.md), and bundled third-party components and test fonts retain their own licenses.
+Impress is distributed under the [MIT License](LICENSE). The interface uses [Yaru artwork](crates/gui/assets/ribbon/YARU_ICONS.md), and bundled third-party components retain their own licenses.

@@ -370,7 +370,6 @@ impl EditorState {
         staged.finish_clipboard_references(&f,&placements,&mut mutations,&selection)?;staged.commit("Paste table",mutations,selection,None)?;*self=staged;Ok(())
     }
 }
-#[cfg(test)] mod tests { include!("../tests/unit/clipboard/tables.rs"); }
 }
 
 mod blocks {
@@ -702,8 +701,6 @@ fn parse_prose(html:&str)->Result<(ClipboardFragment,bool),String>{
 const BASE:&[u8;64]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn b64(data:&[u8])->String{let mut s=String::new();for c in data.chunks(3){let n=((c[0]as u32)<<16)|((c.get(1).copied().unwrap_or(0)as u32)<<8)|c.get(2).copied().unwrap_or(0)as u32;s.push(BASE[(n>>18)as usize]as char);s.push(BASE[((n>>12)&63)as usize]as char);s.push(if c.len()>1{BASE[((n>>6)&63)as usize]as char}else{'='});s.push(if c.len()>2{BASE[(n&63)as usize]as char}else{'='});}s}
 fn unb64(s:&str)->Result<Vec<u8>,String>{let mut out=Vec::new();let mut n=0u32;let mut bits=0;for c in s.bytes(){if c==b'='{break;}if c.is_ascii_whitespace(){continue;}let value=BASE.iter().position(|b|*b==c).ok_or("Invalid embedded image base64")? as u32;n=(n<<6)|value;bits+=6;if bits>=8{bits-=8;out.push((n>>bits)as u8);if out.len()>MAX{return Err("Embedded image is too large".into());}}}Ok(out)}
-#[cfg(test)] mod tests { include!("../tests/unit/clipboard/html.rs"); }
-
 }
 
 pub mod rtf {
@@ -807,6 +804,4 @@ pub fn single_picture(fragment:&ClipboardFragment)->Option<&ClipboardResource>{
     if fragment.table.is_some()||fragment.paragraphs.len()!=1||fragment.paragraphs[0].content.len()!=1{return None;}
     if let Inline::Image(i)=&fragment.paragraphs[0].content[0]{fragment.resources.get(&i.resource)}else{None}
 }
-#[cfg(test)] mod tests { include!("../tests/unit/clipboard/bitmap.rs"); }
 }
-

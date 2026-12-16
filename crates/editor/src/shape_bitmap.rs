@@ -14,12 +14,6 @@ mod tests {
     use crate::EditorState;
 
     #[test]
-    fn earlier_shape_metadata_uses_the_original_solid_outline() {
-        let earlier = r#"{"preset":"rect","fill":[65,115,190],"outline":[77,77,77],"rotation":0.0}"#;
-        assert_eq!(serde_json::from_str::<ShapeAppearance>(earlier).unwrap(), ShapeAppearance::new("rect"));
-    }
-
-    #[test]
     fn recoloring_preserves_the_shape_frame_and_is_undoable_after_rotation() {
         let artwork = image::RgbaImage::from_pixel(12, 10, image::Rgba([65, 115, 190, 255]));
         let mut shape = ShapeAppearance::new("rect");

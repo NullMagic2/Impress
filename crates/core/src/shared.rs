@@ -46,6 +46,3 @@ impl<'a,T:Clone> IntoIterator for &'a mut Shared<Vec<T>> {
     type Item=&'a mut T;type IntoIter=std::slice::IterMut<'a,T>;
     fn into_iter(self)->Self::IntoIter { self.iter_mut() }
 }
-
-#[cfg(test)] #[path = "../tests/unit/shared.rs"] mod tests;
-

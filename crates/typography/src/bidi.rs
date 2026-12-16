@@ -47,5 +47,3 @@ pub fn visual_order(levels: &[u8]) -> Vec<usize> {
     }
     order
 }
-
-#[cfg(test)] #[path = "../tests/unit/bidi.rs"] mod tests;

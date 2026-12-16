@@ -573,7 +573,3 @@ pub fn merge_style_sheets(
     validate_extras(&merged)?;
     Ok(merged)
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/style_tools.rs"]
-mod tests;

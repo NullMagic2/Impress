@@ -1,6 +1,9 @@
 """Check native document scrollbar visibility through a zoom round trip."""
 from pathlib import Path
-exec(compile(Path(__file__).with_name('typst_focus_smoke.py').read_text().split('\nwith tempfile.TemporaryDirectory', 1)[0], __file__, 'exec'), globals())
+import os, subprocess, tempfile, time
+from ui_support import click, exe, key, qa, screenshot, wait, wait_for_window
+from ui_focus import Atspi
+
 
 def horizontal_bars():
     found = []
@@ -27,17 +30,17 @@ with tempfile.TemporaryDirectory(prefix='impress-scrollbars-') as directory:
     log = (qa / 'gui.log').open('w')
     app = subprocess.Popen([exe, path], env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
-        wait_for_window(path.name)
+        wait_for_window(app, wm, path.name)
         key('alt+F10')
         time.sleep(2)
-        wait(lambda: not horizontal_bars(), 'A horizontal scrollbar is visible while the page fits')
+        wait(app, lambda: not horizontal_bars(), 'A horizontal scrollbar is visible while the page fits')
         screenshot().save(qa / 'page-fits.png')
         click((600, 500))
         key(*(['ctrl+plus'] * 14))
-        wait(horizontal_bars, 'Zooming beyond the window did not reveal a horizontal scrollbar')
+        wait(app, horizontal_bars, 'Zooming beyond the window did not reveal a horizontal scrollbar')
         screenshot().save(qa / 'zoomed-overflow.png')
         key(*(['ctrl+minus'] * 14))
-        wait(lambda: not horizontal_bars(), 'The horizontal scrollbar stayed visible after zooming back to fit')
+        wait(app, lambda: not horizontal_bars(), 'The horizontal scrollbar stayed visible after zooming back to fit')
         screenshot().save(qa / 'fit-restored.png')
         print('PASS: the native horizontal scrollbar is hidden at fit, visible at zoom overflow, and hidden again on zoom-out.', flush=True)
     except Exception:

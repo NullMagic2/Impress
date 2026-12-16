@@ -96,9 +96,6 @@ The font catalogue recognizes typographic family names, legacy style-linked
 families, and WWS names. Exact Bold/Italic faces take priority over width fallback,
 so a family such as Neo Aegean can use its Compact Bold face for Bold. Its
 `Neo Aegean Compact` and `Neo Aegean Compact Light` families are selectable too.
-Regression tests use all six actual OTF and TTF faces from Neo Aegean 0.9, including Greek
-shaping. The fonts are test fixtures, not automatically installed or bundled into
-the application executable.
 
 The Ribbon font dropdown uses rounded corners and the surrounding Ribbon colors.
 Its search field has no label and leaves clearance for all four border edges.
@@ -114,9 +111,7 @@ for all twelve supplied font files.
 
 Wrapped justified lines distribute their remaining width across interior spaces,
 including lines requiring more expansion than the line-break optimizer's search
-tolerance. The last line keeps natural spacing. A regression using Neo Aegean
-and the reported Greek sentence checks five widths, margin alignment, last-line
-spacing and complete source-byte preservation.
+tolerance. The last line keeps natural spacing.
 
 ## Editing responsiveness
 
@@ -139,6 +134,3 @@ completed image is checked against a fresh render. Zoom changes clear old tiles.
 
 Saving no longer opens an Export compatibility confirmation dialog. Font resources
 are handled by the typography decoder rather than reported as unsupported images.
-Regression tests export/import embedded Neo Aegean OTF and TTF through native
-and DOCX files, check their original bytes, resolve a document-only family alias,
-shape Greek without missing glyphs, and confirm visible glyph bounds.

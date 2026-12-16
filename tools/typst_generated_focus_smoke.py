@@ -1,6 +1,9 @@
 """Keep the source caret in #block code while clicking and typing on paper."""
 from pathlib import Path
-exec(compile(Path(__file__).with_name('typst_focus_smoke.py').read_text().split('\nwith tempfile.TemporaryDirectory', 1)[0], __file__, 'exec'), globals())
+import os, subprocess, tempfile, time
+from ui_support import click, colour_bbox, exe, key, qa, screenshot, wait, wait_for_window, x
+from ui_focus import Atspi, focused_text
+
 
 def source_view():
     def walk(node):
@@ -50,15 +53,15 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     log = (qa / 'gui.log').open('w')
     app = subprocess.Popen([exe, path], env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
-        wait_for_window(path.name)
+        wait_for_window(app, wm, path.name)
         key('alt+F10')
-        wait(lambda: source_view(), 'Generated source did not open')
+        wait(app, lambda: source_view(), 'Generated source did not open')
         time.sleep(2)
         source = source_view().get_text_iface()
         click((1200, 440))
         parked = initial.index('#block(height:') + 10
         assert source.set_caret_offset(parked)
-        wait(lambda: source.get_caret_offset() == parked, 'Could not park the source caret in block code')
+        wait(app, lambda: source.get_caret_offset() == parked, 'Could not park the source caret in block code')
         preview = (0, 300, 770, 1060)
         blue = (32, 85, 184)
         ink = colour_bbox(screenshot(), (100, 310, 600, 450), (0, 0, 0))
@@ -69,29 +72,29 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
                   (ink[2]+30, (ink[1]+ink[3])//2), (400, 700)]
         for point in points:
             click(point)
-            wait(lambda: (f := focused_text()) and f[0] == 'text' and f[2] <= 5, 'Click did not focus the paper input')
+            wait(app, lambda: (f := focused_text()) and f[0] == 'text' and f[2] <= 5, 'Click did not focus the paper input')
             time.sleep(.3)
             assert source.get_caret_offset() == parked, ('Inactive source caret moved', point, source.get_caret_offset(), parked)
             assert initial.index('a'*12) <= paper_view().get_caret_offset() <= len(initial), 'Paper click placed the active caret in code'
-            wait(lambda: colour_bbox(screenshot(), preview, blue), 'The paper caret is missing')
+            wait(app, lambda: colour_bbox(screenshot(), preview, blue), 'The paper caret is missing')
         click(points[2])
         x('type', '--clearmodifiers', 'XYZ')
         key('ctrl+s')
-        wait(lambda: 'XYZ' in path.read_text(), 'Paper typing did not save')
+        wait(app, lambda: 'XYZ' in path.read_text(), 'Paper typing did not save')
         expected = initial.replace('a'*36+'\n', 'a'*36+'XYZ\n')
         assert path.read_text() == expected, repr(path.read_text())
         time.sleep(1.5)
         assert source.get_caret_offset() == parked, 'Typing/compilation moved the inactive source caret'
         assert focused_text()[2] <= 5, 'Typing/compilation focused the source editor'
         key('ctrl+z', 'ctrl+s')
-        wait(lambda: path.read_text() == initial, 'Paper Undo failed')
+        wait(app, lambda: path.read_text() == initial, 'Paper Undo failed')
         assert source.get_caret_offset() == parked, 'Undo moved the source caret'
         key('ctrl+y', 'ctrl+s')
-        wait(lambda: path.read_text() == expected, 'Paper Redo failed')
+        wait(app, lambda: path.read_text() == expected, 'Paper Redo failed')
         assert source.get_caret_offset() == parked, 'Redo moved the source caret'
         click((1200, 440))
-        wait(lambda: (f := focused_text()) and f[2] > 300, 'Source click failed to transfer focus')
-        wait(lambda: colour_bbox(screenshot(), preview, blue) is None, 'Inactive paper caret stayed visible')
+        wait(app, lambda: (f := focused_text()) and f[2] > 300, 'Source click failed to transfer focus')
+        wait(app, lambda: colour_bbox(screenshot(), preview, blue) is None, 'Inactive paper caret stayed visible')
         screenshot().save(qa / 'independent-source-caret.png')
         print('PASS: generated block source, four paper click positions, typing, compile, Undo/Redo, independent inactive code caret and focus switching.', flush=True)
     except Exception:

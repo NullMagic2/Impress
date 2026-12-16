@@ -98,5 +98,3 @@ pub fn ensure_extension_for_filter(path: &Path, filter_index: i32) -> PathBuf {
         path.with_extension(extension)
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/file_io.rs"] mod tests;

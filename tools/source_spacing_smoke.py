@@ -1,8 +1,10 @@
 """Check automatic spacing restoration in an existing Typst draft on Xvfb.
-Uses the same arguments, dependencies and isolated display as typst_source_smoke.py.
+Uses the same arguments, dependencies and isolated display as typst_focus_smoke.py.
 """
 from pathlib import Path
-exec(compile(Path(__file__).with_name('typst_source_smoke.py').read_text().split('with tempfile.TemporaryDirectory', 1)[0], __file__, 'exec'), globals())
+import io, os, subprocess, tempfile, time
+from ui_support import assert_source, click, copied, exe, key, paste, qa, screenshot, wait, wait_for_window, x
+
 
 def preview_text():
     # A fitted page renders 12 pt text at only 8–10 screen pixels. Upscale
@@ -24,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
     log = (qa / 'gui.log').open('w')
     app = subprocess.Popen([exe, path], env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
-        wait_for_window(path.name); key('alt+F10'); time.sleep(1)
+        wait_for_window(app, wm, path.name); key('alt+F10'); time.sleep(1)
         click((1200, 450)); restored = copied()
         assert 'leading: 0.2em' in restored
         assert 'top-edge: 0.8em' in restored and 'bottom-edge: -0.2em' in restored
@@ -34,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         # copied() selects the entire source; the preview mirrors that
         # selection. Collapse it so OCR inspects plain, unhighlighted text.
         key('Right')
-        wait(lambda: 'FIRST' in preview_text(), 'Existing source preview did not compile')
+        wait(app, lambda: 'FIRST' in preview_text(), 'Existing source preview did not compile')
         screenshot().save(qa / 'existing-draft.png')
         # Paste edited source that omits the spacing rules, as an existing
         # source editor/clipboard operation can do. No Regenerate command.
@@ -45,9 +47,9 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         assert '// handwritten comment' in changed
         key('ctrl+z'); assert_source(restored)
         key('ctrl+y'); assert_source(changed)
-        key('ctrl+s'); wait(lambda: path.read_text() == changed, 'Updated spacing/source did not save')
+        key('ctrl+s'); wait(app, lambda: path.read_text() == changed, 'Updated spacing/source did not save')
         key('Right')
-        wait(lambda: 'AFTER' in preview_text(), 'Font change did not update the preview')
+        wait(app, lambda: 'AFTER' in preview_text(), 'Font change did not update the preview')
         screenshot().save(qa / 'changed-font.png')
         # Save can precede the timer that updates missing source rules.
         # It must freeze normalized source and remain clean after that poll.
@@ -57,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='impress-source-spacing-') as directory:
         try:
             assert owner.stdout.readline().strip() == 'READY'
             x('key', '--clearmodifiers', '--delay', '0', 'ctrl+v', 'ctrl+s')
-            wait(lambda: path.read_text() == restored, 'Immediate Save missed the restored spacing')
+            wait(app, lambda: path.read_text() == restored, 'Immediate Save missed the restored spacing')
         finally:
             owner.terminate(); owner.wait(timeout=5)
         time.sleep(.5)

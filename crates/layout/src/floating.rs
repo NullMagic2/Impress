@@ -505,4 +505,3 @@ fn emit(line:&PreparedLine,x:f32,width:f32,g:&SectionGeometry,pages:&mut[VectorP
     page.hit_regions.extend(line.hit_regions.iter().filter_map(|r|r.translated(x,y).clipped(clip)));
     cursor.y+=line.height;
 }
-#[cfg(test)] #[path = "../tests/unit/floating.rs"] mod tests;

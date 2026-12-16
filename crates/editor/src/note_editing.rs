@@ -109,6 +109,3 @@ impl EditorState {
         }
     }
 }
-
-
-#[cfg(test)] #[path = "../tests/unit/note_editing.rs"] mod tests;

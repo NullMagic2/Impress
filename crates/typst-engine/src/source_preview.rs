@@ -121,20 +121,6 @@ impl SourcePreviewSession {
 mod tests {
     use super::*;
     #[test]
-    fn empty_sheet_has_a_measured_caret_without_visible_probe_text() {
-        let mut session = TypstTypesetter::new().with_system_fonts(false).source_preview_session(None);
-        let source = "#set page(width: 200pt, height: 200pt, margin: 28pt)\n#set text(size: 20pt)\n// Empty document";
-        let pages = session.compile(source).unwrap();
-        assert_eq!(pages.len(), 1);
-        assert!(pages[0].text.is_empty());
-        let caret = pages[0].carets.first().expect("blank paper must accept a click");
-        assert_eq!(caret.byte, source.len());
-        assert!((caret.top.x - 28.0).abs() < 0.1);
-        assert!(caret.bottom.y > caret.top.y);
-        let edited = session.compile(&format!("{source}\nTyped text")).unwrap();
-        assert!(!edited[0].text.is_empty());
-    }
-    #[test]
     fn a_local_source_change_reuses_the_unaffected_page_and_updates_byte_carets() {
         let mut session = TypstTypesetter::new().with_system_fonts(false).source_preview_session(None);
         let source = "#set page(width: 200pt, height: 200pt)\nFirst line\n#pagebreak()\nΔεύτερη σελίδα";

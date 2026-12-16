@@ -186,6 +186,3 @@ fn terminal_penalty(items: &[LineItem]) -> (i32, bool) {
         _ => (0, false),
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/break_lines.rs"] mod tests;
-

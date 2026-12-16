@@ -775,15 +775,6 @@ impl<'a> SectionGeometry<'a> {
         }
     }
 
-    /// One full-width column; for tests that build geometry by hand.
-    #[cfg(test)]
-    fn single_column(page_width: f32, page_height: f32, content_left: f32, content_top: f32, content_bottom: f32, width: f32) -> Self {
-        let mut column_widths = [0.0; MAX_COLUMNS];
-        column_widths[0] = width;
-        Self { paint: PagePaint::default(), note_reserves: &[], page_width, page_height, content_left, content_top, first_top: content_top, content_bottom,
-            column_count: 1, column_width: width, column_lefts: [0.0; MAX_COLUMNS], column_widths, column_separator: false }
-    }
-
     fn page(&self, index: usize, background: bool) -> VectorPage {
         let has_paint = self.paint.contains(index);
         let mut page = new_page(self.page_width, self.page_height, background && has_paint);
@@ -4037,10 +4028,6 @@ fn shading_color(fill: &str, format: &BTreeMap<String, String>) -> Option<Color>
 
 #[cfg(test)] #[path = "../tests/unit/lib.rs"] mod tests;
 
-#[cfg(test)]
-#[path="../../../test-support/ligature_font.rs"] mod ligature_fixture;
-#[cfg(test)] #[path = "../tests/unit/lib/ligature_tests.rs"] mod ligature_tests;
-
 // Tabs resolve in logical LTR coordinates. Mixed-direction tab layout is
 // rejected until BiDi tab stops can be positioned against the visual order.
 fn tab_gap_with_decimal(x:f32,following:f32,decimal_prefix:f32,props:&model::ParagraphProperties)->Result<(f32,model::TabLeader),LayoutError>{
@@ -4083,13 +4070,3 @@ fn align_tabs(tokens:&mut[InlineToken],source:&str,props:&model::ParagraphProper
         x+=token_advance(t,i+1==len,0.0,1.0);}
     if x>width+1.0{return Err(LayoutError::RenderPreparation("Tab-aligned text exceeds the available line after shaping; reduce its text or tab position".into()));}Ok(())
 }
-
-#[cfg(test)] #[path = "../tests/unit/lib/header_footer_tests.rs"] mod header_footer_tests;
-
-
-#[cfg(test)] #[path = "../tests/unit/bounds_tests.rs"] mod bounds_tests;
-
-
-
-
-#[cfg(test)] #[path = "../tests/unit/theme_fields.rs"] mod theme_fields;

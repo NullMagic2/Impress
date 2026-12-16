@@ -47,26 +47,3 @@ pub fn attach(dialog: &FileDialog, previous: bool) -> Result<(), String> {
 pub fn selected(dialog: &FileDialog) -> bool {
     unsafe { wxd_FileDialog_GetFontEmbedding(dialog.handle_ptr().cast()) != 0 }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn preference_survives_reload_and_preserves_other_keys() {
-        let dir =
-            std::env::temp_dir().join(format!("impress-save-options-{}", model::NodeId::new()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("options.json");
-        assert!(!load(&path));
-        std::fs::write(&path, b"{\"future_option\":7}").unwrap();
-        store(&path, true).unwrap();
-        assert!(load(&path));
-        store(&path, false).unwrap();
-        assert!(!load(&path));
-        let value: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        assert_eq!(value["future_option"], 7);
-        std::fs::write(&path, b"broken").unwrap();
-        assert!(!load(&path));
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-}

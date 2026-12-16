@@ -95,8 +95,8 @@ def validate(lexical=False):
     for rust in rust_files:
         for path in re.findall(r'include_(?:bytes|str)!\(\s*"([^"]+)"', rust.read_text(encoding='utf-8')):
             assert (rust.parent/path).is_file(), (rust, path)
-    assert not [f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts and not f.is_relative_to(ROOT/'crates/typography/tests/fixtures') and f.suffix.lower() in ('.ttf','.otf','.woff','.woff2','.ttc')]
-    results.append(f'{len(assets)} embedded PNG assets have valid headers and dimensions; no font binaries outside typography test fixtures')
+    assert not [f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts and f.suffix.lower() in ('.ttf','.otf','.woff','.woff2','.ttc')]
+    results.append(f'{len(assets)} embedded PNG assets have valid headers and dimensions; no bundled font binaries')
 
     main = (APP/'src/main.rs').read_text()
     assert 'include_xrc!("../ui/main.xrc", MainUi)' in main

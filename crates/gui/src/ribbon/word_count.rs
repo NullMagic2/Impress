@@ -107,5 +107,3 @@ impl State {
         }
     }
 }
-
-#[cfg(test)] #[path = "../../tests/unit/ribbon/word_count.rs"] mod tests;

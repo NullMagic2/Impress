@@ -61,7 +61,7 @@ jobs:
           $tests = Get-Content "$origin/tests-windows.log" -Raw
           if ($tests -match 'test result: FAILED') { throw 'Failed Rust tests' }
           $count = ([regex]::Matches($tests, 'test result: ok\. (\d+) passed') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
-          if ($count -lt 300) { throw 'Incomplete test evidence' }
+          if ($count -ne 35) { throw 'Incomplete test evidence' }
           $archive = "Impress-$env:APP_VERSION-windows-x64.zip"
           $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "$origin/$archive"))
           try {

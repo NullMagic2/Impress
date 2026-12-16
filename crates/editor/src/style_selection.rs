@@ -120,5 +120,3 @@ fn sample_paragraph(mut p:ParagraphProperties)->ParagraphProperties {
     p.keep_with_next.get_or_insert(false);p.keep_lines_together.get_or_insert(false);p.page_break_before.get_or_insert(false);p.widow_control.get_or_insert(true);
     p.tabs.get_or_insert_with(Vec::new);p.default_tab_mm.get_or_insert(model::DEFAULT_TAB_INTERVAL_MM);p
 }
-
-#[cfg(test)] #[path = "../tests/unit/style_selection.rs"] mod tests;

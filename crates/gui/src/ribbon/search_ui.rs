@@ -98,4 +98,3 @@ fn step_index(entries:&[navigation::Entry],cursor:Option<usize>,selection:Option
  }
  Some(if forward{0}else{entries.len()-1})
 }
-#[cfg(test)] #[path = "../../tests/unit/ribbon/search_ui.rs"] mod tests;

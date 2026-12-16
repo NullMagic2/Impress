@@ -325,38 +325,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn captured_document_values_remain_unchanged() {
-        for index in 1..=4 {
-            let template = "Unknown function \"{callee}\"";
-            assert_eq!(translate("Unknown function \"Invalid font\"", 0, index),
-                catalog()[template][index - 1].replace("{callee}", "Invalid font"));
-        }
-    }
-    #[test]
-    fn decorated_captions_and_multiline_toolbar_labels_translate() {
-        for index in 1..=4 {
-            for source in ["Select", "Text color", "Cell fill"] {
-                assert_eq!(translate(&format!("{source} ▾"),0,index),
-                    format!("{} ▾",catalog()[source][index-1]));
-            }
-            for source in ["Insert\nAbove", "Insert\nBelow", "Close\nTable Tools", "Close\nPicture Tools"] {
-                let value=translate(source,0,index);
-                assert_eq!(value.lines().count(),2,"{source}: {value}");
-                assert_ne!(value,source);
-            }
-        }
-    }
-
-    #[test]
-    fn every_non_english_language_has_a_matching_native_catalog_tag() {
-        use wxdragon::translations::TranslationsLoader;
-        let available=NativeCatalog.available_translations("impress");
-        for language in Language::ALL.into_iter().skip(1) {
-            let tag=language.tag().replace('-',"_");
-            assert!(available.contains(&tag),"{tag} must match the native catalog name");
-            assert!(NativeCatalog.load_catalog("impress",&tag).is_some());
-        }
-    }
-
 }

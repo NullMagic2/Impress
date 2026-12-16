@@ -300,5 +300,3 @@ fn distance_to_rect(rect: Rect, p: Point) -> f32 {
     let dy = if p.y < rect.y { rect.y - p.y } else if p.y > rect.max_y() { p.y - rect.max_y() } else { 0.0 };
     (dx * dx + dy * dy).sqrt()
 }
-
-#[cfg(test)] #[path = "../tests/unit/viewport.rs"] mod tests;

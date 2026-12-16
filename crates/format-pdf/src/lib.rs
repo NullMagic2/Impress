@@ -202,5 +202,3 @@ impl DocumentFormat for PdfFormat {
         Err(FormatError::Unsupported { format: "PDF", feature: "saving; use Export PDF".into() })
     }
 }
-
-#[cfg(test)] #[path = "../tests/unit/lib.rs"] mod tests;

@@ -116,6 +116,3 @@ pub fn resizing(mut rect: Rect, margins: Rect, tolerance: f32, proportional: boo
         margins,
     }
 }
-#[cfg(test)]
-#[path = "../tests/unit/table_snap.rs"]
-mod tests;

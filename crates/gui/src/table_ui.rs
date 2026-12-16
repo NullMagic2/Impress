@@ -993,5 +993,3 @@ fn drag_offset(state: &CanvasState, table: &NodeId, drag: &TableDrag, old: model
         page_delta: old.page_delta + page as i32 - drag.start_page as i32,
     })
 }
-
-#[cfg(test)] #[path="../tests/unit/table_drag_snap.rs"] mod snap_tests;

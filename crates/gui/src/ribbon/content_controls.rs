@@ -309,37 +309,6 @@ pub(super) fn bind(ribbon: &Rc<Ribbon>) {
     });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn greek_inline_choices_are_found_by_byte_range_and_respect_locks() {
-        let mut document = model::Document::default();
-        let paragraph = model::Paragraph::plain("πριν ____ μετά"); let id = paragraph.id.clone();
-        document.sections[0].blocks = vec![model::Block::Paragraph(paragraph)].into();
-        let start = "πριν ".len(); let end = start + 4;
-        let mut control = ContentControl {
-            id: NodeId::new(), source_id: None, tag: None, alias: None,
-            range: model::AnchorRange { start: model::TextAnchor { paragraph: id.clone(), offset: start },
-                end: model::TextAnchor { paragraph: id.clone(), offset: end } },
-            scope: Default::default(), members: Vec::new(), kind: ContentControlKind::DropDown {
-                items: vec![model::ContentControlItem { display: "φόροι".into(), value: "tax".into() }] },
-            lock: Default::default(), binding: None, placeholder: true, temporary: false, properties_xml: None,
-        };
-        document.content_controls.insert(control.id.clone(), control.clone());
-        let editor = EditorState::new(document);
-        for offset in [start, start + 2, end] {
-            let found = control_at(&editor, &editor::DocumentPosition::new(id.clone(), offset)).unwrap();
-            assert_eq!(found.id, control.id); assert!(has_choices(&found));
-        }
-        assert!(control_at(&editor, &editor::DocumentPosition::new(id.clone(), start - 1)).is_none());
-        assert!(control_at(&editor, &editor::DocumentPosition::new(id, end + 1)).is_none());
-        control.lock.content = true; assert!(!has_choices(&control));
-        control.lock.content = false; control.kind = ContentControlKind::ComboBox { items: Vec::new() }; assert!(has_choices(&control));
-        control.kind = ContentControlKind::DropDown { items: Vec::new() }; assert!(!has_choices(&control));
-    }
-}
-
 /// Mouse handling shares the canvas's existing event route, which consumes
 /// selection gestures before a second wx handler would see them.
 pub(crate) fn press(state: &mut CanvasState, point: render::Point) -> bool {

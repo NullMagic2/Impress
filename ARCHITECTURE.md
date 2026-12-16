@@ -104,7 +104,6 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |   |   |   `-- omml.rs              Office Math equation translation.
 |   |   `-- tests/
 |   |       |-- roundtrip.rs            DOCX import/export round trips.
-|   |       |-- equation_roundtrip.rs   OMML equation round trips.
 |   |       `-- fixtures/
 |   |           |-- README.md           What the fixture covers.
 |   |           `-- mixed.docx          Mixed-content DOCX sample.
@@ -115,7 +114,6 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |   |   |   |-- lexer.rs             RTF tokenization.
 |   |   |   |-- reader.rs            RTF to core document.
 |   |   |   `-- writer.rs            Core document to RTF.
-|   |   `-- tests/roundtrip.rs       Unicode and escaping round trips.
 |   |-- format-pdf/                  PDF conversion, as Word's: an editable document that keeps as much of the PDF as it can.
 |   |   |-- Cargo.toml               Package manifest.
 |   |   |-- src/
@@ -163,8 +161,7 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |   |   |   |-- line_fitting.rs      Fitting shaped lines to widths.
 |   |   |   |-- floating.rs          Anchored picture/text-box placement and text wrapping.
 |   |   |   |-- object_scene.rs      Typed picture, text-box and embedded-object hit regions.
-|   |   |   |-- references.rs        Footnotes, fields, headings and reference placement.
-|   |   |   `-- bounds_tests.rs      Layout bounds regression tests.
+|   |   |   `-- references.rs        Footnotes, fields, headings and reference placement.
 |   |   `-- examples/
 |   |       |-- bounds_bench.rs      Damage-bounds timing on the build machine.
 |   |       |-- incremental_bench.rs Full versus incremental layout timing.
@@ -189,7 +186,7 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |   |   |   |-- pdf.rs               Vector PDF writing.
 |   |   |   |-- raster.rs            Raster bands for printing/output.
 |   |   |   `-- links.rs             Link annotation collection.
-|   |   `-- examples/smoke_pdf.rs    Writes a sample PDF.
+|   |   `-- tests/unit/pdf.rs        PDF export verification.
 |   `-- gui/                         Desktop executable and platform integration.
 |       |-- Cargo.toml               Package manifest (binary `impress`).
 |       |-- build.rs                 Windows executable manifest and icon resources.
@@ -310,8 +307,6 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |-- vendor/
 |   |-- pdf-extract/                 pdf-extract 0.12.1 (MIT), patched to report fonts, colours and pictures; see IMPRESS_CHANGES.md.
 |   `-- wxdragon-sys/                wxdragon-sys 0.9.22 (MIT OR Apache-2.0); its build fixes wxWidgets' Wayland pointer handling; see IMPRESS_CHANGES.md.
-|-- test-support/                    Inputs shared by Rust tests.
-|   `-- ligature_font.rs             Builds a tiny original OpenType face in memory.
 |-- tools/                           Generators and development checks (Python 3 + Pillow).
 |   |-- import_yaru_icons.py         Yaru icon import: SVGs, PNGs, sprite, overview, dispatch table.
 |   |-- render_mock_icons/           Small resvg program that rasterizes SVG icons.
@@ -333,13 +328,12 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 |   |-- xrc_preview.py               XRC-to-HTML dialog preview.
 |   |-- xrc_sizer_checks.py          XRC sizer alignment rules.
 |   |-- sync_clipboard_reference.py  HTML clipboard reference synchronization.
-|   |-- ligature_fixture_oracle.py   Python transcription of the ligature test font.
 |   |-- validate_ribbon.py           Ribbon resource and static checks.
-|   `-- tests/                       Interface, asset, metrics and source-contract checks (`test_*.py`, `support.py`).
+|   `-- tests/                       Ribbon layout check.
 `-- target/                          Cargo build cache; never packaged.
 ```
 
-Each crate's unit tests are in `crates/<crate>/tests/unit/`, mirroring `src/`, and are included by the source file they test; integration tests are the other files in `crates/<crate>/tests/`.
+See [Building Impress](docs/BUILDING.md#checks) for the 50 automated cases. Rust unit tests live beside their modules or under `tests/unit/`. Integration tests live directly under each crate’s `tests/` directory.
 
 ## Ownership rules
 

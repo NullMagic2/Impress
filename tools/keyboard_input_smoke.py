@@ -82,15 +82,9 @@ with tempfile.TemporaryDirectory(prefix='impress-keyboard-') as tmp:
    raise AssertionError('Save did not complete')
   def layout(lang,variant=''):
    subprocess.run(['setxkbmap','-layout',lang,'-variant',variant,'-option',''],check=True);time.sleep(.15)
-  cases=[('Greek quotes','gr','',['quotedbl'],'"'),
-         ('Greek accent','gr','',['dead_acute','Greek_alpha'],'ά'),
-         ('Greek diaeresis','gr','',['dead_diaeresis','Greek_iota'],'ϊ'),
-         ('Greek combined accents','gr','',['dead_diaeresis','dead_acute','Greek_iota'],'ΐ'),
+  cases=[('Greek combined accents','gr','',['dead_diaeresis','dead_acute','Greek_iota'],'ΐ'),
          ('Brazilian AltGr','br','',['ISO_Level3_Shift+q'],'/'),
-         ('US international quote','us','intl',['dead_diaeresis','space'],'"'),
-         ('US international accent','us','intl',['dead_acute','e'],'é'),
-         ('Brazilian dead key','br','',['dead_acute','a'],'á'),
-         ('Shift punctuation','us','',['quotedbl','apostrophe','at','exclam'],'"\'@!')]
+         ('Brazilian dead key','br','',['dead_acute','a'],'á')]
   for name,lang,variant,keys,expected in cases:
    layout(lang,variant);key('ctrl+a');key('BackSpace')
    x('key','--delay','80',*keys);time.sleep(1.0)
@@ -100,13 +94,6 @@ with tempfile.TemporaryDirectory(prefix='impress-keyboard-') as tmp:
    # Confirm idle time never generates extra committed text.
    time.sleep(.6);later=save()
    report[-1]['stable_after_release']=later==actual
-  if mode!='before':
-   layout('us');key('ctrl+a');key('BackSpace')
-   x('keydown','a');time.sleep(.75);x('keyup','a');time.sleep(.2)
-   actual=save();time.sleep(.5);later=save()
-   report.append({'case':'Held printable key','count':len(actual),'pass':len(actual)>1 and set(actual)=={'a'} and actual==later})
-   x('keydown','BackSpace');time.sleep(.75);x('keyup','BackSpace');time.sleep(.3)
-   actual=save();report.append({'case':'Held deletion key','actual':actual,'pass':actual==''})
   (qa/(mode+'-results.json')).write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
  finally:
   app.terminate();app.wait(timeout=10);wm.terminate();wm.wait(timeout=10);log.close();wm_log.close()

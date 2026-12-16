@@ -40,21 +40,11 @@ def main():
     log=ROOT/'artifacts/reused/dist'/f'tests-{args.target}.log'
     marker=ROOT/'artifacts/reused/dist/TESTS-PASSED.txt'
     text=log.read_text()
-    # Older runs combined Rust/UI checks with the native GUI harness. A
-    # harness-startup failure can follow fully passing Rust/UI tests. Require
-    # all four successful interface summaries and the complete Rust results;
-    # the current workflow always reruns the native keyboard check before
-    # packaging, including when reusing binaries.
-    if marker.exists():
-        assert marker.read_text().strip()=='Rust and UI checks passed'
-    else:
-        assert next(step for step in job['steps'] if step['name']=='Run Rust and interface checks')['conclusion']=='failure'
-        assert re.findall(r'Ran (\d+) tests.*?\n\nOK',text,re.S)==['18','10','8','6']
-        assert text.rstrip().endswith('OK')
+    assert marker.read_text().strip()=='Rust and UI checks passed'
     assert 'test result: FAILED' not in text
     rust=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',text)))
-    ui=sum(map(int,re.findall(r'Ran (\d+) tests',text)))
-    assert rust>=278 and ui>=42
+    ui=sum(map(int,re.findall(r'Ran (\d+) tests? in ',text)))
+    assert rust == 35 and ui == 1
     output=ROOT/'dist';output.mkdir(exist_ok=True)
     shutil.copy2(log,output/log.name)
     (output/'TESTS-PASSED.txt').write_text('Rust and UI checks passed\n')

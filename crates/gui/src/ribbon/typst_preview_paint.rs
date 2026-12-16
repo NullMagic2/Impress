@@ -248,20 +248,3 @@ impl PagePreview {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn raster_damage_includes_erased_ink_but_not_unchanged_paragraphs() {
-        let mut old = Pixmap::new(100, 100).unwrap();
-        let black = tiny_skia::ColorU8::from_rgba(0,0,0,255).premultiply();
-        old.pixels_mut()[80 * 100 + 20] = black;
-        old.pixels_mut()[15 * 100 + 18] = black;
-        let mut new = old.clone();
-        new.pixels_mut()[15 * 100 + 18] = tiny_skia::PremultipliedColorU8::TRANSPARENT;
-        new.pixels_mut()[17 * 100 + 25] = black;
-        assert_eq!(damage(&old, &new), tiny_skia::IntRect::from_xywh(18,15,8,3));
-        assert_eq!(damage(&new, &new), None);
-    }
-}

@@ -119,5 +119,3 @@ pub fn decode_raster_cached(encoded: &[u8]) -> Result<Arc<RasterImage>, RasterEr
     }
     Ok(image)
 }
-
-#[cfg(test)] #[path = "../tests/unit/raster.rs"] mod tests;

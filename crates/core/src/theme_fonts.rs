@@ -322,7 +322,3 @@ fn character_script(character: char) -> Option<&'static str> {
         _ => return None,
     })
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/theme_fonts.rs"]
-mod tests;

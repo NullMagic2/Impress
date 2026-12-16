@@ -34,5 +34,3 @@ pub(crate) fn user_data_dir() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
     Some(base.join("impress"))
 }
-
-#[cfg(test)] #[path = "../tests/unit/data_dir.rs"] mod tests;

@@ -29,7 +29,7 @@ if (-not $crt) { throw 'The Visual C++ x64 redistributable directory was not fou
 Get-ChildItem $crt.FullName -Filter '*.dll' -File | Copy-Item -Destination $stage
 foreach ($name in @('LICENSE', 'README.md', 'HISTORY.md')) { Copy-Item $name $stage }
 $licenses = Join-Path $stage 'licenses'
-foreach ($folder in @('vendor', 'crates/gui/assets', 'crates/typography/tests/fixtures')) {
+foreach ($folder in @('vendor', 'crates/gui/assets')) {
     Get-ChildItem $folder -Recurse -File | Where-Object Name -Match 'LICENSE|COPYRIGHT|COPYING|YARU_ICONS' | ForEach-Object {
         $relative = [IO.Path]::GetRelativePath($root, $_.FullName)
         $target = Join-Path $licenses $relative

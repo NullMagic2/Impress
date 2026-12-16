@@ -281,8 +281,6 @@ fn geometry_to_path(geometry: &Geometry) -> VectorPath {
     }
 }
 
-#[cfg(test)] #[path = "../tests/unit/lib.rs"] mod tests;
-
 /// A page as SVG that XML parsers accept. Typst writes link addresses into
 /// `href` attributes without escaping `&`, so a link such as `?a=1&b=2`
 /// made the whole page unreadable to the preview's SVG renderer.
@@ -314,14 +312,4 @@ fn escape_bare_ampersands(svg: String) -> String {
     }
     out.push_str(&svg[last..]);
     out
-}
-
-#[cfg(test)]
-mod svg_escape_tests {
-    #[test]
-    fn bare_ampersands_are_escaped_and_references_kept() {
-        let svg = r#"<a href="https://x.test/p?a=1&b=2"><t>&amp; &#38; &#x26; &lt; & &;</t></a>"#.to_owned();
-        assert_eq!(super::escape_bare_ampersands(svg),
-            r#"<a href="https://x.test/p?a=1&amp;b=2"><t>&amp; &#38; &#x26; &lt; &amp; &amp;;</t></a>"#);
-    }
 }

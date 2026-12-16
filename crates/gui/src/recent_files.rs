@@ -113,7 +113,3 @@ pub fn remember(path: &Path) -> Result<(), String> {
     history.remember(path)?;
     history.store(&settings)
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/recent_files.rs"]
-mod tests;

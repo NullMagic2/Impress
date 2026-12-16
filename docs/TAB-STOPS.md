@@ -20,4 +20,4 @@ Native documents preserve all paragraph tab settings. DOCX preserves explicit al
 
 The tab-type selector returns focus to the document after a click, so typing and Tab continue immediately. Decimal tabs include a dot to distinguish their marker from Center tabs. The selector chooses the type of the next stop; click a position in the ruler to place it.
 
-The native ruler regression can be run with `GDK_SCALE=2` on a 3198×2300 Xvfb display using `tools/ruler_style_smoke.py`, passing the built Impress executable and a temporary output directory. It checks inherited styles plus direct indents, moving a center tab, saved DOCX properties, same-style paragraph isolation and Undo/Redo, and captures the rulers while moving between paragraph styles.
+Run `cargo test -p gui --bin Impress indent_arrows_keep_the_paragraphs_device_pixel_positions` to check indent alignment.
