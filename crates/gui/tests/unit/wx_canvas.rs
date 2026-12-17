@@ -59,15 +59,8 @@ fn an_edit_recomposes_only_its_damaged_area_and_still_matches_a_full_repaint() {
     renderer.composed_pixels = 0.0;
     frame(&mut renderer, &typing_page(5), &viewport, &overlay);
     assert!(renderer.composed_pixels >= 1200.0 * 1000.0);
-}
 
-#[test]
-fn an_edit_or_zoom_is_never_shown_half_rasterized_however_short_the_budget() {
-    let mut renderer = WxCanvasRenderer::default();
-    let mut viewport = ViewportState::default();
-    viewport.viewport_px = Size::new(1200.0, 1000.0);
-    let overlay = CanvasOverlay::default();
-    frame(&mut renderer, &typing_page(20), &viewport, &overlay);
+    // Check that a subsequent edit and zoom also match a cold repaint.
     // A slow machine: no time at all for tiles within a frame.
     renderer.budget = Some(Duration::ZERO);
     let doc = typing_page(60);

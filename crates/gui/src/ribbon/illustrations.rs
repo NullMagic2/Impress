@@ -1,10 +1,12 @@
 //! Chart wizard. Keep edits local until Insert or Apply, including pasted data.
+use super::dialog_controls::{at, caption};
+use super::dialog_skin as ui;
 use super::*;
-use super::dialog_controls::{at,button,caption,mark};
+mod controls;
 use crate::i18n::text;
 use render::chart::{Chart, Kind, MAX_ROWS, MAX_SERIES, swatch};
 use wxdragon::{
-    Bitmap,
+    BrushStyle, DeviceContext, PenStyle,
     dialogs::DialogBuilder,
     event::{EventType, WxEvtHandler, window_events::WindowEvents},
     id::ID_CANCEL,
@@ -16,8 +18,8 @@ use wxdragon::{
 mod examples;
 mod plot;
 use examples::{NAMES, PRESETS, TYPES};
-const FIELD_WIDTH: i32 = 356;
-const SIDE: i32 = 400;
+const FIELD_WIDTH: i32 = 341;
+const SIDE: i32 = 394;
 const STEPS: [&str; 3] = ["Chart type", "Data", "Design"];
 const NEW: usize = 0;
 const DATA: usize = 1;
@@ -98,45 +100,6 @@ fn run(ribbon: &Ribbon, original: Option<(NodeId, Chart)>) -> Result<(), String>
     }
 }
 
-fn icon(button: Button, svg: &str, position: ButtonBitmapPosition) {
-    let Ok(tree) = resvg::usvg::Tree::from_str(svg, &Default::default()) else {
-        return;
-    };
-    let size = tree.size().to_int_size();
-    let scale = button.from_dip_int(100) as f32 / 100.;
-    let Some(mut pix) = tiny_skia::Pixmap::new(
-        (size.width() as f32 * scale).round() as u32,
-        (size.height() as f32 * scale).round() as u32,
-    ) else {
-        return;
-    };
-    resvg::render(
-        &tree,
-        tiny_skia::Transform::from_scale(scale, scale),
-        &mut pix.as_mut(),
-    );
-    if let Some(b) = Bitmap::from_rgba(
-        &picture_shapes::straight_rgba(&pix),
-        pix.width(),
-        pix.height(),
-    ) {
-        button.set_bitmap(&b, position)
-    }
-}
-fn dots(b: Button, colors: &[render::chart::Color]) {
-    let mut s = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="18">"#,
-        colors.len() * 18
-    );
-    for (i, &c) in colors.iter().enumerate() {
-        s += &format!(
-            r#"<circle cx="{}" cy="9" r="7" fill="{}" stroke="gray" stroke-opacity=".25"/>"#,
-            i * 18 + 9,
-            plot::hex(c)
-        )
-    }
-    icon(b, &(s + "</svg>"), ButtonBitmapPosition::Left)
-}
 struct Wizard {
     dialog: Dialog,
     pages: [ScrolledWindow; 3],
@@ -160,6 +123,7 @@ struct Wizard {
     color_heading: StaticText,
     colors: Vec<Button>,
     reset: Button,
+    divider: Panel,
     checks: [CheckBox; 3],
     back: Button,
     next: Button,
@@ -175,92 +139,85 @@ impl Wizard {
                 "Insert chart"
             }),
         )
+        .with_style(wxdragon::dialogs::DialogStyle::from_bits_retain(
+            wxdragon::widgets::panel::PanelStyle::BorderNone.bits(),
+        ))
         .build();
         let p = theme::palette();
-        p.surface(&dialog);
+        dialog.set_background_color(theme::wx(p.edge));
+        p.label(&dialog);
         let area =
             wxdragon::display::Display::from_window(&ribbon.ui.main_frame).map(|d| d.client_area());
         let (w, h) = area
             .map(|a| {
                 let scale = dialog.from_dip_int(100).max(1);
                 (
-                    (a.width * 100 / scale - 30).clamp(720, 1120),
-                    (a.height * 100 / scale - 88).clamp(390, 660),
+                    (a.width * 100 / scale - 24).clamp(720, 1140),
+                    (a.height * 100 / scale - 24).clamp(390, 722),
                 )
             })
             .unwrap_or((1000, 630));
         dialog.set_client_size(dialog.from_dip(Size::new(w, h)));
-        let step_w = 144.min((w - 20) / 3);
-        let steps = std::array::from_fn(|i| {
-            let b = button(
-                &dialog,
-                "",
-                (w - step_w * 3) / 2 + i as i32 * step_w,
-                12,
-                step_w - 6,
-                36,
-            );
-            b.set_label(&format!("{}   {}", i + 1, text(STEPS[i])));
-            b
-        });
+        let head = (h / 9).clamp(54, 75);
+        let foot = (h / 9).clamp(52, 74);
+        let body = h - head - foot;
+        let steps = controls::header(dialog, w, head, editing);
         let pages = std::array::from_fn(|_| {
             let page = ScrolledWindow::builder(&dialog)
                 .with_style(ScrolledWindowStyle::VScroll)
                 .build();
             p.surface(&page);
-            at(&page, 0, 60, SIDE, h - 123);
+            at(&page, 1, head, SIDE - 1, body);
             page
         });
         let gallery = pages[NEW];
-        caption(&gallery, "Chart type", 18, 13, FIELD_WIDTH, true);
-        caption(
+        caption(&gallery, "Chart type", 26, 24, FIELD_WIDTH, true);
+        ui::label(
             &gallery,
             "Select a chart to preview an example.",
-            18,
-            44,
-            FIELD_WIDTH,
+            (26, 57, FIELD_WIDTH, 32),
+            10,
             false,
         );
-        let tiles = TYPES
-            .iter()
-            .enumerate()
-            .map(|(i, &(kind, key, _, pal))| {
-                let b = button(
+        let tiles = (0..TYPES.len())
+            .map(|i| {
+                controls::button(
                     &gallery,
-                    key,
-                    18 + (i % 3) as i32 * 121,
-                    78 + (i / 3) as i32 * 117,
-                    113,
-                    108,
-                );
-                icon(b, &examples::icon(kind, pal), ButtonBitmapPosition::Top);
-                b
+                    (
+                        26 + (i % 3) as i32 * 117,
+                        92 + (i / 3) as i32 * 122,
+                        107,
+                        111,
+                    ),
+                )
             })
             .collect();
         let hint = caption(
             &gallery,
             "Change the sample values in Data, then customize colors in Design.",
-            18,
-            446,
+            26,
+            468,
             FIELD_WIDTH,
             false,
         );
         hint.wrap(gallery.from_dip_int(FIELD_WIDTH));
-        at(&hint, 18, 446, FIELD_WIDTH, 68);
+        hint.set_foreground_color(theme::wx(ui::muted()));
+        at(&hint, 26, 468, FIELD_WIDTH, 70);
         let data = pages[DATA];
-        caption(&data, "Edit data", 18, 12, FIELD_WIDTH, true);
+        caption(&data, "Edit data", 26, 24, FIELD_WIDTH, true);
         let help = caption(
             &data,
             "Edit the first row to rename fields. Paste a spreadsheet with its column headings.",
-            18,
-            47,
+            26,
+            55,
             FIELD_WIDTH,
             false,
         );
         help.wrap(data.from_dip_int(FIELD_WIDTH));
-        at(&help, 18, 47, FIELD_WIDTH, 62);
+        help.set_foreground_color(theme::wx(ui::muted()));
+        at(&help, 26, 55, FIELD_WIDTH, 60);
         let grid = Grid::builder(&data).with_rows(2).with_cols(2).build();
-        at(&grid, 18, 110, FIELD_WIDTH, 274);
+        at(&grid, 26, 119, FIELD_WIDTH, 274);
         grid.set_name("chart_data");
         grid.hide_col_labels();
         grid.hide_row_labels();
@@ -279,47 +236,52 @@ impl Wizard {
         .iter()
         .enumerate()
         .map(|(i, key)| {
-            button(
+            ui::action(
                 &data,
                 key,
-                18 + 181 * (i % 2) as i32,
-                395 + 40 * (i / 2) as i32,
-                174,
-                34,
+                ui::Kind::Outline,
+                "",
+                (
+                    26 + 175 * (i % 2) as i32,
+                    406 + 41 * (i / 2) as i32,
+                    166,
+                    35,
+                ),
             )
         })
         .collect();
         let design = pages[DESIGN];
-        caption(&design, "Chart design", 18, 8, FIELD_WIDTH, true);
+        caption(&design, "Chart design", 26, 26, FIELD_WIDTH, true);
         let field = |key: &str, y| {
-            caption(&design, key, 18, y, FIELD_WIDTH, false);
-            let f = TextCtrl::builder(&design).build();
-            f.set_name(&text(key));
-            at(&f, 18, y + 23, FIELD_WIDTH, 34);
-            p.surface(&f);
-            f
+            caption(&design, key, 26, y, FIELD_WIDTH, false);
+            ui::field(&design, key, 26, y + 23, FIELD_WIDTH, false)
         };
-        let title = field("Title", 42);
-        let subtitle = field("Subtitle", 106);
-        caption(&design, "Color palette", 18, 174, FIELD_WIDTH, false);
-        let palettes = PRESETS
-            .iter()
-            .enumerate()
-            .map(|(i, key)| {
-                let b = button(
+        let title = field("Title", 65);
+        let subtitle = field("Subtitle", 141);
+        crate::gtk_native::style_manager(&dialog, &title, "", ui::accent());
+        caption(&design, "Color palette", 26, 217, FIELD_WIDTH, false);
+        let palettes = (0..PRESETS.len())
+            .map(|i| {
+                controls::button(
                     &design,
-                    key,
-                    18 + 181 * (i % 2) as i32,
-                    199 + 38 * (i / 2) as i32,
-                    174,
-                    33,
-                );
-                dots(b, &[swatch(i, 0), swatch(i, 1), swatch(i, 2)]);
-                b
+                    (
+                        26 + 175 * (i % 2) as i32,
+                        239 + 40 * (i / 2) as i32,
+                        166,
+                        34,
+                    ),
+                )
             })
             .collect();
-        let color_heading = caption(&design, "Series colors", 18, 327, 175, false);
-        let reset = button(&design, "Reset colors", 199, 319, 174, 32);
+        let color_heading = caption(&design, "Series colors", 26, 368, 177, false);
+        let reset = ui::action(
+            &design,
+            "Reset colors",
+            ui::Kind::Plain,
+            ui::RESET,
+            (201, 361, 166, 31),
+        );
+        let divider = ui::panel(&design, (26, 444, FIELD_WIDTH, 1), p.edge);
         let checks = std::array::from_fn(|i| {
             let b = CheckBox::builder(&design)
                 .with_label(&text(["Legend", "Data labels", "Gridlines"][i]))
@@ -329,24 +291,40 @@ impl Wizard {
         });
         let colors = (0..MAX_ROWS)
             .map(|i| {
-                button(
+                controls::button(
                     &design,
-                    "",
-                    18 + 181 * (i % 2) as i32,
-                    362 + 39 * (i / 2) as i32,
-                    174,
-                    34,
+                    (
+                        26 + 116 * (i % 3) as i32,
+                        392 + 41 * (i / 3) as i32,
+                        109,
+                        35,
+                    ),
                 )
             })
             .collect();
-        let right = Panel::builder(&dialog).build();
-        at(&right, SIDE, 60, w - SIDE, h - 123);
-        let wash = mix(p.surface, p.chrome, 0.58);
-        right.set_background_color(theme::wx(wash));
-        let rw = w - SIDE;
-        caption(&right, "Live preview", 20, 21, rw - 245, true);
-        if rw > 510 {
-            caption(&right, "Example", rw - 288, 24, 95, false);
+        let rw = w - SIDE - 2;
+        let right = ui::panel(&dialog, (SIDE + 1, head, rw, body), ui::wash());
+        let pad = ((rw - 240) / 16).clamp(10, 30);
+        let pick_w = if rw < 510 { 135 } else { 160 };
+        let show_example = rw >= 510;
+        let heading_w = rw - 2 * pad - pick_w - if show_example { 100 } else { 5 };
+        ui::label(
+            &right,
+            "Live preview",
+            (pad, 32, heading_w, 28),
+            if rw < 450 { 10 } else { 12 },
+            true,
+        );
+        if show_example {
+            let key = text("Example");
+            let len = right.get_text_extent(&key).width * 100 / right.from_dip_int(100) + 4;
+            ui::label(
+                &right,
+                "Example",
+                (rw - pad - pick_w - len - 12, 35, len, 24),
+                10,
+                false,
+            );
         }
         let mut names = NAMES.map(text).to_vec();
         names.push(text(if editing {
@@ -355,17 +333,42 @@ impl Wizard {
             "Custom data"
         }));
         let example = Choice::builder(&right).with_choices(names).build();
-        at(&example, rw - 190, 15, 170, 36);
+        at(&example, rw - pad - pick_w, 26, pick_w, 37);
+        example.set_name(&text("Example"));
+        p.surface(&example);
         example.set_selection(if editing { NAMES.len() as u32 } else { 0 });
-        let preview = Panel::builder(&right).build();
+        let card = ui::panel(&right, (pad, 81, rw - 2 * pad, body - 81 - pad), [255; 3]);
+        card.set_background_style(BackgroundStyle::Paint);
+        card.on_paint(move |_| {
+            let dc = AutoBufferedPaintDC::new(&card);
+            dc.set_background(theme::wx(ui::wash()));
+            dc.clear();
+            let size = card.get_client_size();
+            dc.set_brush(theme::wx([255; 3]), BrushStyle::Solid);
+            dc.set_pen(theme::wx(p.edge), card.from_dip_int(1), PenStyle::Solid);
+            dc.draw_rounded_rectangle(
+                0,
+                0,
+                size.width - 1,
+                size.height - 1,
+                card.from_dip_int(10) as f64,
+            );
+        });
+        let preview = Panel::builder(&card).build();
         preview.set_background_style(BackgroundStyle::Paint);
-        at(&preview, 18, 62, rw - 36, h - 203);
-        let cancel = button(&dialog, "Cancel", 18, h - 50, 110, 36);
-        let back = button(&dialog, "Back", w - 298, h - 50, 110, 36);
-        let next = button(&dialog, "Next", w - 178, h - 50, 158, 36);
-        next.set_background_color(theme::wx([56, 93, 220]));
-        next.set_foreground_color(theme::wx([255; 3]));
-        let message = caption(&dialog, "", 145, h - 55, w - 450, false);
+        at(&preview, 5, 5, rw - 2 * pad - 10, body - 91 - pad);
+        let footer = ui::panel(&dialog, (1, h - foot + 1, w - 2, foot - 2), p.surface);
+        let y = (foot - 40) / 2;
+        let cancel = ui::action(&footer, "Cancel", ui::Kind::Done, "", (26, y, 98, 38));
+        let back = ui::action(&footer, "Back", ui::Kind::Plain, "", (w - 268, y, 90, 38));
+        let next = ui::action(
+            &footer,
+            "Next",
+            ui::Kind::Primary,
+            "",
+            (w - 170, y, 142, 38),
+        );
+        let message = caption(&footer, "", 141, 5, w - 420, false);
         message.set_foreground_color(theme::wx(if p.dark() {
             [255, 167, 132]
         } else {
@@ -376,15 +379,21 @@ impl Wizard {
         use resvg::usvg::fontdb::{Database, Source};
         use std::sync::{Arc, OnceLock};
         static CHART_FONTS: OnceLock<Arc<Database>> = OnceLock::new();
-        options.fontdb = CHART_FONTS.get_or_init(|| {
-            let mut db = Database::new();
-            for bytes in typography::BUNDLED_FONTS.iter().copied().chain(typst_assets::fonts()) {
-                db.load_font_source(Source::Binary(Arc::new(bytes)));
-            }
-            Arc::new(db)
-        }).clone();
+        options.fontdb = CHART_FONTS
+            .get_or_init(|| {
+                let mut db = Database::new();
+                for bytes in typography::BUNDLED_FONTS
+                    .iter()
+                    .copied()
+                    .chain(typst_assets::fonts())
+                {
+                    db.load_font_source(Source::Binary(Arc::new(bytes)));
+                }
+                Arc::new(db)
+            })
+            .clone();
         for page in pages {
-            Self::scroll(page, 520)
+            Self::scroll(page, 540)
         }
         Rc::new(Self {
             dialog,
@@ -409,6 +418,7 @@ impl Wizard {
             color_heading,
             colors,
             reset,
+            divider,
             checks,
             back,
             next,
@@ -449,7 +459,7 @@ impl Wizard {
                 j,
                 self.dialog.from_dip_int(((FIELD_WIDTH - 20) / m).max(83)),
             );
-            g.set_cell_background_colour(0, j, &theme::wx(mix(p.surface, p.accent, 0.14)));
+            g.set_cell_background_colour(0, j, &theme::wx(mix(p.surface, ui::accent(), 0.12)));
         }
         for (i, row) in c.cells.iter().enumerate() {
             for (j, v) in row.iter().enumerate() {
@@ -475,7 +485,7 @@ impl Wizard {
     }
     fn error(&self, error: &str) {
         self.message.set_label(&text(error));
-        let w = self.dialog.get_client_size().width - self.dialog.from_dip_int(450);
+        let w = self.dialog.get_client_size().width - self.dialog.from_dip_int(420);
         self.message.wrap(w);
         self.message
             .set_size(Size::new(w, self.dialog.from_dip_int(52)));
@@ -526,19 +536,26 @@ impl Wizard {
         }
         self.page.set(page);
         for (i, b) in self.steps.iter().enumerate() {
-            mark(*b, i == page);
+            controls::step(*b, i, page);
             self.pages[i].show(i == page);
         }
         self.back.show(page > NEW);
-        self.next.set_label(&text(if page != DESIGN {
-            "Next"
-        } else if self.editing {
-            "Apply"
-        } else {
-            "Insert chart"
-        }));
-        for (b, t) in self.tiles.iter().zip(TYPES) {
-            mark(*b, self.draft.borrow().kind == t.0)
+        ui::update(
+            self.next,
+            if page != DESIGN {
+                "Next"
+            } else if self.editing {
+                "Apply"
+            } else {
+                "Insert chart"
+            },
+            ui::Kind::Primary,
+            "",
+        );
+        if page == NEW {
+            for (i, b) in self.tiles.iter().enumerate() {
+                controls::tile(*b, i, self.draft.borrow().kind == TYPES[i].0);
+            }
         }
         if page == DESIGN {
             self.design(true)
@@ -555,7 +572,7 @@ impl Wizard {
             "Series colors"
         }));
         for (i, b) in self.palettes.iter().enumerate() {
-            mark(*b, i == c.palette);
+            controls::palette(*b, i, i == c.palette);
         }
         let names: Vec<_> = if slices {
             c.cells.iter().skip(1).map(|r| &r[0]).collect()
@@ -565,16 +582,7 @@ impl Wizard {
         for (i, b) in self.colors.iter().enumerate() {
             b.show(i < names.len());
             if let Some(name) = names.get(i) {
-                let mut label = name.to_string();
-                while b.get_text_extent(&label).width > b.from_dip_int(110) && !label.is_empty() {
-                    label.pop();
-                }
-                if label != **name {
-                    label.push('…')
-                }
-                b.set_label(&format!("{}  ▾", label.replace('&', "&&")));
-                b.set_tooltip(name);
-                dots(*b, &[c.color(i)]);
+                controls::series(*b, name, c.color(i));
             }
         }
         let overrides = if slices {
@@ -582,14 +590,18 @@ impl Wizard {
         } else {
             &c.series_colors
         };
-        self.reset.enable(overrides.iter().any(Option::is_some));
+        self.reset.show(overrides.iter().any(Option::is_some));
         if layout {
-            let mut y = 368 + 39 * names.len().div_ceil(2) as i32;
-            let mut x = 18;
+            // Reset the scroll origin before moving controls below the series grid.
+            Self::scroll(self.pages[DESIGN], 540);
+            let mut y = 403 + 41 * names.len().div_ceil(3) as i32;
+            at(&self.divider, 26, y, FIELD_WIDTH, 1);
+            y += 12;
+            let mut x = 26;
             for b in self.checks {
                 let width = b.get_best_size().width * 100 / b.from_dip_int(100) + 14;
-                if x + width > 390 {
-                    x = 18;
+                if x + width > 380 {
+                    x = 26;
                     y += 30
                 }
                 at(&b, x, y, width, 28);
@@ -685,20 +697,21 @@ impl Wizard {
     }
     fn choose_color(self: &Rc<Self>, i: usize) {
         let b = self.colors[i];
-        let anchor = crate::gtk_native::to_screen(
-            &b,
-            wxdragon::geometry::Point::new(0, b.get_size().height),
-        );
+        let anchor = crate::gtk_native::to_screen(&b, wxdragon::geometry::Point::new(0, 0));
         let chart = self.draft.borrow();
-        let default = swatch(chart.palette, i);
+        let name = if chart.kind.slices() {
+            chart.cells[i + 1][0].clone()
+        } else {
+            chart.cells[0][i + 1].clone()
+        };
         let selected = plot::hex(chart.color(i));
         drop(chart);
         let weak = Rc::downgrade(self);
         colour_menu::popup(
-            &self.dialog,
+            &self.pages[DESIGN],
             anchor,
             Some(&selected),
-            colour_menu::Palette::Theme(default),
+            colour_menu::Palette::Chart(name),
             move |hex| {
                 let Some(wizard) = weak.upgrade() else {
                     return Ok(());

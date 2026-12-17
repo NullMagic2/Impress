@@ -1,6 +1,6 @@
 //! Modeless manager for the fonts visible to this user in Impress.
 use super::dialog_controls::at;
-mod controls;
+use super::dialog_skin as controls;
 use super::*;
 use crate::i18n::text;
 use typography::FontCatalog;
@@ -102,7 +102,7 @@ pub(super) fn show(r: &Ribbon) {
     let dh = h - head - foot;
     let pad = ((dw - 400) / 13).clamp(14, 29);
     let width = dw - 2 * pad;
-    let bar_top = controls::header(window, w, head);
+    let bar_top = controls::header(window, w, head, "Font manager", false);
     let add_width =
         (bar_top.get_text_extent(&text("Add fonts…")).width * 100 / scale + 66).max(140);
     let add = action(
@@ -114,7 +114,7 @@ pub(super) fn show(r: &Ribbon) {
     );
     let sidebar = panel(&window, (1, head, side - 1, dh), p.surface);
     let sy = if h >= 640 { 20 } else { 10 };
-    let search = controls::search(sidebar, side, sy);
+    let search = controls::field(&sidebar, "Search fonts", 18, sy, side-36, true);
     let mut left = 17;
     let tabs = std::array::from_fn(|i| {
         let width = sidebar.get_text_extent(&text(TABS[i])).width * 100 / scale + 27;

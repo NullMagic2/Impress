@@ -12,6 +12,7 @@ mod header_footer_gallery;
 mod art;
 mod font_preview;
 mod dialog_controls;
+mod dialog_skin;
 pub(crate) mod font_manager;
 #[cfg(windows)]
 mod windows_combo;

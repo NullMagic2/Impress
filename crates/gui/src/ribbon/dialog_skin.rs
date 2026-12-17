@@ -1,4 +1,12 @@
+//! Shared native controls for the Font Manager and chart wizard.
+use super::dialog_controls::at;
 use super::*;
+use crate::i18n::text;
+use wxdragon::{
+    BrushStyle, DeviceContext, PenStyle,
+    event::WindowEvents,
+    widgets::{Panel, StaticText, TextCtrl},
+};
 use wxdragon::{
     bitmap::Bitmap,
     dc::{BackgroundMode, MemoryDC},
@@ -179,16 +187,7 @@ pub(super) fn update(b: Button, key: &str, kind: Kind, icon: &str) {
         [c.r, c.g, c.b]
     };
     let p = theme::palette();
-    let dpi = (b.from_dip_int(96) as f32 * crate::display_scale::window_scale(&b)).round() as i32;
-    let scale = dpi as f32 / 96.;
-    let sz = b.get_size();
-    let px = |n: i32| {
-        (n as f32 * crate::display_scale::window_scale(&b))
-            .round()
-            .max(1.) as u32
-    };
-    let (w, h) = (px(sz.width), px(sz.height));
-    let render = |hot: bool, pressed: bool| {
+    states(b, |w, h, scale, hot, pressed| {
         let (mut fill, ink) = match kind {
             Kind::Primary => (accent(), theme::contrast_ink(accent())),
             Kind::Selected => (mix(p.surface, accent(), 0.12), link()),
@@ -260,6 +259,22 @@ pub(super) fn update(b: Button, key: &str, kind: Kind, icon: &str) {
             }
             dc.draw_text(&title, x + gap, (h as i32 - th) / 2);
         }
+        Some(bitmap)
+    });
+}
+
+pub(super) fn states(b: Button, paint: impl Fn(u32, u32, f32, bool, bool) -> Option<Bitmap>) {
+    let dpi = (b.from_dip_int(96) as f32 * crate::display_scale::window_scale(&b)).round() as i32;
+    let scale = dpi as f32 / 96.;
+    let sz = b.get_size();
+    let px = |n: i32| {
+        (n as f32 * crate::display_scale::window_scale(&b))
+            .round()
+            .max(1.) as u32
+    };
+    let (w, h) = (px(sz.width), px(sz.height));
+    let render = |hot: bool, pressed: bool| {
+        let bitmap = paint(w, h, scale, hot, pressed)?;
         let mut rgba = bitmap.get_rgba_data()?;
         for p in rgba.chunks_exact_mut(4) {
             p[3] = 255;
@@ -278,7 +293,13 @@ pub(super) fn update(b: Button, key: &str, kind: Kind, icon: &str) {
     }
 }
 
-pub(super) fn header(window: Dialog, width: i32, height: i32) -> Panel {
+pub(super) fn header(
+    window: Dialog,
+    width: i32,
+    height: i32,
+    title_key: &'static str,
+    logo: bool,
+) -> Panel {
     let p = theme::palette();
     let bar = panel(&window, (1, 1, width - 2, height - 2), p.surface);
     bar.set_background_style(BackgroundStyle::Paint);
@@ -286,15 +307,31 @@ pub(super) fn header(window: Dialog, width: i32, height: i32) -> Panel {
         let dc = AutoBufferedPaintDC::new(&bar);
         dc.set_background(theme::wx(p.surface));
         dc.clear();
-        if let Some(f) = font(16, true) {
+        if let Some(f) = font(if logo { 14 } else { 16 }, true) {
             dc.set_font(&f);
         }
         dc.set_text_foreground(theme::wx(p.ink));
-        let title = text("Font manager");
+        let title = text(title_key);
+        if logo {
+            let scale = crate::display_scale::window_scale(&bar);
+            let side = bar.from_dip_int(26);
+            if let Some(bitmap) = art::bitmap_from_png(
+                include_bytes!("../../assets/ribbon/logo.png"),
+                (side as f32 * scale).round() as u32,
+            ) {
+                crate::crisp::draw(
+                    &dc,
+                    &bitmap,
+                    scale,
+                    bar.from_dip_int(26),
+                    (bar.get_client_size().height - side) / 2,
+                );
+            }
+        }
         let h = dc.get_text_extent(&title).1;
         dc.draw_text(
             &title,
-            bar.from_dip_int(26),
+            bar.from_dip_int(if logo { 66 } else { 26 }),
             (bar.get_client_size().height - h) / 2,
         );
     });
@@ -328,19 +365,27 @@ pub(super) fn header(window: Dialog, width: i32, height: i32) -> Panel {
     bar
 }
 
-pub(super) fn search(parent: Panel, w: i32, y: i32) -> TextCtrl {
+pub(super) fn field(
+    parent: &impl WxWidget,
+    key: &str,
+    x: i32,
+    y: i32,
+    width: i32,
+    search: bool,
+) -> TextCtrl {
     let p = theme::palette();
-    let field = panel(&parent, (18, y, w - 36, 38), p.surface);
+    let field = panel(parent, (x, y, width, 38), p.surface);
     field.set_background_style(BackgroundStyle::Paint);
     let input = TextCtrl::builder(&field)
         .with_style(TextCtrlStyle::from_bits_retain(
             PanelStyle::BorderNone.bits(),
         ))
         .build();
-    input.set_name(&text("Search fonts"));
+    input.set_name(&text(key));
     p.surface(&input);
     crate::gtk_native::style_font_input(&input);
-    at(&input, 36, 5, w - 85, 28);
+    let pad = if search { 36 } else { 11 };
+    at(&input, pad, 5, width - pad - 12, 28);
     field.on_paint(move |_| {
         let dc = AutoBufferedPaintDC::new(&field);
         let size = field.get_client_size();
@@ -358,7 +403,9 @@ pub(super) fn search(parent: Panel, w: i32, y: i32) -> TextCtrl {
             PenStyle::Solid,
         );
         dc.draw_rounded_rectangle(0, 0, size.width - 1, size.height - 1, d(7) as f64);
-        draw_glyph(field, &dc, SEARCH, muted(), d(10), d(10), d(18));
+        if search {
+            draw_glyph(field, &dc, SEARCH, muted(), d(10), d(10), d(18));
+        }
     });
     field.on_mouse_left_down(move |_| input.set_focus());
     input.on_set_focus(move |e| {

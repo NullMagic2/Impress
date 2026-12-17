@@ -40,6 +40,12 @@ On **Home**, open the font family dropdown and choose **Manage fonts…**. Type 
 
 ![Font Manager showing Times New Roman (Gyre) and its four available styles](docs/images/font-manager.png)
 
+## Design a chart
+
+Open **Insert → Chart**, choose a chart type, then edit or paste your values in **Data**. In **Design**, pick a palette or open the color menu for a single series or pie slice. **Reset colors** restores the palette. Select an inserted chart and choose **Edit chart** to make further changes.
+
+![Chart wizard showing the E-book color menu and a live preview of monthly book sales](docs/images/chart-wizard.png)
+
 ## Learn more
 
 - [Links and the clipboard](docs/LINKS-AND-CLIPBOARD.md)

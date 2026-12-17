@@ -4,6 +4,8 @@
 - Use **Arial (Gyre)** and **Times New Roman (Gyre)** for TeX Gyre Heros and Termes. Impress also includes GFS Neohellenic, CMU Sans Serif and CMU Typewriter Text alongside New Computer Modern.
 - Discover fonts in local TeX installations and improve style selection, kerning, ligatures and paragraph spacing. The visual editor and Typst preview can use fonts added through the Font Manager.
 - Create charts with nine chart types, editable examples, spreadsheet paste, a live preview and custom colors. Select a chart and choose **Edit chart** to revise its data, labels or design.
+- Choose a palette in the three-step chart wizard or change one series or slice with a compact color picker.
+- Keep dropdowns above the document on Windows. Reduce repainting when switching focus or choosing a font, and keep partially drawn frames off the screen during edits and zoom changes.
 - Translate the new controls into Greek, Spanish, Brazilian Portuguese and European Portuguese.
 
 ## 0.8.7-34

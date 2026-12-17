@@ -35,27 +35,3 @@ pub(super) fn caption(
     at(&label, x, y, width, if heading { 29 } else { 22 });
     label
 }
-pub(super) fn button(parent: &impl WxWidget, key: &str, x: i32, y: i32, w: i32, h: i32) -> Button {
-    let b = Button::builder(parent).with_label(&text(key)).build();
-    at(&b, x, y, w, h);
-    theme::palette().surface(&b);
-    b
-}
-pub(super) fn mark(button: Button, active: bool) {
-    let p = theme::palette();
-    if active {
-        let accent = if p.customized() {
-            p.accent
-        } else {
-            [56, 93, 220]
-        };
-        button.set_background_color(theme::wx(mix(p.surface, accent, 0.17)));
-        button.set_foreground_color(theme::wx(if p.dark() {
-            mix(accent, [255; 3], 0.56)
-        } else {
-            mix(accent, [0; 3], 0.2)
-        }));
-    } else {
-        p.surface(&button)
-    }
-}

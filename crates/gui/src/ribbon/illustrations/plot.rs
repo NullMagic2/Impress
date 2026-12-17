@@ -26,6 +26,17 @@ fn number(v: f64) -> String {
     if v.abs() >= 1e6 || v.abs() < 0.001 {
         return format!("{v:.2e}");
     }
+    if v.fract() == 0. && v.abs() >= 1000. {
+        use crate::i18n::{Language, language};
+        let separator = match language() {
+            Language::English => ',',
+            Language::PortuguesePortugal => '\u{202f}',
+            _ => '.',
+        };
+        let value = v.abs() as i64;
+        let sign = if v < 0. { "-" } else { "" };
+        return format!("{sign}{}{separator}{:03}", value / 1000, value % 1000);
+    }
     format!("{v:.4}")
         .trim_end_matches('0')
         .trim_end_matches('.')
@@ -490,7 +501,7 @@ fn cartesian(s: &mut String, c: &Chart, rows: &[Vec<f64>]) {
                         mid,
                         yy,
                         &val,
-                        (size * 1.8 / val.len() as f64).min(12.),
+                        (size * 1.8 / val.chars().count() as f64).min(12.),
                         "middle",
                         if stack { contrast(c.color(j)) } else { INK },
                         true,
@@ -504,7 +515,7 @@ fn cartesian(s: &mut String, c: &Chart, rows: &[Vec<f64>]) {
 pub(super) fn scene(c: &Chart) -> Result<String, &'static str> {
     let rows = c.values()?;
     let mut s = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" font-family="CMU Sans Serif, Libertinus Serif"><rect width="100%" height="100%" fill="white"/>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" font-family="TeX Gyre Heros, CMU Sans Serif, Libertinus Serif"><rect width="100%" height="100%" fill="white"/>"#
     );
     label(
         &mut s,

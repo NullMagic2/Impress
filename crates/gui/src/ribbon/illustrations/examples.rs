@@ -56,7 +56,19 @@ pub(super) fn sample(index: usize, kind: Kind, palette: usize) -> Chart {
     };
     let cells = table
         .lines()
-        .map(|line| line.split('|').map(text).collect())
+        .map(|line| {
+            line.split('|')
+                .map(|key| {
+                    // The translated noun differs from the Print command in the File menu.
+                    if key == "Printed" && crate::i18n::language() == crate::i18n::Language::English
+                    {
+                        "Print".to_owned()
+                    } else {
+                        text(key)
+                    }
+                })
+                .collect()
+        })
         .collect();
     Chart {
         kind,
