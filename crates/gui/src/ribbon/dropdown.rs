@@ -77,9 +77,13 @@ pub(super) fn create(parent: &impl WxWidget, _title: &str, client_size: Size) ->
     ON_LEAVE.with(|cell| cell.borrow_mut().take());
     let b = frame_width(parent);
     let size = Size::new(client_size.width + 2 * b, client_size.height + 2 * b);
+    // Made away from the window: a panel is visible from creation until
+    // hidden, and made at the corner it erased the controls there, which
+    // flashed white on Windows each time a dropdown opened.
+    let away = Point::new(-(1 << 14), -(1 << 14));
     let panel = match HOST.with(Cell::get) {
-        Some(host) => Panel::builder(&host).with_size(size).build(),
-        None => Panel::builder(parent).with_size(size).build(),
+        Some(host) => Panel::builder(&host).with_pos(away).with_size(size).build(),
+        None => Panel::builder(parent).with_pos(away).with_size(size).build(),
     };
     // The panel shows only around its content: that is the frame.
     panel.set_background_color(wxdragon::color::Colour::rgb(FRAME.0, FRAME.1, FRAME.2));
@@ -166,6 +170,8 @@ pub(super) fn show_below_rect(panel: Panel, rect: Rect, focus: &impl WxWidget) {
     panel.show(true);
     panel.raise();
     if !focus.has_focus() { focus.set_focus(); }
+    // Whole from its first frame, not an empty frame its rows fill later.
+    crate::placement::paint_now(&panel);
 }
 
 /// wxWidgets on Windows does not clip overlapping siblings (it supports no

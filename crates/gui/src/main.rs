@@ -243,7 +243,6 @@ fn main() {
         }
         ribbon::Ribbon::prepare(&ui);
         title_bar::install(&ui);
-        placement::show_main(&ui.main_frame);
         // The main window ends the app when it closes. Without a top window,
         // wxWidgets waits for every top-level window to go, and the hidden
         // dialogs loaded at startup kept the process running after Close.
@@ -267,6 +266,7 @@ fn main() {
             Ok(scheduler) => scheduler,
             Err(error) => {
                 ui.status_label.set_label(&crate::i18n::text(&(&format!("Layout initialization failed: {error}"))));
+                placement::show_main(&ui.main_frame);
                 return;
             }
         };
@@ -339,6 +339,10 @@ fn main() {
 
         bind_canvas_events(&ui, Rc::clone(&state));
         let ribbon = ribbon::Ribbon::new(Rc::clone(&ui), Rc::clone(&state));
+        // Shown only now that the Ribbon is built in the theme's colours: shown
+        // earlier, the window sat unpainted in the default light colours for
+        // over half a second while the Ribbon was made.
+        placement::show_main(&ui.main_frame);
         // Offer recovered documents once the window is fully built and drawn,
         // never over a half-made frame. A one-shot timer cannot fire again
         // while its dialog is open.

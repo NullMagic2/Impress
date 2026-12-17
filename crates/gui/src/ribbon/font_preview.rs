@@ -158,6 +158,8 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
     let panel = ribbon.ui.font_family_combo;
     let input = ribbon.ui.font_family_input;
     panel.set_background_style(BackgroundStyle::Paint);
+    #[cfg(windows)]
+    clip_children(panel);
     panel.set_tooltip(&crate::i18n::text(&("")));
     input.set_tooltip(&crate::i18n::text(&("")));
     crate::gtk_native::style_font_input(&input);
@@ -189,11 +191,8 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
             finish(&r, None, true);
             return;
         }
-        // A fresh search has a visible insertion point from the first click.
-        // Opening the arrow instead keeps the current family highlighted.
-        if !arrow && !input.is_shown() {
-            input.change_value("");
-        }
+        // The current family stays, selected: typing replaces it, as in
+        // Word. Emptied, the name vanished on the click as if it had glitched.
         input.show(true);
         {
             let mut state = r.state.borrow_mut();
@@ -205,6 +204,8 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
         input.set_selection(0, input.get_last_position());
         panel.refresh(false, None);
         if arrow {
+            // The name, selected, shows while the list is made.
+            crate::placement::paint_now(&panel);
             show_picker(&r, false);
         }
     });
@@ -634,10 +635,24 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
         dropdown::after_event(move || {
             if let Some(r) = owner.upgrade() {
                 finish(&r, None, false);
+                // Building the manager keeps the event loop away: the closed
+                // list stayed drawn on the window until it opened.
+                crate::placement::paint_now(&r.ui.main_frame);
                 font_manager::show(&r);
             }
         });
     });
+    #[cfg(windows)]
+    {
+        // Loads the fonts of the rows shown first, so the list appears whole
+        // rather than empty while Windows loads each font's file.
+        let dc = wxdragon::dc::ScreenDC::new();
+        let state = picker.borrow();
+        for index in state.matches.iter().skip(state.first).take(visible) {
+            let name = &state.families[*index];
+            if let Some(font) = row_font(name) { dc.set_font(&font); dc.get_text_extent(name); }
+        }
+    }
     ribbon.font_list.replace(Some(FontList {
         manage,
         popup,
@@ -659,6 +674,40 @@ fn mouse_position(event: &WindowEventData) -> Option<Point> {
         WindowEventData::MouseButton(m) => m.event.get_position(),
         WindowEventData::MouseMotion(m) => m.event.get_position(),
         _ => None,
+    }
+}
+
+thread_local! {
+    /// The native font of each family's row. Made anew on every paint, each
+    /// hover and scroll step made one font per row.
+    static ROW_FONTS: RefCell<std::collections::HashMap<String, Option<Font>>> = Default::default();
+}
+
+fn row_font(name: &str) -> Option<Font> {
+    ROW_FONTS.with_borrow_mut(|fonts| {
+        if fonts.len() >= 512 { fonts.clear(); }
+        fonts.entry(name.to_owned()).or_insert_with(|| Font::new_with_details(
+            11,
+            FontFamily::Default as i32,
+            FontStyle::Normal as i32,
+            FontWeight::Normal as i32,
+            false,
+            family_name(name),
+        )).clone()
+    })
+}
+
+/// wxWidgets on Windows lets a panel paint over its child windows: the
+/// field's own painting covered the text box in it until that repainted,
+/// blanking the name for a frame whenever the field repainted.
+#[cfg(windows)]
+fn clip_children(panel: Panel) {
+    use windows_sys::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_STYLE, WS_CLIPCHILDREN}};
+    // SAFETY: a live window of this thread.
+    unsafe {
+        let hwnd = panel.get_handle() as HWND;
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_CLIPCHILDREN as isize);
     }
 }
 
@@ -695,14 +744,7 @@ fn paint_list(surface: Panel, picker: &Picker, visible: usize) {
             );
             dc.draw_rectangle(0, y, size.width, row_height);
         }
-        if let Some(font) = Font::new_with_details(
-            11,
-            FontFamily::Default as i32,
-            FontStyle::Normal as i32,
-            FontWeight::Normal as i32,
-            false,
-            family_name(name),
-        ) {
+        if let Some(font) = row_font(name) {
             dc.set_font(&font);
         }
         dc.set_text_foreground(super::theme::wx(super::theme::palette().ink));

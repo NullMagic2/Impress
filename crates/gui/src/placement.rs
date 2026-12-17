@@ -1,5 +1,6 @@
 //! Dialogs open centred on the Impress window (not the screen, and not
-//! wherever they were created), kept inside that window's display.
+//! wherever they were created), kept inside that window's display. On
+//! Windows a window appears only once all of it has painted.
 use std::cell::RefCell;
 use wxdragon::prelude::*;
 
@@ -27,6 +28,7 @@ pub fn show_main(frame: &Frame) {
         }
         frame.maximize(true);
     }
+    reveal_when_painted(frame);
     frame.show(true);
     #[cfg(not(windows))]
     frame.centre();
@@ -47,4 +49,63 @@ pub fn centre(dialog: &impl WxWidget) {
         y = y.clamp(area.y, (area.y + area.height - own.height).max(area.y));
     }
     dialog.move_window(x, y);
+    reveal_when_painted(dialog);
+}
+
+/// Keeps a window that is about to be shown off the screen until it and
+/// every control in it have painted. Windows otherwise shows each control
+/// erased to white before it paints in the theme's colours: the window
+/// flashed white blocks for a fifth of a second as it opened.
+#[cfg(windows)]
+pub fn reveal_when_painted(window: &impl WxWidget) {
+    use windows_sys::Win32::{Foundation::HWND, Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK},
+        UI::WindowsAndMessaging::SetTimer};
+    if window.is_shown() { return; }
+    let hwnd = window.get_handle() as HWND;
+    let cloak: i32 = 1;
+    // SAFETY: a live top-level window of this thread; the attribute is a BOOL.
+    unsafe {
+        if DwmSetWindowAttribute(hwnd, DWMWA_CLOAK as u32, (&raw const cloak).cast(), 4) != 0 { return; }
+        // Timer messages come after every pending paint, in whatever loop runs
+        // next, a modal dialog's included.
+        if SetTimer(hwnd, REVEAL_TIMER, 0, Some(reveal)) == 0 { uncloak(hwnd); }
+    }
+}
+#[cfg(not(windows))]
+pub fn reveal_when_painted(_window: &impl WxWidget) {}
+
+#[cfg(windows)]
+const REVEAL_TIMER: usize = 0x494d_5052;
+
+#[cfg(windows)]
+unsafe extern "system" fn reveal(hwnd: windows_sys::Win32::Foundation::HWND, _: u32, id: usize, _: u32) {
+    use windows_sys::Win32::{Graphics::Gdi::{RedrawWindow, RDW_ALLCHILDREN, RDW_UPDATENOW}, UI::WindowsAndMessaging::KillTimer};
+    // SAFETY: called by Windows for the window the timer was set on.
+    unsafe {
+        KillTimer(hwnd, id);
+        RedrawWindow(hwnd, std::ptr::null(), std::ptr::null_mut(), RDW_UPDATENOW | RDW_ALLCHILDREN);
+        uncloak(hwnd);
+    }
+}
+
+#[cfg(windows)]
+unsafe fn uncloak(hwnd: windows_sys::Win32::Foundation::HWND) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    let cloak: i32 = 0;
+    // SAFETY: the caller's window; the attribute is a BOOL.
+    unsafe { DwmSetWindowAttribute(hwnd, DWMWA_CLOAK as u32, (&raw const cloak).cast(), 4); }
+}
+
+/// Paints what is waiting to be painted in `window` and the controls in it
+/// now, before a slow step such as building a dialog keeps the event loop
+/// away: a closed dropdown otherwise stayed drawn on the window meanwhile.
+pub fn paint_now(window: &impl WxWidget) {
+    #[cfg(windows)]
+    // SAFETY: a live window of this thread.
+    unsafe {
+        use windows_sys::Win32::Graphics::Gdi::{RedrawWindow, RDW_ALLCHILDREN, RDW_UPDATENOW};
+        RedrawWindow(window.get_handle() as _, std::ptr::null(), std::ptr::null_mut(), RDW_UPDATENOW | RDW_ALLCHILDREN);
+    }
+    #[cfg(not(windows))]
+    window.update();
 }

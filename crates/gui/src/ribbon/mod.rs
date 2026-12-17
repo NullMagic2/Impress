@@ -1876,8 +1876,9 @@ fn shown_in_hierarchy(window: &impl WxWidget) -> bool {
     if !window.is_shown() { return false; }
     let mut parent = window.get_parent();
     while let Some(window) = parent {
-        if !window.is_shown() { return false; }
         parent = window.get_parent();
+        // Not the main window: it is shown only once the Ribbon is built.
+        if parent.is_some() && !window.is_shown() { return false; }
     }
     true
 }
