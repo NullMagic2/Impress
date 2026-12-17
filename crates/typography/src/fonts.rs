@@ -235,6 +235,15 @@ impl FontCatalog {
         requested.or_else(|| self.resolve_family(Family::Serif, bold, italic))
     }
 
+    /// The family that Latin text requested in `family` is drawn with, as
+    /// layout resolves it: `family` itself when installed or embedded,
+    /// otherwise the substitute it falls back to.
+    pub fn family_in_use(&self, family: &str) -> Option<String> {
+        let font = self.resolve_for_text(family, false, false, "Aa")?;
+        let face = self.store.db.face(font.id)?;
+        crate::tex_fonts::display_name(face).or_else(|| face.families.first().map(|(name, _)| name.clone()))
+    }
+
     pub fn font_covers_text(&self, font: ResolvedFont, text: &str) -> bool {
         self.with_face(font, |face| text.chars().all(|ch| {
             ch.is_whitespace() || ch.is_control() || face.glyph_index(ch).is_some()

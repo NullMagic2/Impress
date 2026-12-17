@@ -1781,7 +1781,12 @@ impl Ribbon {
         self.ui.font_family_input.enable(true);
         for combo in [self.ui.font_size_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(true); }
         for combo in [self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo] { combo.enable(enabled); }
-        let family = font_preview::label(format.character.font_family.as_deref().unwrap_or_default());
+        // A family that is neither installed nor embedded is not what the page
+        // shows: show the one layout draws it with. The document keeps its choice.
+        let requested = format.character.font_family.as_deref().unwrap_or_default();
+        let in_use = (!requested.is_empty()).then(|| typography::FontCatalog::for_resources(
+            &self.state.borrow().editor.document.resources).family_in_use(requested)).flatten();
+        let family = font_preview::label(in_use.as_deref().unwrap_or(requested));
         if !self.ui.font_family_input.is_shown() && self.ui.font_family_input.get_value() != family {
             self.ui.font_family_input.change_value(family);
             self.ui.font_family_combo.refresh(false, None);

@@ -2,8 +2,16 @@ use super::*;
 use tiny_skia::{FillRule, Transform};
 use typography::{ResolvedFont, ShapeOptions};
 
+thread_local! {
+    /// Specimens already drawn. The list repaints every row on each scroll
+    /// step and a card on each click; shaping and rasterizing every one again
+    /// each time made the manager crawl. Keyed by all that shapes the pixels.
+    static SPECIMENS: std::cell::RefCell<std::collections::HashMap<String, Option<wxdragon::Bitmap>>> = Default::default();
+}
+
 /// Draw through the same OpenType shaping and outlines as the paper, including
 /// private fonts that have no native OS handle.
+#[allow(clippy::too_many_arguments)]
 fn specimen(
     panel: Panel,
     dc: &impl DeviceContext,
@@ -15,13 +23,26 @@ fn specimen(
     ink: [u8; 3],
 ) {
     let (x, y, w, h) = rect;
+    let scale = crate::display_scale::window_scale(&panel);
+    let key = format!("{face:?}|{s}|{w}x{h}@{scale}|{options:?}|{background:?}|{ink:?}");
+    let bitmap = SPECIMENS.with_borrow(|cache| cache.get(&key).cloned()).unwrap_or_else(|| {
+        let bitmap = render_specimen(panel, face, s, (w, h), &options, background, ink);
+        SPECIMENS.with_borrow_mut(|cache| {
+            if cache.len() >= 256 { cache.clear(); }
+            cache.insert(key, bitmap.clone());
+        });
+        bitmap
+    });
+    if let Some(bitmap) = bitmap { crate::crisp::draw(dc, &bitmap, scale, x, y); }
+}
+
+fn render_specimen(panel: Panel, face: ResolvedFont, s: &str, (w, h): (i32, i32),
+    options: &ShapeOptions, background: [u8; 3], ink: [u8; 3]) -> Option<wxdragon::Bitmap> {
     let fonts = FontCatalog::system();
-    let Some(Ok(run)) = fonts.shape(face, s, &options) else {
-        return;
+    let Some(Ok(run)) = fonts.shape(face, s, options) else {
+        return None;
     };
-    let Some((mut pixels, canvas)) = crate::crisp::Canvas::new(&panel, w, h) else {
-        return;
-    };
+    let (mut pixels, canvas) = crate::crisp::Canvas::new(&panel, w, h)?;
     let [r, g, b] = background;
     pixels.fill(tiny_skia::Color::from_rgba8(r, g, b, 255));
     let [r, g, b] = ink;
@@ -45,7 +66,7 @@ fn specimen(
             left += glyph.x_advance_pt;
         }
     });
-    canvas.present(dc, &pixels, x, y);
+    crate::crisp::bitmap(&pixels)
 }
 
 impl Manager {

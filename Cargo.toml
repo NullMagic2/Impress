@@ -65,6 +65,14 @@ opt-level = 2
 [profile.dev.package.layout]
 opt-level = 2
 
+# tiny-skia rasterizes every glyph on the page and in the font previews; at
+# opt-level 0 its pixel loops made text in development builds crawl.
+[profile.dev.package.tiny-skia]
+opt-level = 2
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 2
+
 # Ship optimized code without the extra size from the development build.
 [profile.release]
 opt-level = "s"

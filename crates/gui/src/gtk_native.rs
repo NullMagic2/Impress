@@ -136,10 +136,12 @@ pub fn set_title_bar_colour(colour: [u8; 3]) {
     unsafe {
         let provider = TITLE_BAR_STYLE.load(std::sync::atomic::Ordering::Relaxed);
         if provider.is_null() { return; }
-        // Without transitions: the theme fades a button's hover state over
-        // 200 ms, and moving or resizing the window under the pointer made
-        // the whole Ribbon repaint every frame for that long.
-        let mut css = format!(".impress-titlebar, .titlebar.impress-titlebar, headerbar.impress-titlebar {{ min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: rgb({}, {}, {}); }} .impress-main-window button {{ transition: none; }}",
+        // No theme transitions anywhere in Impress: each fades a state over
+        // 200 ms, repainting every frame for that long. A button's hover made
+        // the Ribbon repaint while the window moved under the pointer, an
+        // entry's focus frame flashed around the font name, and the window
+        // border and scrollbars faded whenever a dialog took focus.
+        let mut css = format!(".impress-titlebar, .titlebar.impress-titlebar, headerbar.impress-titlebar {{ min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: rgb({}, {}, {}); }} * {{ transition: none; }}",
             colour[0], colour[1], colour[2]);
         let p = crate::ribbon::theme::palette();
         let rgb = |[r,g,b]: [u8;3]| format!("rgb({r},{g},{b})");
