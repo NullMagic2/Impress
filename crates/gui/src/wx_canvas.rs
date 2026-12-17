@@ -8,11 +8,13 @@
 //! - a caret blink or selection change re-rasterizes nothing.
 //!
 //! Tiles are rasterized in parallel. A frame spends at most `FRAME_BUDGET` on
-//! new tiles and shows the rest as blank paper that fills in on the next ticks,
-//! so held-down Page Down never waits for a whole screen. While the view is
-//! still, the screens above and below are prepared ahead of time.
+//! tiles newly scrolled into view and shows the rest as blank paper that fills
+//! in on the next ticks, so held-down Page Down never waits for a whole screen.
+//! Tiles an edit or a zoom replaces are always finished first. While the view
+//! is still, the screens above and below are prepared ahead of time.
 //!
-//! Only the part of the frame that changed is handed to wxWidgets.
+//! Frames are built only by `prepare`, and only the part that changed is
+//! handed to wxWidgets; a paint just shows the current frame.
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
@@ -87,6 +89,9 @@ pub struct WxCanvasRenderer {
     /// Linux: the frame as a cairo surface that takes only changed rectangles.
     #[cfg(target_os = "linux")]
     cairo: Option<crate::cairo_frame::CairoFrame>,
+    /// Linux: cairo is unavailable here, so the bitmap is used instead.
+    #[cfg(target_os = "linux")]
+    cairo_failed: bool,
     clock: u64,
     /// `None` rasterizes every visible tile before a frame is shown (tests).
     budget: Option<Duration>,
@@ -113,7 +118,7 @@ impl WxCanvasRenderer {
             tile, document: None, scale: 0.0, pages: Vec::new(), page_window: 0..0, glyphs: HashMap::new(),
             images: HashMap::new(), base: None, frame: None, bitmap: None, present: Present::Full, spare: None,
             damaged: Vec::new(), overlay_bounds: None, frame_on_base: false,
-            #[cfg(target_os = "linux")] cairo: None,
+            #[cfg(target_os = "linux")] cairo: None, #[cfg(target_os = "linux")] cairo_failed: false,
             clock: 0,
             budget: if cfg!(test) { None } else { Some(FRAME_BUDGET) }, incomplete: false, prefetched: None,
             pool: std::thread::available_parallelism().ok()
@@ -124,82 +129,84 @@ impl WxCanvasRenderer {
         }
     }
 
-    /// Paints the canvas. Returns true while visible tiles are still being
-    /// rasterized; the caller should paint again on its next tick.
+    /// Shows the current frame. Frames are built by `prepare`, whose caller
+    /// invalidates exactly the area that changed; building one here instead
+    /// would put changes outside this paint's region into the frame without
+    /// ever showing them. Only when no frame of this size exists yet (the
+    /// first paint, a resize) is a whole one built here: then this returns
+    /// true and the caller must invalidate the whole canvas.
     /// `pixel_scale` is physical pixels per logical window pixel: the frame
     /// is rendered at the viewport's physical size and drawn through a DC
     /// scaled down by the same factor, so it lands 1:1 on the screen's pixels.
     pub fn render(&mut self, dc: &impl DeviceContext, document: &Arc<VectorDocument>,
-        viewport: &ViewportState, overlay: &CanvasOverlay, dirty: bool, pixel_scale: f32) -> bool {
-        let width = viewport.viewport_px.width.max(1.0).round() as u32;
-        let height = viewport.viewport_px.height.max(1.0).round() as u32;
+        viewport: &ViewportState, overlay: &CanvasOverlay, pixel_scale: f32) -> bool {
+        let (width, height) = frame_size(viewport);
         if width > 8192 || height > 8192 { return false; }
+        let built = !self.surface_ready(width, height) && self.build_surface(document, viewport, overlay, width, height);
+        let reduction = 1.0 / f64::from(pixel_scale.max(1.0));
         #[cfg(target_os = "linux")]
-        if self.render_cairo(dc, document, viewport, overlay, dirty, pixel_scale, width, height) { return self.incomplete; }
-        let sized = self.bitmap.as_ref().is_some_and(|b|
-            b.get_width() == width as i32 && b.get_height() == height as i32);
-        if (dirty || !sized) && self.paint(document, viewport, overlay, width, height).is_some() {
-            self.present_frame(width, height, sized);
+        if let Some(cairo) = &self.cairo {
+            if cairo.paint(dc.dc_ptr() as *mut std::ffi::c_void, reduction) { return built; }
+            // No cairo context in this DC: use the bitmap from now on.
+            self.cairo = None;
+            self.cairo_failed = true;
+            return self.render(dc, document, viewport, overlay, pixel_scale);
         }
         if let Some(bitmap) = &self.bitmap {
-            let reduction = 1.0 / f64::from(pixel_scale.max(1.0));
             dc.set_user_scale(reduction, reduction);
             dc.draw_bitmap(bitmap, 0, 0, false);
             dc.set_user_scale(1.0, 1.0);
         }
-        self.incomplete
+        built
     }
 
-    /// The Linux path of `render`: the frame goes to a persistent cairo
-    /// surface, only its changed rectangles copied, and is painted from there.
-    /// False when cairo cannot be used here (the bitmap path runs instead).
-    #[cfg(target_os = "linux")]
-    #[allow(clippy::too_many_arguments)]
-    fn render_cairo(&mut self, dc: &impl DeviceContext, document: &Arc<VectorDocument>, viewport: &ViewportState,
-        overlay: &CanvasOverlay, dirty: bool, pixel_scale: f32, width: u32, height: u32) -> bool {
-        let fresh = self.cairo.as_ref().is_none_or(|c| c.size() != (width, height));
-        if fresh {
-            let Some(surface) = crate::cairo_frame::CairoFrame::new(width, height) else { return false; };
-            self.cairo = Some(surface);
-        }
-        if (dirty || fresh) && self.paint(document, viewport, overlay, width, height).is_some() {
-            if let (Some(frame), Some(cairo)) = (self.frame.as_ref(), self.cairo.as_mut()) {
-                match &self.present {
-                    // Only what changed; a scroll or a new surface takes everything.
-                    Present::Patches { shift: (0, 0), rects } if !fresh => cairo.update(frame, Some(rects)),
-                    _ => cairo.update(frame, None),
-                }
-            }
-        }
-        let reduction = 1.0 / f64::from(pixel_scale.max(1.0));
-        self.cairo.as_ref().is_some_and(|c| c.paint(dc.dc_ptr() as *mut std::ffi::c_void, reduction))
-    }
-
-    /// Produces the next frame outside a paint event and hands it to the
-    /// native surface, so the caller can invalidate only what changed.
-    /// Returns the changed view-pixel area (empty when nothing changed), or
-    /// `None` when no surface of this size exists yet; then a normal paint
-    /// must run. `incomplete()` tells whether tiles are still missing.
-    pub fn prepare(&mut self, document: &Arc<VectorDocument>, viewport: &ViewportState,
-        overlay: &CanvasOverlay) -> Option<Rect> {
-        let width = viewport.viewport_px.width.max(1.0).round() as u32;
-        let height = viewport.viewport_px.height.max(1.0).round() as u32;
-        if width > 8192 || height > 8192 { return None; }
+    /// The native surface (cairo on Linux, else a bitmap) exists at this size.
+    fn surface_ready(&self, width: u32, height: u32) -> bool {
         #[cfg(target_os = "linux")]
-        let ready = self.cairo.as_ref().is_some_and(|c| c.size() == (width, height));
-        #[cfg(not(target_os = "linux"))]
-        let ready = self.bitmap.as_ref().is_some_and(|b| b.get_width() == width as i32 && b.get_height() == height as i32);
-        if !ready { return None; }
-        self.paint(document, viewport, overlay, width, height)?;
+        if let Some(cairo) = &self.cairo { return cairo.size() == (width, height); }
+        self.bitmap.as_ref().is_some_and(|b| b.get_width() == width as i32 && b.get_height() == height as i32)
+    }
+
+    /// A whole new frame into a native surface of a new size.
+    fn build_surface(&mut self, document: &Arc<VectorDocument>, viewport: &ViewportState,
+        overlay: &CanvasOverlay, width: u32, height: u32) -> bool {
+        #[cfg(target_os = "linux")]
+        if !self.cairo_failed {
+            self.cairo = crate::cairo_frame::CairoFrame::new(width, height);
+            self.cairo_failed = self.cairo.is_none();
+        }
+        if self.paint(document, viewport, overlay, width, height).is_none() { return false; }
+        self.present = Present::Full;
+        self.push_frame(width, height);
+        true
+    }
+
+    /// Hands the changed part of the latest frame to the native surface.
+    fn push_frame(&mut self, width: u32, height: u32) {
         #[cfg(target_os = "linux")]
         if let (Some(frame), Some(cairo)) = (self.frame.as_ref(), self.cairo.as_mut()) {
             match &self.present {
+                // Only what changed; a scroll or a new surface takes everything.
                 Present::Patches { shift: (0, 0), rects } => cairo.update(frame, Some(rects)),
                 _ => cairo.update(frame, None),
             }
+            return;
         }
-        #[cfg(not(target_os = "linux"))]
-        self.present_frame(width, height, true);
+        let sized = self.bitmap.as_ref().is_some_and(|b| b.get_width() == width as i32 && b.get_height() == height as i32);
+        self.present_frame(width, height, sized);
+    }
+
+    /// Produces the next frame and hands it to the native surface, so the
+    /// caller can invalidate only what changed. Returns the changed view-pixel
+    /// area (empty when nothing changed), or `None` when no surface of this
+    /// size exists yet: then invalidate the canvas, and its paint builds one.
+    /// `incomplete()` tells whether tiles are still missing.
+    pub fn prepare(&mut self, document: &Arc<VectorDocument>, viewport: &ViewportState,
+        overlay: &CanvasOverlay) -> Option<Rect> {
+        let (width, height) = frame_size(viewport);
+        if width > 8192 || height > 8192 || !self.surface_ready(width, height) { return None; }
+        self.paint(document, viewport, overlay, width, height)?;
+        self.push_frame(width, height);
         Some(changed_area(&self.present, Rect::new(0.0, 0.0, width as f32, height as f32)))
     }
 
@@ -348,7 +355,8 @@ impl WxCanvasRenderer {
         overlay: &CanvasOverlay, width: u32, height: u32) -> Option<&Pixmap> {
         self.clock += 1;
         let scale = viewport.points_to_pixels();
-        if scale != self.scale {
+        let rescaled = scale != self.scale;
+        if rescaled {
             self.scale = scale;
             for page in &mut self.pages[self.page_window.clone()] { page.tiles.clear(); page.stale.clear(); }
             self.base = None;
@@ -396,7 +404,7 @@ impl WxCanvasRenderer {
                 Some(base) if sized(&base) => base.pixmap,
                 _ => Pixmap::new(width, height)?,
             };
-            let fresh = self.compose(&mut pixmap, document, &rects, view, partial.then_some(damaged.as_slice()));
+            let fresh = self.compose(&mut pixmap, document, &rects, view, partial.then_some(damaged.as_slice()), rescaled);
             // Tiles that replaced blank paper differ on screen as well.
             let fresh = to_view(&fresh);
             if let Some(changed) = changed.as_mut() { changed.extend(fresh.iter().copied()); }
@@ -457,16 +465,25 @@ impl WxCanvasRenderer {
         self.frame.as_ref()
     }
 
-    /// Paints the workspace, page shadows and visible page tiles. Tiles not
-    /// ready within the frame budget keep their previous pixels, when available.
-    /// Newly exposed areas start as paper. With `only` (view pixels), the
+    /// Paints the workspace, page shadows and visible page tiles. Tiles newly
+    /// scrolled into view that are not ready within the frame budget start
+    /// as paper. With `only` (view pixels), the
     /// rest of `base` is already current: just those areas and the tiles
     /// rasterized now are painted again. Returns the tiles rasterized for
     /// this frame.
     fn compose(&mut self, base: &mut Pixmap, document: &VectorDocument, rects: &[Rect], view: Rect,
-        only: Option<&[Rect]>) -> Vec<(usize, Rect)> {
+        only: Option<&[Rect]>, rescaled: bool) -> Vec<(usize, Rect)> {
         let wanted = self.missing_tiles(document, rects, view, view);
-        let (fresh, remaining) = self.fill_tiles(document, rects, &wanted, self.budget.map(|b| Instant::now() + b));
+        // Tiles replacing ones an edit changed, and every tile after a zoom,
+        // are finished before the frame is shown: text half old and half new
+        // across tile edges, or a page blanking to paper, reads as flicker.
+        // Only tiles newly scrolled into view wait for later ticks, so a
+        // held-down Page Down never stalls.
+        let (now, later): (Vec<_>, Vec<_>) = wanted.into_iter()
+            .partition(|&(index, tx, ty)| rescaled || self.pages[index].stale.contains_key(&(tx, ty)));
+        let (mut fresh, _) = self.fill_tiles(document, rects, &now, None);
+        let (more, remaining) = self.fill_tiles(document, rects, &later, self.budget.map(|b| Instant::now() + b));
+        fresh.extend(more);
         self.incomplete = remaining > 0;
         let areas: Vec<Rect> = match only {
             None => vec![view],
@@ -842,6 +859,11 @@ fn same_command(a: &DrawCommand, b: &DrawCommand) -> bool {
             r1 == r2 && (Arc::ptr_eq(c1, c2) || same_command(c1, c2)),
         _ => a == b,
     }
+}
+
+/// Frame size in device pixels.
+fn frame_size(viewport: &ViewportState) -> (u32, u32) {
+    (viewport.viewport_px.width.max(1.0).round() as u32, viewport.viewport_px.height.max(1.0).round() as u32)
 }
 
 /// The view area a `Present` changes: all of it after a scroll or a full

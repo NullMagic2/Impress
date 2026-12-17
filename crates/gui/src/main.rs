@@ -438,12 +438,9 @@ fn main() {
 
             keep_display_pages_ready(&mut state);
             let caret_is_collapsed = state.editor.selection.as_ref().is_some_and(Selection::is_collapsed);
-            // A blink alone repaints just the caret's rectangle: a whole-canvas
-            // repaint fills, copies and redraws every pixel of the view, which
-            // on a HiDPI screen is a hiccup twice a second.
-            let mut blink_only = None;
+            // A blink is an ordinary present: it changes only the overlay, so
+            // only the caret's area is invalidated.
             if caret_is_collapsed && state.last_caret_toggle.elapsed() >= Duration::from_millis(530) {
-                if !state.needs_present && !layout_changed { blink_only = caret_window_rect(&state); }
                 state.caret_visible = !state.caret_visible;
                 state.last_caret_toggle = Instant::now();
                 state.needs_present = true;
@@ -451,9 +448,7 @@ fn main() {
                 state.caret_visible = true;
             }
 
-            if let Some(rect) = blink_only {
-                timer_canvas.refresh(false, Some(&rect));
-            } else if layout_changed || state.needs_present {
+            if layout_changed || state.needs_present {
                 present_changes(&mut state, &timer_canvas);
             } else if state.layout_inflight.is_none() {
                 // Idle: prepare the screens above and below for Page Up/Down.
@@ -505,14 +500,16 @@ fn frame_overlay(state: &CanvasState) -> render::CanvasOverlay {
         overlay
 }
 
-/// Builds the next frame on the UI timer and invalidates only the window
-/// area it changed, so an edit repaints its lines rather than the canvas.
-/// Falls back to a whole-canvas paint when the frame cannot be made here.
+/// Builds the next frame and invalidates exactly the window area it changed,
+/// so an edit repaints its lines rather than the canvas. The only place a
+/// frame changes, apart from the whole one a paint builds after a resize.
 fn present_changes(state: &mut CanvasState, canvas: &wxdragon::widgets::panel::Panel) {
     let document = Arc::clone(&state.vector_document);
     let viewport = state.viewport;
     let overlay = frame_overlay(state);
     let Some(area) = state.renderer.prepare(&document, &viewport, &overlay) else {
+        // No frame of this size yet: the next paint builds a whole one.
+        state.needs_present = false;
         canvas.refresh(false, None);
         return;
     };
@@ -541,13 +538,19 @@ fn bind_canvas_events(ui: &MainUi, state: Rc<RefCell<CanvasState>>) {
         #[cfg(not(target_os = "linux"))]
         let dc = AutoBufferedPaintDC::new(&paint_canvas);
         let mut state = paint_state.borrow_mut();
+        // Pending changes are presented as on a timer tick, invalidating all
+        // they change, even outside the area this paint covers.
+        if state.needs_present { present_changes(&mut state, &paint_canvas); }
         let document = Arc::clone(&state.vector_document);
         let viewport = state.viewport;
         let overlay = frame_overlay(&state);
-        let dirty = state.needs_present;
-        // Keep painting on the next ticks while visible tiles are still missing.
         let scale = state.pixel_scale;
-        state.needs_present = state.renderer.render(&dc, &document, &viewport, &overlay, dirty, scale);
+        if state.renderer.render(&dc, &document, &viewport, &overlay, scale) {
+            // A whole new frame (first paint, resize): show all of it, and keep
+            // presenting while visible tiles are still missing.
+            state.needs_present = state.renderer.incomplete();
+            paint_canvas.refresh(false, None);
+        }
     });
 
     canvas.on_erase_background(|_event| {
@@ -1235,20 +1238,6 @@ fn keep_display_pages_ready(state: &mut CanvasState) {
     // In that case there may be no spare slots to prefetch.
     if state.vector_document.pages[wanted.clone()].iter().all(|page| page.has_paint) { return; }
     queue_display_layout(state, wanted);
-}
-
-/// The caret's area in window pixels, with a margin, for repainting it alone.
-fn caret_window_rect(state: &CanvasState) -> Option<wxdragon::geometry::Rect> {
-    let caret = state.overlay.caret.as_ref()?;
-    let page = *state.viewport.page_rects_px(&state.vector_document).get(caret.page_index)?;
-    let scale = state.viewport.points_to_pixels();
-    // View pixels are physical; the window works in logical pixels.
-    let k = state.pixel_scale.max(1.0);
-    let x = (page.x + caret.rect.x * scale) / k;
-    let y = (page.y + caret.rect.y * scale) / k;
-    let (w, h) = (caret.rect.width * scale / k, caret.rect.height * scale / k);
-    let (x0, y0) = (x.floor() as i32 - 2, y.floor() as i32 - 2);
-    Some(wxdragon::geometry::Rect::new(x0, y0, (x + w).ceil() as i32 + 2 - x0, (y + h).ceil() as i32 + 2 - y0))
 }
 
 unsafe extern "C" {

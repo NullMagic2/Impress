@@ -1045,12 +1045,12 @@ impl Ribbon {
     fn follow_theme(&self) {
         let changed = theme::update(&self.ui.main_frame);
         let p = theme::palette();
-        let colours = if p.mode == theme::Mode::Classic && p.interface.is_none() {
+        let (colours, active) = if p.mode == theme::Mode::Classic && p.interface.is_none() {
             crate::gtk_native::title_bar_colours()
-                .map(|c| (if self.window_active.get() { c.active } else { c.backdrop }, c.text))
-                .or_else(crate::gtk_native::theme_title_colours)
-                .unwrap_or(([214, 222, 235], [36, 48, 66]))
-        } else { (p.chrome, p.chrome_ink) };
+                .map(|c| ((if self.window_active.get() { c.active } else { c.backdrop }, c.text), c.active))
+                .or_else(|| crate::gtk_native::theme_title_colours().map(|c| (c, c.0)))
+                .unwrap_or((([214, 222, 235], [36, 48, 66]), [214, 222, 235]))
+        } else { ((p.chrome, p.chrome_ink), p.chrome) };
         if !changed && TITLE_COLOURS.with(Cell::get) == colours { return; }
         ACCENT.with(|cell| cell.set(p.accent));
         if changed {
@@ -1065,7 +1065,10 @@ impl Ribbon {
         }
         TITLE_COLOURS.with(|cell| cell.set(colours));
         let (bg, ink) = colours;
-        crate::gtk_native::set_title_bar_colour(bg);
+        // The window-wide GTK style follows the theme, not focus: reloading it
+        // restyles and repaints every widget, so the whole window flashed
+        // each time it gained or lost focus. Only the strip below fades.
+        crate::gtk_native::set_title_bar_colour(active);
         self.ui.title_strip.set_background_color(Colour::rgb(bg[0], bg[1], bg[2]));
         self.ui.app_brand.set_foreground_color(Colour::rgb(ink[0], ink[1], ink[2]));
         self.install_faces_where(|spec| matches!(spec.kind, "quick" | "logo"));

@@ -155,8 +155,13 @@ pub fn set_title_bar_colour(colour: [u8; 3]) {
                  .impress-main-window scale highlight {{ background: {}; }}",
                 rgb(crate::ribbon::mix(p.surface, p.accent, 0.35)), rgb(p.ink), rgb(p.accent)));
         }
-        let Ok(css) = std::ffi::CString::new(css) else { return; };
-        ffi::gtk_css_provider_load_from_data(provider, css.as_ptr(), -1, std::ptr::null_mut());
+        // Loading a screen-wide provider restyles every widget; skip a reload
+        // that would change nothing.
+        thread_local! { static LOADED: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
+        if LOADED.with(|loaded| *loaded.borrow() == css) { return; }
+        let Ok(text) = std::ffi::CString::new(css.as_str()) else { return; };
+        ffi::gtk_css_provider_load_from_data(provider, text.as_ptr(), -1, std::ptr::null_mut());
+        LOADED.with(|loaded| *loaded.borrow_mut() = css);
     }
     #[cfg(not(target_os = "linux"))]
     let _ = colour;
