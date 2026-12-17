@@ -400,6 +400,36 @@ pub enum Block {
     Foreign(ForeignBlock),
 }
 
+/// Collect the resources referenced by a story, including nested objects.
+pub fn collect_resource_ids(blocks: &[Block], ids: &mut std::collections::BTreeSet<ResourceId>) {
+    fn inlines(items: &[Inline], ids: &mut std::collections::BTreeSet<ResourceId>) {
+        for item in items {
+            match item {
+                Inline::Image(p) => { ids.insert(p.resource.clone()); }
+                Inline::EmbeddedObject(o) => {
+                    ids.insert(o.payload.clone());
+                    ids.extend(o.preview.iter().cloned());
+                }
+                Inline::Hyperlink(link) => inlines(&link.content, ids),
+                Inline::TextBox(text) => collect_resource_ids(&text.blocks, ids),
+                _ => {}
+            }
+        }
+    }
+    for block in blocks {
+        match block {
+            Block::Image(p) => { ids.insert(p.resource.clone()); }
+            Block::Paragraph(p) => inlines(&p.content, ids),
+            Block::Table(table) => {
+                for cell in table.rows.iter().flat_map(|row| &row.cells) {
+                    collect_resource_ids(&cell.blocks, ids);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Paragraph {
     pub id: NodeId,

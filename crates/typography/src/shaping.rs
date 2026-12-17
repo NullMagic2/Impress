@@ -34,11 +34,12 @@ impl ShapeOptions {
         properties: &model::CharacterProperties,
         direction: TextDirection,
     ) -> Self {
+        let size_pt = properties.font_size_pt.unwrap_or(11.0);
         Self {
-            size_pt: properties.font_size_pt.unwrap_or(11.0),
+            size_pt,
             direction,
             language: properties.language.clone(),
-            typography: properties.typography.clone().unwrap_or_default(),
+            typography: properties.typography_at_size(size_pt),
         }
     }
 }

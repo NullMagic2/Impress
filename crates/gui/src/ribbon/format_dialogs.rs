@@ -352,7 +352,7 @@ fn read_font_look(ui: &FontDialogUi) -> FontLook {
     let spacing = ui.fnt_spacing_by.get_value() as f32;
     let position = ui.fnt_position_by.get_value() as f32;
     FontLook {
-        face: ui.fnt_family.get_value().trim().to_owned(),
+        face: font_preview::family_name(ui.fnt_family.get_value().trim()).to_owned(),
         size: ui.fnt_size.get_value().trim().parse::<f32>().ok().filter(|n| n.is_finite() && *n > 0.0).unwrap_or(11.0),
         bold: style.contains("bold"), italic: style.contains("italic"),
         underline: crate::i18n::choice_source(&ui.fnt_underline.get_value(), &["(none)", "Words only", "Single", "Double", "Thick", "Dotted", "Dashed", "Dot-dash", "Dot-dot-dash", "Wave"]),
@@ -454,7 +454,7 @@ fn paint_font_preview(dc: &AutoBufferedPaintDC, panel: &Panel, look: &FontLook) 
 fn font_dialog(parent: Dialog, style: &mut Style, sheet: &StyleSheet, pending: &Pending) -> bool {
     let ui = Rc::new(crate::i18n::localized(FontDialogUi::new(Some(&parent), false)));
     ui.fnt_family_list.clear();
-    for family in installed_font_families() { ui.fnt_family_list.append(family); }
+    for family in installed_font_families() { ui.fnt_family_list.append(&family); }
     let chrome = Chrome::new(ui.fnt_dialog, ui.fnt_card, &[(ui.fnt_tab_0, "Font"), (ui.fnt_tab_1, "Advanced")],
         &[ui.fnt_page_0, ui.fnt_page_1], (ui.fnt_ok, "OK"), Some(ui.fnt_cancel), &[(ui.fnt_text_effects, "Text Effects…")], &[]);
     let inherited = sheet.resolve_character(style.based_on.as_ref());
@@ -463,7 +463,7 @@ fn font_dialog(parent: Dialog, style: &mut Style, sheet: &StyleSheet, pending: &
     let typo = shown.typography.clone().unwrap_or_default();
     // Show the style's values (inherited where it sets none).
     let family = shown.font_family.clone().unwrap_or_else(|| "Linux Libertine G".into());
-    select_in_list(ui.fnt_family, ui.fnt_family_list, &family);
+    select_in_list(ui.fnt_family, ui.fnt_family_list, font_preview::label(&family));
     let style_name = match (shown.bold == Some(true), shown.italic == Some(true)) {
         (true, true) => "Bold Italic", (true, false) => "Bold", (false, true) => "Italic", _ => "Regular" };
     select_in_list(ui.fnt_style, ui.fnt_style_list, &crate::i18n::text(style_name));
@@ -537,7 +537,7 @@ fn font_dialog(parent: Dialog, style: &mut Style, sheet: &StyleSheet, pending: &
     let accepted = chrome.show();
     if accepted {
         let c = &mut style.character;
-        let family = ui.fnt_family.get_value().trim().to_owned();
+        let family = font_preview::family_name(ui.fnt_family.get_value().trim()).to_owned();
         if !family.is_empty() { let family=changed(&own.font_family, &shown.font_family.clone().unwrap_or_default(), family);if family!=c.font_family{c.set_font_family(family);} }
         let look = read_font_look(&ui);
         c.bold = changed(&own.bold, &(shown.bold == Some(true)), look.bold);

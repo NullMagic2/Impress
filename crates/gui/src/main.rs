@@ -214,6 +214,7 @@ struct CanvasState {
 
 fn main() {
     i18n::initialize();
+    ribbon::font_manager::initialize();
     let mut formats = FormatRegistry::default();
     formats.register(NativeImpressFormat);
     formats.register(TypstFormat);

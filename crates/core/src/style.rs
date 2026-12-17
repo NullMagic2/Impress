@@ -324,6 +324,20 @@ pub struct CharacterProperties {
 }
 
 impl CharacterProperties {
+    /// The same OpenType defaults apply to system, embedded and TeX fonts.
+    /// Respect explicit overrides and the font dialog's minimum kerning size.
+    pub fn typography_at_size(&self, size_pt: f32) -> OpenTypeTypography {
+        let mut settings = self.typography.clone().unwrap_or_default();
+        let below_threshold = self.visual_effects.get("fnt_kerning_from")
+            .and_then(|value| value.parse::<f32>().ok())
+            .is_some_and(|min| min.is_finite() && size_pt < min);
+        if !settings.kerning || settings.kerning_mode == KerningMode::Off || below_threshold {
+            settings.kerning = false;
+            settings.kerning_mode = KerningMode::Off;
+        }
+        settings
+    }
+
     /// Applies explicitly specified properties from `other` on top of `self`.
     pub fn overlay(&mut self, other: &Self) {
         if other.font_family.is_some() {

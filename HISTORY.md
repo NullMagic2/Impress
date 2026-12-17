@@ -1,3 +1,11 @@
+## 0.8.7-38
+
+- Open **Home → Font dropdown → Manage fonts…** to search, preview and hide fonts, or import and remove private OTF and TTF copies. Preview changes leave document formatting untouched.
+- Use **Arial (Gyre)** and **Times New Roman (Gyre)** for TeX Gyre Heros and Termes. Impress also includes GFS Neohellenic, CMU Sans Serif and CMU Typewriter Text alongside New Computer Modern.
+- Discover fonts in local TeX installations and improve style selection, kerning, ligatures and paragraph spacing. The visual editor and Typst preview can use fonts added through the Font Manager.
+- Create charts with nine chart types, editable examples, spreadsheet paste, a live preview and custom colors. Select a chart and choose **Edit chart** to revise its data, labels or design.
+- Translate the new controls into Greek, Spanish, Brazilian Portuguese and European Portuguese.
+
 ## 0.8.7-34
 
 - Match the widths of the font size and line spacing controls. Complete translations for rotation, clipboard and search messages.

@@ -1,13 +1,23 @@
 //! Knuth–Plass-inspired paragraph composition with conservative pdfTeX-style
 //! glyph expansion.
 
-use crate::{choose_line_adjustment, MicrotypeOptions};
+use crate::{MicrotypeOptions, choose_line_adjustment};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LineItem {
-    Box { width: f32 },
-    Glue { width: f32, stretch: f32, shrink: f32 },
-    Penalty { width: f32, penalty: i32, flagged: bool },
+    Box {
+        width: f32,
+    },
+    Glue {
+        width: f32,
+        stretch: f32,
+        shrink: f32,
+    },
+    Penalty {
+        width: f32,
+        penalty: i32,
+        flagged: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,10 +49,27 @@ impl Default for ComposeOptions {
     }
 }
 
-#[derive(Clone, Debug)]
+/// Keep alternatives ending at the same word when their spacing differs.
+/// A slightly more expensive line can avoid a loose/tight pair later.
+const FITNESS_CLASSES: usize = 4;
+const ADJACENT_PENALTY: f64 = 10_000.0;
+const LINE_PENALTY: f64 = 10.0;
+
+fn fitness(ratio: f32) -> usize {
+    if ratio < -0.5 {
+        0
+    } else if ratio <= 0.5 {
+        1
+    } else if ratio <= 1.0 {
+        2
+    } else {
+        3
+    }
+}
+
+#[derive(Clone, Copy)]
 struct Candidate {
-    previous: Option<usize>,
-    at: usize,
+    previous: Option<(usize, usize)>,
     ratio: f32,
     glyph_scale: f32,
     demerits: f64,
@@ -50,103 +77,125 @@ struct Candidate {
 }
 
 pub fn compose(items: &[LineItem], options: ComposeOptions) -> Vec<BreakPoint> {
-    if items.is_empty() || options.line_width <= 0.0 {
+    compose_with_first_width(items, options, options.line_width)
+}
+
+/// A first-line indent (including a hanging indent) changes only the first
+/// measure. Every following line can use the full paragraph width.
+pub fn compose_with_first_width(
+    items: &[LineItem],
+    options: ComposeOptions,
+    first_width: f32,
+) -> Vec<BreakPoint> {
+    if items.is_empty() || options.line_width <= 0.0 || first_width <= 0.0 {
         return Vec::new();
     }
-
-    // Prefix measurements make each candidate O(1), instead of repeatedly
-    // walking a paragraph slice inside a quadratic pair of loops.
-    let prefix=MetricPrefix::new(items);
-    let mut break_positions = vec![0usize];
+    let prefix = MetricPrefix::new(items);
+    let mut breaks = vec![0];
     for (i, item) in items.iter().enumerate() {
         match item {
-            LineItem::Glue { .. } => break_positions.push(i + 1),
-            LineItem::Penalty { penalty, .. } if *penalty < 10_000 => break_positions.push(i + 1),
+            LineItem::Glue { .. } if !matches!(items.get(i + 1), Some(LineItem::Glue { .. })) => {
+                breaks.push(i + 1)
+            }
+            LineItem::Penalty { penalty, .. } if *penalty < 10_000 => breaks.push(i + 1),
             _ => {}
         }
     }
-    if *break_positions.last().unwrap_or(&0) != items.len() {
-        break_positions.push(items.len());
+    if breaks.last() != Some(&items.len()) {
+        breaks.push(items.len());
     }
-    break_positions.sort_unstable();
-    break_positions.dedup();
 
-    let mut candidates: Vec<Option<Candidate>> = vec![None; break_positions.len()];
-    candidates[0] = Some(Candidate {
+    let mut paths = vec![[None; FITNESS_CLASSES]; breaks.len()];
+    paths[0][fitness(0.0)] = Some(Candidate {
         previous: None,
-        at: 0,
         ratio: 0.0,
         glyph_scale: 1.0,
         demerits: 0.0,
         flagged: false,
     });
-
-    for target_idx in 1..break_positions.len() {
-        let end = break_positions[target_idx];
-        let mut best: Option<Candidate> = None;
-
-        for start_idx in 0..target_idx {
-            let Some(prev) = candidates[start_idx].as_ref() else { continue; };
-            let start = break_positions[start_idx];
-            let metrics = prefix.range(items,start,end);
-            // End-of-paragraph is not permission to paint an overfull line.
-            let terminal=end==items.len();
-            let (ratio, glyph_scale, line_badness) = if terminal && metrics.width<=options.line_width {
-                (0.0,1.0,0.0)
-            } else { choose_line_adjustment(
-                options.line_width,
-                metrics.width,
-                metrics.box_width,
-                metrics.stretch,
-                metrics.shrink,
-                options.microtype.max_glyph_expansion,
-                options.microtype.glyph_expansion_penalty,
-            ) };
-
-            let forced = end == items.len();
-            if (!ratio.is_finite() || ratio < -1.0 || ratio > options.tolerance) && !(forced && metrics.width<=options.line_width) {
+    for target in 1..breaks.len() {
+        let end = breaks[target];
+        let terminal = end == items.len();
+        let (penalty, flagged) = terminal_penalty(&items[..end]);
+        let penalty_cost = f64::from(penalty) * f64::from(penalty).abs();
+        let mut best: [Option<Candidate>; FITNESS_CLASSES] = [None; FITNESS_CLASSES];
+        for start in (0..target).rev() {
+            let metrics = prefix.range(items, breaks[start], end);
+            let goal = if start == 0 {
+                first_width
+            } else {
+                options.line_width
+            };
+            // An earlier start adds more material. Skip expensive expansion
+            // calculations once even the most compressed line cannot fit.
+            let minimum = metrics.width
+                - metrics.shrink
+                - metrics.box_width * options.microtype.max_glyph_expansion.clamp(0.0, 0.03);
+            if minimum > goal.max(first_width) + 0.001 {
+                break;
+            }
+            if minimum > goal + 0.001 || paths[start].iter().all(Option::is_none) {
+                continue;
+            }
+            let (ratio, scale, badness) = if terminal && metrics.width <= goal {
+                (0.0, 1.0, 0.0)
+            } else {
+                choose_line_adjustment(
+                    goal,
+                    metrics.width,
+                    metrics.box_width,
+                    metrics.stretch,
+                    metrics.shrink,
+                    options.microtype.max_glyph_expansion,
+                    options.microtype.glyph_expansion_penalty,
+                )
+            };
+            if !ratio.is_finite() || ratio < -1.0 || ratio > options.tolerance {
                 continue;
             }
 
-            let (penalty, flagged) = terminal_penalty(&items[start..end]);
-            let penalty_cost = if penalty >= 0 {
-                f64::from(penalty).powi(2)
-            } else {
-                -f64::from(penalty).powi(2)
-            };
-            let mut demerits = prev.demerits + (1.0 + line_badness).powi(2) + penalty_cost;
-            if prev.flagged && flagged {
-                demerits += options.consecutive_flagged_penalty;
-            }
-
-            let candidate = Candidate {
-                previous: Some(start_idx),
-                at: target_idx,
-                ratio,
-                glyph_scale,
-                demerits,
-                flagged,
-            };
-            if best.as_ref().is_none_or(|current| candidate.demerits < current.demerits) {
-                best = Some(candidate);
+            let class = fitness(ratio);
+            let cost = (LINE_PENALTY + badness).powi(2) + penalty_cost;
+            for (previous_class, path) in paths[start].iter().enumerate() {
+                let Some(prev) = path else { continue };
+                let mut demerits = prev.demerits + cost;
+                if class.abs_diff(previous_class) > 1 {
+                    demerits += ADJACENT_PENALTY;
+                }
+                if prev.flagged && flagged {
+                    demerits += options.consecutive_flagged_penalty;
+                }
+                if best[class].is_none_or(|current| demerits < current.demerits) {
+                    best[class] = Some(Candidate {
+                        previous: Some((start, previous_class)),
+                        ratio,
+                        glyph_scale: scale,
+                        demerits,
+                        flagged,
+                    });
+                }
             }
         }
-        candidates[target_idx] = best;
+        paths[target] = best;
     }
 
     let mut result = Vec::new();
-    let mut cursor = candidates.len().checked_sub(1);
-    while let Some(index) = cursor {
-        let Some(candidate) = candidates[index].as_ref() else { break; };
-        if candidate.at == 0 {
+    let mut target = breaks.len() - 1;
+    let mut candidate = paths[target]
+        .iter()
+        .flatten()
+        .min_by(|a, b| a.demerits.total_cmp(&b.demerits));
+    while let Some(line) = candidate {
+        let Some((previous, class)) = line.previous else {
             break;
-        }
+        };
         result.push(BreakPoint {
-            item_index: break_positions[candidate.at],
-            ratio: candidate.ratio,
-            glyph_scale: candidate.glyph_scale,
+            item_index: breaks[target],
+            ratio: line.ratio,
+            glyph_scale: line.glyph_scale,
         });
-        cursor = candidate.previous;
+        candidate = paths[previous][class].as_ref();
+        target = previous;
     }
     result.reverse();
     result
@@ -160,29 +209,64 @@ struct Metrics {
     shrink: f32,
 }
 
-struct MetricPrefix { values:Vec<Metrics> }
+struct MetricPrefix {
+    values: Vec<Metrics>,
+}
 impl MetricPrefix {
-    fn new(items:&[LineItem])->Self {
-        let mut values=Vec::with_capacity(items.len()+1);let mut m=Metrics::default();values.push(m);
-        for item in items {match *item {
-            LineItem::Box{width}=>{m.width+=width;m.box_width+=width;},
-            LineItem::Glue{width,stretch,shrink}=>{m.width+=width;m.stretch+=stretch;m.shrink+=shrink;},
-            LineItem::Penalty{..}=>{},
-        }values.push(m);}
-        Self{values}
+    fn new(items: &[LineItem]) -> Self {
+        let mut values = Vec::with_capacity(items.len() + 1);
+        let mut m = Metrics::default();
+        values.push(m);
+        for item in items {
+            match *item {
+                LineItem::Box { width } => {
+                    m.width += width;
+                    m.box_width += width;
+                }
+                LineItem::Glue {
+                    width,
+                    stretch,
+                    shrink,
+                } => {
+                    m.width += width;
+                    m.stretch += stretch;
+                    m.shrink += shrink;
+                }
+                LineItem::Penalty { .. } => {}
+            }
+            values.push(m);
+        }
+        Self { values }
     }
-    fn range(&self,items:&[LineItem],start:usize,end:usize)->Metrics {
-        let a=self.values[start];let b=self.values[end];
-        let mut m=Metrics{width:b.width-a.width,box_width:b.box_width-a.box_width,
-            stretch:b.stretch-a.stretch,shrink:b.shrink-a.shrink};
-        if let Some(LineItem::Penalty{width,..})=items.get(end.saturating_sub(1)){m.width+=width;m.box_width+=width;}
+    fn range(&self, items: &[LineItem], start: usize, end: usize) -> Metrics {
+        // At automatic breaks the canvas keeps the source caret but paints
+        // trailing spaces at zero width. They cannot contribute stretch either.
+        let mut visible_end = end;
+        if end != items.len() {
+            while visible_end > start && matches!(items[visible_end - 1], LineItem::Glue { .. }) {
+                visible_end -= 1;
+            }
+        }
+        let a = self.values[start];
+        let b = self.values[visible_end];
+        let mut m = Metrics {
+            width: b.width - a.width,
+            box_width: b.box_width - a.box_width,
+            stretch: b.stretch - a.stretch,
+            shrink: b.shrink - a.shrink,
+        };
+        if let Some(LineItem::Penalty { width, .. }) = items.get(end.saturating_sub(1)) {
+            m.width += width;
+        }
         m
     }
 }
 
 fn terminal_penalty(items: &[LineItem]) -> (i32, bool) {
     match items.last() {
-        Some(LineItem::Penalty { penalty, flagged, .. }) => (*penalty, *flagged),
+        Some(LineItem::Penalty {
+            penalty, flagged, ..
+        }) => (*penalty, *flagged),
         _ => (0, false),
     }
 }

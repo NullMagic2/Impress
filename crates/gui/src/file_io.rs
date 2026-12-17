@@ -83,6 +83,7 @@ pub fn save_document(path: &Path, document: &Document, formats: &FormatRegistry)
 pub fn save_with_font_embedding(path:&Path,document:&Document,formats:&FormatRegistry,embed:bool)->Result<(),String> {
     let mut snapshot=document.clone();
     if embed {typography::embed_document_fonts(&mut snapshot)?;}else{typography::remove_embedded_fonts(&mut snapshot);}
+    discard_unused_charts(&mut snapshot);
     save_document(path,&snapshot,formats)
 }
 
@@ -97,4 +98,25 @@ pub fn ensure_extension_for_filter(path: &Path, filter_index: i32) -> PathBuf {
     } else {
         path.with_extension(extension)
     }
+}
+
+/// Earlier chart versions can contain data the author has since removed.
+/// Keep undo resources live in the editor, but omit them from explicit saves.
+/// Journal entries may still need previous versions to restore a revision.
+fn discard_unused_charts(doc: &mut Document) {
+    if !doc.review.history.is_empty() || !doc.review.tracked_changes.is_empty()
+        || !doc.resources.values().any(|r| r.data.starts_with(b"\x89PNG")) {
+        return;
+    }
+    let mut used = std::collections::BTreeSet::new();
+    for section in &doc.sections {
+        model::collect_resource_ids(&section.blocks, &mut used);
+        for story in section.header_footers() {
+            model::collect_resource_ids(&story.stream.blocks, &mut used);
+        }
+    }
+    for note in doc.review.footnotes.values() {
+        model::collect_resource_ids(&note.blocks, &mut used);
+    }
+    doc.resources.retain(|id, r| used.contains(id) || render::chart::Chart::from_png(&r.data).is_none());
 }

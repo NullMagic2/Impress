@@ -15,7 +15,46 @@ use wxdragon::{
     window::BackgroundStyle,
 };
 
-const FIELD_WIDTH: i32 = 150;
+// The picker label stays local to the UI. Documents and native font APIs
+// always receive the actual OpenType family name.
+// Some OpenType files also expose a legacy family record.
+const PICKER_NAMES: [(&str, &str, &str); 3] = [
+    ("TeX Gyre Heros", "TeXGyreHeros", "Arial (Gyre)"),
+    ("TeX Gyre Termes", "TeXGyreTermes", "Times New Roman (Gyre)"),
+    ("GFS Neohellenic", "GFS Neohellenic Rg", "GFS Neohellenic"),
+];
+
+pub(super) fn label(family: &str) -> &str {
+    PICKER_NAMES
+        .iter()
+        .find(|(name, legacy, _)| {
+            family.eq_ignore_ascii_case(name) || family.eq_ignore_ascii_case(legacy)
+        })
+        .map_or(family, |&(_, _, label)| label)
+}
+
+pub(super) fn family_name(label: &str) -> &str {
+    PICKER_NAMES
+        .iter()
+        .find(|(_, _, shown)| label.eq_ignore_ascii_case(shown))
+        .map_or(label, |&(name, _, _)| name)
+}
+
+pub(super) fn picker_labels(mut families: Vec<String>) -> Vec<String> {
+    // Existing documents can still request their original installed font.
+    families.retain(|name| !name.eq_ignore_ascii_case("Times New Roman"));
+    for name in &mut families {
+        let display = label(name);
+        if display != name {
+            *name = display.to_owned();
+        }
+    }
+    families.sort_by_cached_key(|name| name.to_lowercase());
+    families.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    families
+}
+
+const FIELD_WIDTH: i32 = 194;
 const POPUP_WIDTH: i32 = 270;
 const ROW_HEIGHT: i32 = 28;
 const MAX_ROWS: usize = 11;
@@ -51,6 +90,7 @@ pub(super) struct FontList {
     popup: Panel,
     picker: Rc<RefCell<Picker>>,
     surface: Panel,
+    manage: Button,
     bar: ScrollBar,
     visible: usize,
 }
@@ -76,7 +116,7 @@ fn finish(ribbon: &Ribbon, choice: Option<String>, return_focus: bool) {
     ribbon.ui.paper_canvas.refresh(false, None);
     if let Some(name) = choice {
         input.change_value(&name);
-        ribbon.commit_field_value(name, Field::Family);
+        ribbon.commit_field_value(family_name(&name).to_owned(), Field::Family);
     }
     ribbon.last_key.borrow_mut().take();
     ribbon.ui.font_family_combo.refresh(false, None);
@@ -96,7 +136,10 @@ pub(super) fn poll(ribbon: &Ribbon) {
         .as_ref()
         .map_or(input.has_focus(), |list| {
             dropdown::is_open(list.popup)
-                && (input.has_focus() || list.bar.has_focus() || list.surface.has_focus())
+                && (input.has_focus()
+                    || list.bar.has_focus()
+                    || list.surface.has_focus()
+                    || list.manage.has_focus())
         });
     // Blank areas of the ribbon can receive a press without taking focus.
     let outside = ribbon.font_list.borrow().is_none()
@@ -286,7 +329,11 @@ pub(super) fn align_with_size(panel: Panel, size_combo: ComboBox, spacing_combo:
     let width = size_combo.get_min_size().width;
     size_combo.set_min_size(Size::new(width, -1));
     spacing_combo.set_min_size(Size::new(width, -1));
-    let height = size_combo.get_best_size().height.max(spacing_combo.get_best_size().height).max(1);
+    let height = size_combo
+        .get_best_size()
+        .height
+        .max(spacing_combo.get_best_size().height)
+        .max(1);
     spacing_combo.set_min_size(Size::new(width, height));
     size_combo.set_min_size(Size::new(width, height));
     panel.set_min_size(Size::new(panel.from_dip_int(FIELD_WIDTH), height));
@@ -370,15 +417,19 @@ impl Picker {
     }
 }
 /// Prefix matches come first; every typed word must occur in the family name.
-fn matching_indices(families: &[String], query: &str) -> Vec<usize> {
+pub(super) fn matching_indices(families: &[String], query: &str) -> Vec<usize> {
     let query = query.trim().to_lowercase();
     let words = query.split_whitespace().collect::<Vec<_>>();
     let mut matches = families
         .iter()
         .enumerate()
         .filter(|(_, name)| {
-            let name = name.to_lowercase();
-            words.iter().all(|word| name.contains(word))
+            let label = name.to_lowercase();
+            let canonical = family_name(name);
+            let canonical = (canonical != name.as_str()).then(|| canonical.to_lowercase());
+            words.iter().all(|word| {
+                label.contains(word) || canonical.as_ref().is_some_and(|s| s.contains(word))
+            })
         })
         .map(|(index, _)| index)
         .collect::<Vec<_>>();
@@ -397,7 +448,7 @@ fn update_bar(bar: ScrollBar, picker: &Picker, visible: usize) {
     bar.show(count > visible);
 }
 fn show_picker(ribbon: &Ribbon, search_typed: bool) {
-    let mut families = {
+    let families = {
         let state = ribbon.state.borrow();
         let mut families =
             typography::FontCatalog::for_resources(&state.editor.document.resources).family_names();
@@ -413,14 +464,11 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
         }
         families
     };
-    families.sort_by_key(|name| name.to_lowercase());
-    if families.is_empty() {
-        return;
-    }
+    let families = font_manager::visible(picker_labels(families));
     let field = ribbon.ui.font_family_combo;
     let input = ribbon.ui.font_family_input;
     let typed = input.get_value();
-    let visible = families.len().min(MAX_ROWS);
+    let visible = families.len().clamp(1, MAX_ROWS);
     let mut state = Picker {
         families,
         ..Default::default()
@@ -442,7 +490,7 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
     let popup = dropdown::create(
         &ribbon.ui.main_frame,
         "Fonts",
-        Size::new(width, height + field.from_dip_int(12)),
+        Size::new(width, height + field.from_dip_int(50)),
     );
     let inside = dropdown::origin(&popup);
     rounded_surface(
@@ -571,7 +619,28 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
             surface.refresh(false, None);
         });
     }
+    let manage = Button::builder(&popup)
+        .with_label(&crate::i18n::text("Manage fonts…"))
+        .build();
+    theme::palette().surface(&manage);
+    manage.set_size_with_pos(
+        inside.x + inset,
+        inside.y + height + field.from_dip_int(10),
+        width - 2 * inset,
+        field.from_dip_int(34),
+    );
+    let owner = ribbon.owner.clone();
+    manage.on_click(move |_| {
+        let owner = owner.clone();
+        dropdown::after_event(move || {
+            if let Some(r) = owner.upgrade() {
+                finish(&r, None, false);
+                font_manager::show(&r);
+            }
+        });
+    });
     ribbon.font_list.replace(Some(FontList {
+        manage,
         popup,
         picker,
         surface,
@@ -633,7 +702,7 @@ fn paint_list(surface: Panel, picker: &Picker, visible: usize) {
             FontStyle::Normal as i32,
             FontWeight::Normal as i32,
             false,
-            name,
+            family_name(name),
         ) {
             dc.set_font(&font);
         }
@@ -656,6 +725,30 @@ mod tests {
     use super::*;
     #[test]
     fn typing_finds_prefix_and_substring_without_changing_fonts() {
+        let names = picker_labels(vec![
+            "Arial".into(),
+            "TeX Gyre Heros".into(),
+            "TeXGyreHeros".into(),
+            "Times New Roman".into(),
+            "TeX Gyre Termes".into(),
+            "TeXGyreTermes".into(),
+        ]);
+        assert_eq!(
+            picker_labels(vec!["GFS Neohellenic Rg".into(), "GFS Neohellenic".into()]),
+            ["GFS Neohellenic"]
+        );
+        assert_eq!(names, ["Arial", "Arial (Gyre)", "Times New Roman (Gyre)"]);
+        assert_eq!(matching_indices(&names, "Arial"), [0, 1]);
+        assert_eq!(matching_indices(&names, "tex heros"), [1]);
+        assert_eq!(matching_indices(&names, "Times New Roman"), [2]);
+        assert_eq!(matching_indices(&names, "termes"), [2]);
+        assert_eq!(family_name(&names[0]), "Arial");
+        assert_eq!(family_name(&names[1]), "TeX Gyre Heros");
+        assert_eq!(family_name(&names[2]), "TeX Gyre Termes");
+        assert_eq!(
+            picker_labels(vec!["TeX Gyre Heros".into()]),
+            ["Arial (Gyre)"]
+        );
         let families = vec![
             "Aegean Legacy".into(),
             "Neo Aegean".into(),

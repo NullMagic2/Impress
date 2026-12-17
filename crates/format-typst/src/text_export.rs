@@ -211,7 +211,7 @@ fn paragraph_text_args(p: &ParagraphProperties) -> Args {
 fn text_args(properties: &CharacterProperties) -> Args {
     let size = finite(properties.font_size_pt, 11.0).clamp(1.0, 400.0);
     let font = properties.font_family.as_deref().filter(|f| !f.trim().is_empty()).unwrap_or("Linux Libertine G");
-    let t = properties.typography.clone().unwrap_or_default();
+    let t = properties.typography_at_size(size);
     let ligatures = t.ligatures != LigatureMode::None;
     let mut args: Args = vec![
         ("font", typst_string(font)),

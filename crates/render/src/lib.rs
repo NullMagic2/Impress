@@ -30,3 +30,4 @@ pub use navigation::*;
 
 pub mod picture_shapes;
 pub mod shape_bitmap;
+pub mod chart;

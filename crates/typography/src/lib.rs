@@ -11,6 +11,8 @@
 
 mod break_lines;
 mod fonts;
+mod tex_fonts;
+pub use tex_fonts::{BUNDLED_FONTS, tex_font_dirs};
 mod embedding;
 pub use embedding::*;
 mod portable_embedding;

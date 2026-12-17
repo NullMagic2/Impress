@@ -28,7 +28,7 @@ const CAPTION: i32 = 17;
 const SMALL_H: i32 = 22;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Cmd { CropShape, ShapeFill, ShapeOutline, Wrap(ImageWrap), Place, MoveWithText, FixOnPage, MoreOptions, Width(i8), Height(i8), LockRatio, Align(u8), Rotate, Delete, Close, Label, Value }
+enum Cmd { EditChart, CropShape, ShapeFill, ShapeOutline, Wrap(ImageWrap), Place, MoveWithText, FixOnPage, MoreOptions, Width(i8), Height(i8), LockRatio, Align(u8), Rotate, Delete, Close, Label, Value }
 
 /// A command's picture: a Yaru icon by its Impress name, or one of the Table
 /// bar's drawn icons (the steppers and the red close button).
@@ -45,7 +45,7 @@ struct Layout { buttons: Vec<Button>, groups: Vec<(i32, i32, &'static str)> }
 
 /// What the page shows about the selected picture.
 #[derive(Clone, Debug, PartialEq)]
-struct Facts { id: NodeId, wrap: ImageWrap, fixed: bool, size_mm: (f32, f32), alignment: Option<ImageAlignment>, in_body: bool, shape: Option<editor::ShapeAppearance>, part: Option<usize> }
+struct Facts { id: NodeId, chart: bool, wrap: ImageWrap, fixed: bool, size_mm: (f32, f32), alignment: Option<ImageAlignment>, in_body: bool, shape: Option<editor::ShapeAppearance>, part: Option<usize> }
 
 pub(super) struct PictureBar {
     panel: Panel,
@@ -109,6 +109,7 @@ fn enabled(cmd: Cmd, facts: &Option<Facts>) -> bool {
         Cmd::Label | Cmd::Value => false,
         Cmd::ShapeFill => f.shape.as_ref().is_some_and(|shape| !shape_outline::supports_arrows(&shape.preset)),
         Cmd::ShapeOutline => f.shape.is_some(),
+        Cmd::EditChart => f.chart,
         Cmd::CropShape | Cmd::Wrap(ImageWrap::Inline) | Cmd::Width(_) | Cmd::Height(_) | Cmd::LockRatio | Cmd::Rotate | Cmd::Delete | Cmd::Close => true,
         Cmd::Wrap(_) | Cmd::Place | Cmd::MoreOptions => f.in_body,
         Cmd::MoveWithText | Cmd::FixOnPage => f.in_body && f.wrap != ImageWrap::Inline,
@@ -160,6 +161,7 @@ impl PictureBar {
             id: id.clone(), wrap: editor.picture_wrap(id),
             fixed: editor.picture_anchor(id).is_some_and(|a| a.reference == model::AnchorReference::Page),
             size_mm: editor.picture_size(id).unwrap_or((0.0, 0.0)), alignment, in_body: editor.picture_section(id).is_some(),
+            chart: editor.picture_resource(id).and_then(|r|render::chart::Chart::from_png(r.data.as_slice())).is_some(),
             shape: picture_shapes::appearance(editor, id),
             part: objects_ui::selected_shape_part(&state, id),
         })
@@ -176,6 +178,7 @@ impl PictureBar {
         let Some(facts) = self.facts() else { if cmd == Cmd::Close { ribbon.run(Action::ClosePictureTools); } return; };
         let id = facts.id.clone();
         let result = match cmd {
+            Cmd::EditChart => illustrations::edit(&ribbon, id),
             Cmd::CropShape => { super::picture_shapes::show(&ribbon); Ok(()) }
             Cmd::ShapeFill => {
                 if let Some(shape) = &facts.shape {
@@ -275,6 +278,9 @@ impl PictureBar {
         };
 
         let start = x; x += d(GROUP_PAD);
+        if facts.as_ref().is_some_and(|f| f.chart) {
+            large(&mut buttons, &mut x, Cmd::EditChart, Glyph::Yaru("chart"), "Edit chart", "Edit chart");
+        }
         large(&mut buttons, &mut x, Cmd::CropShape, Glyph::Yaru("shapes"), "Crop to Shape ▾", "Crop to Shape");
         group(&mut groups, &mut x, start, "");
 

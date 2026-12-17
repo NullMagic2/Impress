@@ -42,6 +42,7 @@ const EDIT_FIRST_ID: i32 = TABLE_FIRST_ID + TABLE_ITEMS.len() as i32;
 
 const INSERT_CAPTION_ID: i32 = EDIT_FIRST_ID + ITEMS.len() as i32;
 const EDIT_LINK_ID: i32 = INSERT_CAPTION_ID + 1;
+const EDIT_CHART_ID: i32 = INSERT_CAPTION_ID + 3;
 const REMOVE_LINK_ID: i32 = INSERT_CAPTION_ID + 2;
 
 pub(super) struct TableMenuTarget {
@@ -257,6 +258,14 @@ impl Ribbon {
             }
             return true;
         }
+        if id == EDIT_CHART_ID {
+            if let Some(picture) = illustrations::selected(self) {
+                if let Err(error) = illustrations::edit(self, picture) {
+                    self.state.borrow_mut().action_status = Some(error);
+                }
+            }
+            return true;
+        }
         if id == INSERT_CAPTION_ID {
             self.run(Action::InsertCaption);
             return true;
@@ -328,6 +337,9 @@ fn show_native_edit_menu(ribbon: &Ribbon, at: Point, contents: bool, picture: bo
     }
     if picture {
         menu.append_separator();
+        if illustrations::selected(ribbon).is_some() {
+            menu.append(EDIT_CHART_ID, &crate::i18n::text("Edit chart"), "", wxdragon::menus::menuitem::ItemKind::Normal);
+        }
         menu.append(INSERT_CAPTION_ID, &crate::i18n::text("Insert caption"), "", wxdragon::menus::menuitem::ItemKind::Normal);
     }
     if ribbon.link_context_menu.borrow().is_some() {

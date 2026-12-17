@@ -122,7 +122,8 @@ fn merge_controls(ui:&StyleEditorUi,draft:&mut Style,base_ids:&[Option<StyleId>]
 fn merge_font_controls(ui:&StyleEditorUi,draft:&mut Style,sheet:&StyleSheet){
     let inherited=sheet.resolve_character(draft.based_on.as_ref());
     let family=crate::i18n::choice_source(&ui.style_font_family.get_value(), &["Inherit from base"]);
-    let family=if draft.character.font_family.is_none()&&inherited.font_family.as_deref()==Some(family.trim()){None}else{combo_value(&family)};
+    let family=font_preview::family_name(family.trim());
+    let family=if draft.character.font_family.is_none()&&inherited.font_family.as_deref()==Some(family){None}else{combo_value(family)};
     if family!=draft.character.font_family{draft.character.set_font_family(family);}
     let size=crate::i18n::choice_source(&ui.style_font_size.get_value(), &["Inherit from base"]);
     draft.character.font_size_pt=if size.trim()=="Inherit from base"||(draft.character.font_size_pt.is_none()&&inherited.font_size_pt.is_some_and(|n|n.to_string()==size.trim())){None}
@@ -133,7 +134,7 @@ fn merge_font_controls(ui:&StyleEditorUi,draft:&mut Style,sheet:&StyleSheet){
 /// (inherited values when the style does not set them).
 fn sync_controls(ui:&StyleEditorUi,draft:&Style,sheet:&StyleSheet){
     let resolved=sheet.resolve_character(draft.based_on.as_ref());
-    ui.style_font_family.change_value(&draft.character.font_family.as_ref().or(resolved.font_family.as_ref()).cloned().unwrap_or_else(||crate::i18n::text("Inherit from base")));
+    ui.style_font_family.change_value(&draft.character.font_family.as_deref().or(resolved.font_family.as_deref()).map(|name|font_preview::label(name).to_owned()).unwrap_or_else(||crate::i18n::text("Inherit from base")));
     ui.style_font_size.change_value(&draft.character.font_size_pt.or(resolved.font_size_pt).map(|n|n.to_string()).unwrap_or_else(||crate::i18n::text("Inherit from base")));
     fill_colour_list(ui.style_font_color,&ui.style_editor,draft.character.color.as_deref(),AUTOMATIC);
 }
@@ -150,7 +151,8 @@ fn read_style(ui:&StyleEditorUi,draft:&Style,original:&Style,base_ids:&[Option<S
     }
     let family=crate::i18n::choice_source(&ui.style_font_family.get_value(), &["Inherit from base"]);
     let inherited=sheet.resolve_character(draft.based_on.as_ref());
-    let family=if draft.character.font_family.is_none()&&inherited.font_family.as_deref()==Some(family.trim()){None}else{combo_value(&family)};
+    let family=font_preview::family_name(family.trim());
+    let family=if draft.character.font_family.is_none()&&inherited.font_family.as_deref()==Some(family){None}else{combo_value(family)};
     if family!=draft.character.font_family{draft.character.set_font_family(family);}
     let size=crate::i18n::choice_source(&ui.style_font_size.get_value(), &["Inherit from base"]);
     draft.character.font_size_pt=if size.trim()=="Inherit from base" || (draft.character.font_size_pt.is_none()&&inherited.font_size_pt.is_some_and(|n|n.to_string()==size.trim())){None}else{number_value(&size,"Font size")?};

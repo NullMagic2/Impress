@@ -32,7 +32,7 @@ use render::{
     Rect, Size, ObjectHitRegion, ObjectKind, TableCellHit, TextHitRegion, TextSource, VectorDocument, VectorFragment, VectorPage, VectorTextRun,
 };
 use typography::{
-    bidi_levels, compose, direction_for_level, hyphenation_points, visual_order,
+    bidi_levels, compose_with_first_width, direction_for_level, hyphenation_points, visual_order,
     FontCatalog, LineItem, MicrotypeOptions, ShapeError, ShapeOptions, ShapedRun, TextDirection,
 };
 use typst_engine::{TypesetError, TypstTypesetter};
@@ -2056,8 +2056,10 @@ fn prepare_paragraph(
         let exclusion = initial.as_ref().map_or(0.0, |cap| cap.exclusion());
         let smallest_goal=(content_width-first_indent.max(0.0)-exclusion).max(1.0);
         let tokens=line_fitting::split_overwide_text(hard_line.tokens,smallest_goal);
-        let balanced=alignment==ParagraphAlignment::Justify && first_indent==0.0 && exclusion == 0.0;
-        let mut breaks=if balanced {line_fitting::balanced_breaks(&tokens,content_width,max_expansion)}else{Vec::new()};
+        let balanced = alignment == ParagraphAlignment::Justify && exclusion == 0.0
+            && !tokens.iter().any(|t| source_text.get(t.start..t.end) == Some("\t"));
+        let first_width = if visual_line_index == 0 { content_width - first_indent } else { content_width };
+        let mut breaks=if balanced {line_fitting::balanced_breaks(&tokens,content_width,first_width,max_expansion)}else{Vec::new()};
         let mut start=0;
         while start<tokens.len() {
             let indent=if visual_line_index==0 || initial.as_ref().is_some_and(|cap| !cap.rtl && visual_line_index < cap.lines){first_indent}else{0.0};
@@ -2071,12 +2073,12 @@ fn prepare_paragraph(
             // of the plan then assumed the wrong start and would strand the
             // word that moved down on a line of its own, so plan again from here.
             if balanced && preferred.is_some_and(|p|p!=end) && end<tokens.len() {
-                breaks=line_fitting::balanced_breaks(&tokens[end..],content_width,max_expansion).into_iter().map(|b|b+end).collect();
+                breaks=line_fitting::balanced_breaks(&tokens[end..],content_width,content_width,max_expansion).into_iter().map(|b|b+end).collect();
             }
             let has_tab=line_tokens.iter().any(|t|matches!(t.kind,InlineTokenKind::TabLeader(_)));
             let goal=(line_width-indent).max(1.0);
-            let (ratio,scale)=if !has_tab && alignment==ParagraphAlignment::Justify && end<tokens.len(){
-                line_fitting::justification(&line_tokens,goal,max_expansion)
+            let (ratio,scale)=if !has_tab && alignment==ParagraphAlignment::Justify {
+                line_fitting::justification(&line_tokens,goal,max_expansion,end==tokens.len())
             }else{(0.0,1.0)};
             let mut line = vectorize_mixed_line(&line_tokens,&paragraph.id.0,visual_line_index,goal,
                 ratio,scale,if has_tab{ParagraphAlignment::Left}else{alignment},base_line_height,indent + offset,
@@ -2999,13 +3001,8 @@ fn normalized_shaping_properties(mut props:CharacterProperties)->CharacterProper
     props.highlight=props.highlight.filter(|v| !v.eq_ignore_ascii_case("none"))
         .map(|v| v.to_ascii_lowercase());
     props.language=props.language.map(|v| v.trim().to_ascii_lowercase()).filter(|v| !v.is_empty());
-    let mut typography=props.typography.unwrap_or_default();
-    let threshold=style_number(&props.visual_effects,"fnt_kerning_from",0.0);
-    if props.font_size_pt.unwrap_or(DEFAULT_FONT_SIZE_PT)<threshold {
-        typography.kerning=false;
-        typography.kerning_mode=model::KerningMode::Off;
-    }
-    props.typography=Some(typography);props
+    props.typography = Some(props.typography_at_size(size));
+    props
 }
 
 fn collect_text_tokens(
@@ -3804,7 +3801,12 @@ fn vectorize_mixed_line(
         x += advance;
     }
 
-    Ok(PreparedLine { margin_overhang: (0.0, 0.0), pagination_break: None, commands, hit_regions, height, ascent })
+    // The column clip and caret clip must include deliberate punctuation
+    // overhang. Otherwise opening quotes can lose their left strokes.
+    Ok(PreparedLine {
+        margin_overhang: (margins.left_pt, margins.right_pt),
+        pagination_break: None, commands, hit_regions, height, ascent,
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

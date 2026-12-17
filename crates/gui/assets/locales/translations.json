@@ -155,6 +155,12 @@
     "+",
     "+"
   ],
+  "+ Add fonts…": [
+    "+ Προσθήκη…",
+    "+ Añadir fuentes…",
+    "+ Adicionar fontes…",
+    "+ Adicionar…"
+  ],
   "+ Column": [
     "+ Στήλη",
     "+ Columna",
@@ -250,6 +256,12 @@
     "1 pt",
     "1 pt",
     "1 pt"
+  ],
+  "1 style": [
+    "1 στυλ",
+    "1 estilo",
+    "1 estilo",
+    "1 estilo"
   ],
   "1 warning": [
     "1 προειδοποίηση",
@@ -1319,6 +1331,18 @@
     "Adicionar cor personalizada…",
     "Adicionar cor personalizada…"
   ],
+  "Add field": [
+    "Προσθήκη πεδίου",
+    "Añadir campo",
+    "Adicionar campo",
+    "Adicionar campo"
+  ],
+  "Add fonts…": [
+    "Προσθήκη γραμματοσειρών…",
+    "Añadir fuentes…",
+    "Adicionar fontes…",
+    "Adicionar tipos de letra…"
+  ],
   "Add level…": [
     "Προσθήκη επιπέδου…",
     "Añadir nivel…",
@@ -1336,6 +1360,12 @@
     "Añadir preajuste",
     "Adicionar predefinição",
     "Adicionar predefinição"
+  ],
+  "Add row": [
+    "Προσθήκη γραμμής",
+    "Añadir fila",
+    "Adicionar linha",
+    "Adicionar linha"
   ],
   "Add source": [
     "Προσθήκη πηγής",
@@ -1553,6 +1583,12 @@
     "Processo alternativo",
     "Processo alternativo"
   ],
+  "Amount": [
+    "Ποσό",
+    "Importe",
+    "Valor",
+    "Valor"
+  ],
   "An existing style's kind cannot change": [
     "Το είδος ενός υπάρχοντος στυλ δεν μπορεί να αλλάξει",
     "No se puede cambiar el tipo de un estilo existente",
@@ -1727,6 +1763,12 @@
     "Aplicar a:",
     "Aplicar a:"
   ],
+  "Apr": [
+    "Απρ",
+    "Abr",
+    "Abr",
+    "Abr"
+  ],
   "Arabic (Saudi Arabia)": [
     "Αραβικά (Σαουδική Αραβία)",
     "Árabe (Arabia Saudita)",
@@ -1739,11 +1781,11 @@
     "Arco",
     "Arco"
   ],
-  "Arial": [
-    "Arial",
-    "Arial",
-    "Arial",
-    "Arial"
+  "Area": [
+    "Περιοχή",
+    "Área",
+    "Área",
+    "Área"
   ],
   "Around": [
     "Γύρω",
@@ -1811,6 +1853,12 @@
     "Ancorar o indicador na seleção atual",
     "Ancorar o marcador na seleção atual"
   ],
+  "Audio": [
+    "Ήχος",
+    "Audio",
+    "Áudio",
+    "Áudio"
+  ],
   "Author": [
     "Συντάκτης",
     "Autor",
@@ -1877,6 +1925,18 @@
     "Direção automática do texto",
     "Direção automática do texto"
   ],
+  "Available styles": [
+    "Διαθέσιμα στυλ",
+    "Estilos disponibles",
+    "Estilos disponíveis",
+    "Estilos disponíveis"
+  ],
+  "Average scores out of 10": [
+    "Μέσος όρος με άριστα το 10",
+    "Promedio sobre 10",
+    "Média de 0 a 10",
+    "Média de 0 a 10"
+  ],
   "B": [
     "B",
     "B",
@@ -1894,6 +1954,12 @@
     "Etiqueta BCP 47, por ejemplo en-US o pt-BR",
     "Etiqueta BCP 47, por exemplo en-US ou pt-BR",
     "Etiqueta BCP 47, por exemplo en-US ou pt-BR"
+  ],
+  "Back": [
+    "Πίσω",
+    "Atrás",
+    "Voltar",
+    "Voltar"
   ],
   "Back or previous": [
     "Πίσω ή προηγούμενο",
@@ -1996,6 +2062,12 @@
     "Flecha doblada hacia arriba",
     "Seta dobrada para cima",
     "Seta dobrada para cima"
+  ],
+  "Berry": [
+    "Μούρα",
+    "Frutos rojos",
+    "Amora",
+    "Amora"
   ],
   "Bevel": [
     "Λοξότμηση",
@@ -2140,6 +2212,18 @@
     "Índice de libro",
     "Sumário de livro",
     "Índice de livro"
+  ],
+  "Book genres": [
+    "Είδη βιβλίων",
+    "Géneros literarios",
+    "Gêneros literários",
+    "Géneros literários"
+  ],
+  "Book sales": [
+    "Πωλήσεις βιβλίων",
+    "Venta de libros",
+    "Venda de livros",
+    "Venda de livros"
   ],
   "Bookmark": [
     "Σελιδοδείκτης",
@@ -2561,6 +2645,12 @@
     "Categorias:",
     "Categorias:"
   ],
+  "Catering": [
+    "Εστίαση",
+    "Comidas",
+    "Alimentação",
+    "Alimentação"
+  ],
   "Cell Size": [
     "Μέγεθος κελιού",
     "Tamaño de la celda",
@@ -2608,6 +2698,12 @@
     "Centrado",
     "Centralizado",
     "Centrado"
+  ],
+  "Central": [
+    "Κεντρική",
+    "Central",
+    "Central",
+    "Central"
   ],
   "Centre text vertically": [
     "Κατακόρυφο κεντράρισμα κειμένου",
@@ -2662,6 +2758,12 @@
     "Cambiar estilos",
     "Alterar estilos",
     "Alterar estilos"
+  ],
+  "Change the sample values in Data, then customize colors in Design.": [
+    "Αλλάξτε τις τιμές στα Δεδομένα και τα χρώματα στη Σχεδίαση.",
+    "Cambie los valores en Datos y los colores en Diseño.",
+    "Altere os valores em Dados e as cores em Design.",
+    "Altere os valores em Dados e as cores em Estrutura."
   ],
   "Change value…": [
     "Αλλαγή τιμής…",
@@ -2729,6 +2831,12 @@
     "Gráfico",
     "Gráfico"
   ],
+  "Chart design": [
+    "Σχεδίαση γραφήματος",
+    "Diseño del gráfico",
+    "Design do gráfico",
+    "Estrutura do gráfico"
+  ],
   "Chart plus": [
     "Διάγραμμα συν",
     "Gráfico más",
@@ -2740,6 +2848,12 @@
     "Estrella gráfica",
     "Estrela do gráfico",
     "Estrela de gráficos"
+  ],
+  "Chart type": [
+    "Τύπος γραφήματος",
+    "Tipo de gráfico",
+    "Tipo de gráfico",
+    "Tipo de gráfico"
   ],
   "Chart x": [
     "Διάγραμμα x",
@@ -3113,6 +3227,24 @@
     "Citações e bibliografia",
     "Citações e bibliografia"
   ],
+  "Citrus": [
+    "Εσπεριδοειδή",
+    "Cítricos",
+    "Cítricos",
+    "Cítricos"
+  ],
+  "Class A": [
+    "Τμήμα Α",
+    "Clase A",
+    "Turma A",
+    "Turma A"
+  ],
+  "Class B": [
+    "Τμήμα Β",
+    "Clase B",
+    "Turma B",
+    "Turma B"
+  ],
   "Classic": [
     "Κλασικό",
     "Clásico",
@@ -3208,6 +3340,12 @@
     "Haga clic en el diagrama o use los botones para aplicar bordes",
     "Clique no diagrama ou use os botões para aplicar bordas",
     "Clique no diagrama ou utilize os botões para aplicar limites"
+  ],
+  "Click the text to edit": [
+    "Κάντε κλικ στο κείμενο για επεξεργασία",
+    "Haga clic en el texto para editarlo",
+    "Clique no texto para editar",
+    "Clique no texto para editar"
   ],
   "Click to add a tab stop; drag to move it or drag off to remove it. Double-click for Tabs.": [
     "Κάντε κλικ για προσθήκη στηλοθέτη· σύρετε για μετακίνηση ή έξω για κατάργηση. Διπλό κλικ για Στηλοθέτες.",
@@ -3580,6 +3718,12 @@
     "Color",
     "Cor",
     "Cor"
+  ],
+  "Color palette": [
+    "Παλέτα χρωμάτων",
+    "Paleta de colores",
+    "Paleta de cores",
+    "Paleta de cores"
   ],
   "Color:": [
     "Χρώμα:",
@@ -4067,6 +4211,12 @@
     "Cópias",
     "Cópias"
   ],
+  "Copies sold by format · January – June 2026": [
+    "Πωλήσεις ανά μορφή · Ιανουάριος – Ιούνιος 2026",
+    "Ejemplares por formato · Enero – junio de 2026",
+    "Exemplares por formato · Janeiro – junho de 2026",
+    "Exemplares por formato · Janeiro – junho de 2026"
+  ],
   "Copy": [
     "Αντιγραφή",
     "Copiar",
@@ -4114,6 +4264,12 @@
     "Coseno",
     "Cosseno",
     "Cosseno"
+  ],
+  "Could not add font. Choose a valid OTF or TTF file.": [
+    "Επιλέξτε έγκυρο αρχείο OTF ή TTF.",
+    "Elija un archivo OTF o TTF válido.",
+    "Escolha um arquivo OTF ou TTF válido.",
+    "Escolha um ficheiro OTF ou TTF válido."
   ],
   "Could not allocate a unique save file": [
     "Αδύνατη η κατανομή ενός μοναδικού αρχείου αποθήκευσης",
@@ -4289,6 +4445,12 @@
     "Não foi possível lembrar a preferência de incorporação da fonte: {e}",
     "Não foi possível lembrar a preferência de incorporação de fonte: {e}"
   ],
+  "Could not remove font.": [
+    "Αποτυχία αφαίρεσης γραμματοσειράς.",
+    "No se pudo quitar la fuente.",
+    "Não foi possível remover a fonte.",
+    "Não foi possível remover o tipo de letra."
+  ],
   "Could not remove the dictionary: {e}": [
     "Αδύνατη η αφαίρεση του λεξικού: {e}",
     "No se pudo eliminar el diccionario: {e}",
@@ -4300,6 +4462,12 @@
     "No se pudo reemplazar el contenido del portapapeles",
     "Não foi possível substituir o conteúdo da área de transferência",
     "Não foi possível substituir o conteúdo da área de transferência"
+  ],
+  "Could not save font settings.": [
+    "Αποτυχία αποθήκευσης ρυθμίσεων γραμματοσειρών.",
+    "No se pudieron guardar los ajustes de fuentes.",
+    "Não foi possível salvar as configurações de fontes.",
+    "Não foi possível guardar as definições de tipos de letra."
   ],
   "Could not save the dictionary: {error}": [
     "Αδυναμία αποθήκευσης του λεξικού: {error}",
@@ -4583,6 +4751,12 @@
     "Cores personalizadas",
     "Cores personalizadas"
   ],
+  "Custom data": [
+    "Δικά μου δεδομένα",
+    "Datos propios",
+    "Dados personalizados",
+    "Dados personalizados"
+  ],
   "Custom table of contents…": [
     "Προσαρμοσμένος πίνακας περιεχομένων…",
     "Tabla de contenido personalizada…",
@@ -4787,11 +4961,23 @@
     "Tracejado",
     "Tracejado"
   ],
+  "Data": [
+    "Δεδομένα",
+    "Datos",
+    "Dados",
+    "Dados"
+  ],
   "Data after root RTF group": [
     "Δεδομένα μετά την κύρια ομάδα RTF",
     "Datos después del grupo raíz de RTF",
     "Dados após o grupo raiz do RTF",
     "Dados após o grupo raiz do RTF"
+  ],
+  "Data labels": [
+    "Ετικέτες δεδομένων",
+    "Etiquetas de datos",
+    "Rótulos de dados",
+    "Rótulos de dados"
   ],
   "Date": [
     "Ημερομηνία",
@@ -5183,6 +5369,12 @@
     "Falhou a eliminação: {error}",
     "Supressão falhou: {error}"
   ],
+  "Delivery": [
+    "Παράδοση",
+    "Entrega",
+    "Entrega",
+    "Entrega"
+  ],
   "Delta": [
     "Δέλτα",
     "Delta",
@@ -5212,6 +5404,12 @@
     "Descripción",
     "Descrição",
     "Descrição"
+  ],
+  "Design": [
+    "Σχεδίαση",
+    "Diseño",
+    "Design",
+    "Estrutura"
   ],
   "Destination": [
     "Προορισμός",
@@ -5573,6 +5771,12 @@
     "Não gravar",
     "Não guardar"
   ],
+  "Done": [
+    "Τέλος",
+    "Listo",
+    "Concluído",
+    "Concluído"
+  ],
   "Donut": [
     "Δακτύλιος",
     "Anillo",
@@ -5650,6 +5854,12 @@
     "Haga doble clic en la ecuación, o elija Editar ecuación.",
     "Clique duas vezes na equação ou escolha Editar equação.",
     "Clique duas vezes na equação, ou escolha Editar equação."
+  ],
+  "Doughnut": [
+    "Δακτύλιος",
+    "Anillo",
+    "Rosca",
+    "Anel"
   ],
   "Down": [
     "Κάτω",
@@ -5801,6 +6011,12 @@
     "Holandês (Netherlands)",
     "Neerlandês (Netherlands)"
   ],
+  "E-book": [
+    "Ψηφιακά",
+    "Digital",
+    "Digital",
+    "Digital"
+  ],
   "Edit": [
     "Επεξεργασία",
     "Editar",
@@ -5819,11 +6035,23 @@
     "Editar código Typst",
     "Editar código Typst"
   ],
+  "Edit chart": [
+    "Επεξεργασία γραφήματος",
+    "Editar gráfico",
+    "Editar gráfico",
+    "Editar gráfico"
+  ],
   "Edit comment": [
     "Επεξεργασία σχολίου",
     "Editar comentario",
     "Editar comentário",
     "Editar o comentário"
+  ],
+  "Edit data": [
+    "Επεξεργασία δεδομένων",
+    "Editar datos",
+    "Editar dados",
+    "Editar dados"
   ],
   "Edit equation": [
     "Επεξεργασία εξίσωσης",
@@ -5861,11 +6089,23 @@
     "Editar na página",
     "Editar na página"
   ],
+  "Edit sample": [
+    "Επεξεργασία",
+    "Editar muestra",
+    "Editar amostra",
+    "Editar amostra"
+  ],
   "Edit shape elements…": [
     "Επεξεργασία στοιχείων σχήματος…",
     "Editar elementos de la forma…",
     "Editar elementos da forma…",
     "Editar elementos da forma…"
+  ],
+  "Edit the first row to rename fields. Paste a spreadsheet with its column headings.": [
+    "Μετονομάστε τα πεδία στην πρώτη γραμμή. Επικολλήστε δεδομένα με επικεφαλίδες στηλών.",
+    "Edite la primera fila para renombrar los campos. Pegue los datos con sus encabezados.",
+    "Edite a primeira linha para renomear os campos. Cole os dados com os títulos das colunas.",
+    "Edite a primeira linha para mudar os nomes dos campos. Cole os dados com os cabeçalhos das colunas."
   ],
   "Edit the header or footer used on most pages": [
     "Επεξεργασία της κεφαλίδας ή του υποσέλιδου των περισσότερων σελίδων",
@@ -6131,6 +6371,12 @@
     "Insira o destino do link",
     "Introduza o destino da ligação"
   ],
+  "Enter a number between −10¹² and 10¹² in each value cell.": [
+    "Εισαγάγετε αριθμούς από −10¹² έως 10¹².",
+    "Introduzca números de −10¹² a 10¹².",
+    "Insira números entre −10¹² e 10¹².",
+    "Insira números entre −10¹² e 10¹²."
+  ],
   "Enter a number for start and both indents.": [
     "Εισαγάγετε έναν αριθμό για την αρχή και για κάθε εσοχή.",
     "Introduce un número de inicio y un valor para cada sangría.",
@@ -6173,6 +6419,12 @@
     "Digite um nome de modelo de 1 a 128 caracteres.",
     "Introduza um nome de modelo de 1 a 128 carateres."
   ],
+  "Enter all field names and categories.": [
+    "Συμπληρώστε τα ονόματα πεδίων και τις κατηγορίες.",
+    "Complete los nombres de campos y categorías.",
+    "Preencha os nomes dos campos e as categorias.",
+    "Preencha os nomes dos campos e as categorias."
+  ],
   "Enter an author name for the native revision journal": [
     "Εισαγάγετε όνομα συντάκτη για το εγγενές ιστορικό αναθεωρήσεων",
     "Introduzca un nombre de autor para la revista de revisión nativa",
@@ -6184,6 +6436,12 @@
     "Introduzca una ecuación",
     "Digite uma equação",
     "Introduza uma equação"
+  ],
+  "Enter at least one positive value.": [
+    "Εισαγάγετε μία τουλάχιστον θετική τιμή.",
+    "Introduzca al menos un valor positivo.",
+    "Insira pelo menos um valor positivo.",
+    "Insira pelo menos um valor positivo."
   ],
   "Enter between 1 and 32 categories, each with a name and a finite numeric value.": [
     "Εισαγάγετε από 1 έως 32 κατηγορίες, καθεμία με όνομα και πεπερασμένη αριθμητική τιμή.",
@@ -6322,6 +6580,12 @@
     "Páginas pares",
     "Páginas pares",
     "Páginas pares"
+  ],
+  "Event budget": [
+    "Προϋπολογισμός",
+    "Presupuesto",
+    "Orçamento",
+    "Orçamento"
   ],
   "Every replacement is staged as one undoable transaction. Text outside each match retains its formatting.": [
     "Κάθε αντικατάσταση εφαρμόζεται ως μία ενιαία αναιρέσιμη ενέργεια. Το κείμενο έξω από κάθε αντιστοιχία διατηρεί τη μορφοποίησή του.",
@@ -6496,6 +6760,24 @@
     "Extrayendo el diccionario para su cuenta…",
     "Extraindo o dicionário para a sua conta…",
     "A extrair o dicionário para a sua conta…"
+  ],
+  "Feb": [
+    "Φεβ",
+    "Feb",
+    "Fev",
+    "Fev"
+  ],
+  "Festival": [
+    "Γιορτή",
+    "Festival",
+    "Festival",
+    "Festival"
+  ],
+  "Fiction": [
+    "Λογοτεχνία",
+    "Ficción",
+    "Ficção",
+    "Ficção"
   ],
   "Field": [
     "Πεδίο",
@@ -6965,6 +7247,12 @@
     "Fonte",
     "Tipo de letra"
   ],
+  "Font already available.": [
+    "Η γραμματοσειρά είναι ήδη διαθέσιμη.",
+    "La fuente ya está disponible.",
+    "A fonte já está disponível.",
+    "O tipo de letra já está disponível."
+  ],
   "Font color": [
     "Χρώμα γραμματοσειράς",
     "Color de fuente",
@@ -6994,6 +7282,12 @@
     "Familia de fuente; escriba un nombre y pulse Intro",
     "Família da fonte; digite um nome e pressione Enter",
     "Família do tipo de letra; introduza um nome e prima Enter"
+  ],
+  "Font manager": [
+    "Διαχείριση γραμματοσειρών",
+    "Administrador de fuentes",
+    "Gerenciador de fontes",
+    "Gestor de tipos de letra"
   ],
   "Font name too long": [
     "Το όνομα γραμματοσειράς είναι πολύ μεγάλο",
@@ -7217,6 +7511,12 @@
     "Os blocos estrangeiros não são emitidos pelo adaptador DOCX. Mantenha uma cópia nativa.",
     "Os blocos estrangeiros não são emitidos pelo adaptador DOCX. Mantenha uma cópia nativa."
   ],
+  "Forest": [
+    "Δάσος",
+    "Bosque",
+    "Floresta",
+    "Floresta"
+  ],
   "Formal contents": [
     "Επίσημα περιεχόμενα",
     "Índice formal",
@@ -7426,6 +7726,12 @@
     "Generación de Typst · sólo lectura",
     "Gerando Typst · somente leitura",
     "Geração de Typst · apenas leitura"
+  ],
+  "Genre": [
+    "Είδος",
+    "Género",
+    "Gênero",
+    "Género"
   ],
   "Georgia": [
     "Georgia",
@@ -7865,6 +8171,12 @@
     "Ocultar a Rubana",
     "Esconder a Rubana"
   ],
+  "Hide from picker": [
+    "Απόκρυψη από τη λίστα",
+    "Ocultar de la lista",
+    "Ocultar da lista",
+    "Ocultar da lista"
+  ],
   "Hide source": [
     "Απόκρυψη πηγής",
     "Ocultar la fuente",
@@ -7912,6 +8224,12 @@
     "Históricas y discrecionales",
     "Históricas e discricionárias",
     "Históricas e discricionárias"
+  ],
+  "History": [
+    "Ιστορία",
+    "Historia",
+    "História",
+    "História"
   ],
   "History event not found": [
     "Δεν βρέθηκε συμβάν ιστορικού",
@@ -7966,6 +8284,12 @@
     "Pergamino horizontal",
     "Pergaminho horizontal",
     "Pergaminho horizontal"
+  ],
+  "Hours": [
+    "Ώρες",
+    "Horas",
+    "Horas",
+    "Horas"
   ],
   "Hungarian": [
     "Ουγγρικά",
@@ -8518,6 +8842,12 @@
     "Insertar las celdas (desplazar a la derecha)",
     "Inserir células (cambio à direita)",
     "Inserir as células (cambio à direita)"
+  ],
+  "Insert chart": [
+    "Εισαγωγή γραφήματος",
+    "Insertar gráfico",
+    "Inserir gráfico",
+    "Inserir gráfico"
   ],
   "Insert citation": [
     "Εισαγωγή παραπομπής",
@@ -9437,6 +9767,12 @@
     "Itálico",
     "Itálico"
   ],
+  "Item": [
+    "Στοιχείο",
+    "Elemento",
+    "Item",
+    "Item"
+  ],
   "J": [
     "J",
     "J",
@@ -9454,6 +9790,12 @@
     "Desbordamiento del tamaño JSON",
     "Estouro de tamanho JSON",
     "Excesso de tamanho JSON"
+  ],
+  "Jan": [
+    "Ιαν",
+    "Ene",
+    "Jan",
+    "Jan"
   ],
   "Japanese": [
     "Ιαπωνικά",
@@ -9496,6 +9838,12 @@
     "Ir a la fuente",
     "Saltar para a fonte",
     "Ir para a fonte"
+  ],
+  "Jun": [
+    "Ιουν",
+    "Jun",
+    "Jun",
+    "Jun"
   ],
   "Just now": [
     "Μόλις τώρα.",
@@ -9857,6 +10205,12 @@
     "Legal",
     "Legal"
   ],
+  "Legend": [
+    "Υπόμνημα",
+    "Leyenda",
+    "Legenda",
+    "Legenda"
+  ],
   "Let binding": [
     "Δήλωση let",
     "Declaración let",
@@ -9947,6 +10301,18 @@
     "Nível:",
     "Nível:"
   ],
+  "Library survey · Votes by genre": [
+    "Έρευνα βιβλιοθήκης · Ψήφοι ανά είδος",
+    "Encuesta de biblioteca · Votos por género",
+    "Pesquisa da biblioteca · Votos por gênero",
+    "Inquérito da biblioteca · Votos por género"
+  ],
+  "Library visits": [
+    "Βιβλιοθήκη",
+    "Visitas a la biblioteca",
+    "Visitas à biblioteca",
+    "Visitas à biblioteca"
+  ],
   "Ligatures": [
     "Συμπλέγματα",
     "Ligaduras",
@@ -9994,6 +10360,12 @@
     "Límite",
     "Limite",
     "Limite"
+  ],
+  "Line": [
+    "Γραμμή",
+    "Líneas",
+    "Linha",
+    "Linha"
   ],
   "Line and Page Breaks": [
     "Αλλαγές γραμμής και σελίδας",
@@ -10181,11 +10553,23 @@
     "Pesquisa literal Unicode. Deixe em branco para a estrutura de vários níveis.",
     "Pesquisa literal Unicode. Deixe em branco para a estrutura de vários níveis."
   ],
+  "Live preview": [
+    "Προεπισκόπηση",
+    "Vista previa",
+    "Prévia",
+    "Pré-visualização"
+  ],
   "Loading dictionaries…": [
     "Φόρτωση λεξικών…",
     "Cargando diccionarios…",
     "Carregando dicionários…",
     "A carregar dicionários…"
+  ],
+  "Local": [
+    "Τοπικές",
+    "Local",
+    "Local",
+    "Local"
   ],
   "Location": [
     "Τοποθεσία",
@@ -10355,6 +10739,12 @@
     "Gerenciar dicionários…",
     "Gerir dicionários…"
   ],
+  "Manage fonts…": [
+    "Διαχείριση γραμματοσειρών…",
+    "Administrar fuentes…",
+    "Gerenciar fontes…",
+    "Gerir tipos de letra…"
+  ],
   "Manual input": [
     "Χειροκίνητη εισαγωγή",
     "Entrada manual",
@@ -10366,6 +10756,12 @@
     "Operación manual",
     "Operação manual",
     "Operação manual"
+  ],
+  "Mar": [
+    "Μαρ",
+    "Mar",
+    "Mar",
+    "Mar"
   ],
   "Margin": [
     "Περιθώριο",
@@ -10468,6 +10864,12 @@
     "Maximizar o restaurar",
     "Maximizar ou restaurar",
     "Maximizar ou restaurar"
+  ],
+  "May": [
+    "Μάι",
+    "May",
+    "Mai",
+    "Mai"
   ],
   "Medium": [
     "Μεσαία",
@@ -10726,6 +11128,18 @@
     "Monoespaciado",
     "Monoespaçado",
     "Monoespaçado"
+  ],
+  "Month": [
+    "Μήνας",
+    "Mes",
+    "Mês",
+    "Mês"
+  ],
+  "Monthly book sales": [
+    "Μηνιαίες πωλήσεις βιβλίων",
+    "Venta mensual de libros",
+    "Vendas mensais de livros",
+    "Vendas mensais de livros"
   ],
   "More Columns…": [
     "Περισσότερες στήλες...",
@@ -11663,6 +12077,12 @@
     "Modelo Normal",
     "Modelo Normal"
   ],
+  "North": [
+    "Βόρεια",
+    "Norte",
+    "Norte",
+    "Norte"
+  ],
   "Norwegian (Bokmål)": [
     "Νορβηγικά (Μποκμάλ)",
     "Noruego (bokmål)",
@@ -11879,6 +12299,12 @@
     "Objetos a exibir",
     "Objetos a mostrar"
   ],
+  "Ocean": [
+    "Ωκεανός",
+    "Océano",
+    "Oceano",
+    "Oceano"
+  ],
   "Octagon": [
     "Οκτάγωνο",
     "Octágono",
@@ -11914,6 +12340,12 @@
     "Predeterminados de Office 2003",
     "Padrão do Office 2003",
     "Predefinição do Office 2003"
+  ],
+  "Office hours in Lisbon": [
+    "Ώρες γραφείου στη Λισαβόνα",
+    "Horario de oficina en Lisboa",
+    "Expediente em Lisboa",
+    "Horário de atendimento em Lisboa"
   ],
   "Offline storage": [
     "Αποθήκευση εκτός σύνδεσης",
@@ -12113,6 +12545,12 @@
     "Recursos OpenType",
     "Funcionalidades OpenType"
   ],
+  "OpenType and TrueType fonts": [
+    "Γραμματοσειρές OpenType και TrueType",
+    "Fuentes OpenType y TrueType",
+    "Fontes OpenType e TrueType",
+    "Tipos de letra OpenType e TrueType"
+  ],
   "Opened {}": [
     "Άνοιξε {}",
     "Abierto {}",
@@ -12173,6 +12611,12 @@
     "Original",
     "Original"
   ],
+  "Original chart": [
+    "Αρχικό γράφημα",
+    "Gráfico original",
+    "Gráfico original",
+    "Gráfico original"
+  ],
   "Original · Some edits could not be restored": [
     "Αρχικό · Ορισμένες αλλαγές δεν επαναφέρθηκαν",
     "Original · Algunos cambios no se pudieron restaurar",
@@ -12184,6 +12628,12 @@
     "Original · Solo lectura",
     "Original · Somente leitura",
     "Original · Só de leitura"
+  ],
+  "Other": [
+    "Άλλα",
+    "Otros",
+    "Outros",
+    "Outros"
   ],
   "Other value…": [
     "Άλλη τιμή…",
@@ -12743,6 +13193,12 @@
     "Colar (Ctrl+V)",
     "Colar (Ctrl+V)"
   ],
+  "Paste a header and 1–32 rows of tab-separated values.": [
+    "Επικολλήστε κεφαλίδες και 1–32 γραμμές με στηλοθέτες.",
+    "Pegue encabezados y de 1 a 32 filas separadas por tabulaciones.",
+    "Cole o cabeçalho e de 1 a 32 linhas de dados separados por tabulações.",
+    "Cole o cabeçalho e 1 a 32 linhas de dados separados por tabulações."
+  ],
   "Paste a matching table rectangle, or click inside one cell first": [
     "Επικολλήστε ένα ορθογώνιο πίνακα που ταιριάζει, ή κάντε κλικ μέσα σε ένα κελί πρώτα",
     "Pega un rectángulo de la tabla que coincida, o haz clic en una celda primero",
@@ -12754,6 +13210,12 @@
     "Pegar solo texto",
     "Colar somente texto",
     "Colar apenas texto"
+  ],
+  "Paste data": [
+    "Επικόλληση",
+    "Pegar datos",
+    "Colar dados",
+    "Colar dados"
   ],
   "Paste floating pictures at a top-level single-column body paragraph": [
     "Επικολλήστε τις αιωρούμενες εικόνες σε παράγραφο ανώτατου επιπέδου στο κυρίως κείμενο μίας στήλης",
@@ -13037,6 +13499,18 @@
     "Posicionamento",
     "Posicionamento"
   ],
+  "Planned spending in US dollars": [
+    "Προβλεπόμενες δαπάνες σε δολάρια ΗΠΑ",
+    "Gastos previstos en dólares estadounidenses",
+    "Gastos previstos em dólares americanos",
+    "Gastos previstos em dólares americanos"
+  ],
+  "Planning": [
+    "Σχεδιασμός",
+    "Planificación",
+    "Planejamento",
+    "Planeamento"
+  ],
   "Plaque": [
     "Πλακίδιο",
     "Placa",
@@ -13060,6 +13534,12 @@
     "Más",
     "Mais",
     "Mais"
+  ],
+  "Poetry": [
+    "Ποίηση",
+    "Poesía",
+    "Poesia",
+    "Poesia"
   ],
   "Polish": [
     "Πολωνικά",
@@ -13294,6 +13774,12 @@
     "Imprimir página no disponible",
     "Imprimir página não disponível",
     "Imprimir página não disponível"
+  ],
+  "Printed": [
+    "Έντυπα",
+    "Impreso",
+    "Impresso",
+    "Impresso"
   ],
   "Printer": [
     "Εκτυπωτής",
@@ -13613,6 +14099,18 @@
     "A gravação RTF oferece suporte apenas a PNG/JPEG; mantenha uma cópia nativa para outras imagens",
     "A escrita RTF suporta apenas PNG/JPEG; mantenha uma cópia nativa para outras imagens"
   ],
+  "Radar": [
+    "Ακτίνα",
+    "Radial",
+    "Radar",
+    "Radar"
+  ],
+  "Radar charts need at least three categories.": [
+    "Απαιτούνται τουλάχιστον τρεις κατηγορίες.",
+    "El gráfico radial requiere tres categorías como mínimo.",
+    "O gráfico de radar exige pelo menos três categorias.",
+    "O gráfico de radar exige pelo menos três categorias."
+  ],
   "Raised": [
     "Υπερυψωμένο",
     "Elevado",
@@ -13624,6 +14122,12 @@
     "Fuente únicamente de lectura",
     "Fonte somente de leitura",
     "Fonte apenas para leitura"
+  ],
+  "Readers’ favorite genres": [
+    "Αγαπημένα είδη των αναγνωστών",
+    "Géneros favoritos de los lectores",
+    "Gêneros favoritos dos leitores",
+    "Géneros favoritos dos leitores"
   ],
   "Reading and validating document…": [
     "Ανάγνωση και επικύρωση εγγράφου...",
@@ -13991,6 +14495,12 @@
     "Remova uma cor personalizada antes de adicionar outra.",
     "Remova uma cor personalizada antes de adicionar outra."
   ],
+  "Remove all local styles of {family} from Impress? Your original files will be kept.": [
+    "Να αφαιρεθούν όλα τα τοπικά στυλ της οικογένειας {family} από το Impress; Τα αρχικά αρχεία θα διατηρηθούν.",
+    "¿Quitar todos los estilos locales de {family} de Impress? Los archivos originales se conservarán.",
+    "Remover todos os estilos locais de {family} do Impress? Os arquivos originais serão mantidos.",
+    "Remover todos os estilos locais de {family} do Impress? Os ficheiros originais serão mantidos."
+  ],
   "Remove content control": [
     "Κατάργηση στοιχείου ελέγχου περιεχομένου",
     "Quitar control de contenido",
@@ -14002,6 +14512,18 @@
     "Eliminar color personalizado",
     "Remover cor personalizada",
     "Remover cor personalizada"
+  ],
+  "Remove field": [
+    "Διαγραφή πεδίου",
+    "Eliminar campo",
+    "Remover campo",
+    "Remover campo"
+  ],
+  "Remove font": [
+    "Αφαίρεση γραμματοσειράς",
+    "Quitar fuente",
+    "Remover fonte",
+    "Remover tipo de letra"
   ],
   "Remove footer": [
     "Αφαίρεση υποσέλιδου",
@@ -14020,6 +14542,12 @@
     "Quitar resaltado (anular el resaltado heredado)",
     "Remover realce (substituir realce herdado)",
     "Remover realce (substituir realce herdado)"
+  ],
+  "Remove row": [
+    "Διαγραφή γραμμής",
+    "Eliminar fila",
+    "Remover linha",
+    "Remover linha"
   ],
   "Remove style from current table": [
     "Αφαίρεση στυλ από τον τρέχοντα πίνακα",
@@ -14297,6 +14825,12 @@
     "Resposta a {}",
     "Resposta a {}"
   ],
+  "Research": [
+    "Έρευνα",
+    "Investigación",
+    "Pesquisa",
+    "Investigação"
+  ],
   "Reset All": [
     "Επαναφορά όλων",
     "Restablecer todo",
@@ -14308,6 +14842,24 @@
     "Restablecer todo…",
     "Redefinir Tudo…",
     "Repor tudo…"
+  ],
+  "Reset colors": [
+    "Επαναφορά",
+    "Restablecer colores",
+    "Redefinir cores",
+    "Repor cores"
+  ],
+  "Reset data": [
+    "Επαναφορά",
+    "Restablecer datos",
+    "Redefinir dados",
+    "Repor dados"
+  ],
+  "Reset preview": [
+    "Επαναφορά",
+    "Restablecer",
+    "Redefinir prévia",
+    "Repor pré-visualização"
   ],
   "Resize picture": [
     "Αλλαγή μεγέθους εικόνας",
@@ -14993,6 +15545,24 @@
     "Escala:",
     "Escala:"
   ],
+  "Scatter": [
+    "Διασπορά",
+    "Dispersión",
+    "Dispersão",
+    "Dispersão"
+  ],
+  "Scatter charts need numbers in the first column.": [
+    "Η πρώτη στήλη πρέπει να περιέχει αριθμούς.",
+    "La primera columna debe contener números.",
+    "A primeira coluna deve conter números.",
+    "A primeira coluna deve conter números."
+  ],
+  "Science": [
+    "Επιστήμη",
+    "Ciencia",
+    "Ciência",
+    "Ciência"
+  ],
   "Scripting": [
     "Δέσμες ενεργειών",
     "Scripts",
@@ -15004,6 +15574,12 @@
     "Desplácese para más estilos · {}–{} de {}",
     "Desloque para mais estilos · {}–{} de {}",
     "Desloque para mais estilos · {}–{} de {}"
+  ],
+  "Search fonts": [
+    "Αναζήτηση",
+    "Buscar fuentes",
+    "Buscar fontes",
+    "Pesquisar"
   ],
   "Search in": [
     "Αναζήτηση σε",
@@ -15178,6 +15754,12 @@
     "Seleccione la tabla",
     "Selecionar tabela",
     "Selecionar a Tabela"
+  ],
+  "Select a chart to preview an example.": [
+    "Επιλέξτε γράφημα για προεπισκόπηση.",
+    "Elija un gráfico para ver un ejemplo.",
+    "Selecione um gráfico para ver um exemplo.",
+    "Selecione um gráfico para ver um exemplo."
   ],
   "Select a comment first": [
     "Επιλέξτε ένα σχόλιο πρώτα",
@@ -15395,6 +15977,18 @@
     "Enviado {} para a impressora",
     "Enviado {} para a impressora"
   ],
+  "Series": [
+    "Σειρά",
+    "Serie",
+    "Série",
+    "Série"
+  ],
+  "Series colors": [
+    "Χρώματα σειρών",
+    "Colores de series",
+    "Cores das séries",
+    "Cores das séries"
+  ],
   "Set": [
     "Ορισμός",
     "Establecer",
@@ -15557,6 +16151,12 @@
     "Mostrar erros — Não disponível nesta versão alfa",
     "Mostrar erros — Não disponível nesta versão alfa"
   ],
+  "Show in picker": [
+    "Εμφάνιση στη λίστα",
+    "Mostrar en la lista",
+    "Mostrar na lista",
+    "Mostrar na lista"
+  ],
   "Show markup": [
     "Εμφάνιση σημάνσεων",
     "Mostrar marcas",
@@ -15706,6 +16306,30 @@
     "Tamaño:",
     "Tamanho:",
     "Tamanho:"
+  ],
+  "Skill": [
+    "Δεξιότητα",
+    "Competencia",
+    "Competência",
+    "Competência"
+  ],
+  "Skills review": [
+    "Δεξιότητες",
+    "Competencias",
+    "Competências",
+    "Competências"
+  ],
+  "Slice colors": [
+    "Χρώματα τομέων",
+    "Colores de sectores",
+    "Cores das fatias",
+    "Cores dos setores"
+  ],
+  "Slices use the first value column.": [
+    "Οι τομείς χρησιμοποιούν την πρώτη στήλη τιμών.",
+    "Se usa la primera columna de valores.",
+    "As fatias usam a primeira coluna de valores.",
+    "Os setores usam a primeira coluna de valores."
   ],
   "Slope": [
     "Κλίση",
@@ -16067,6 +16691,12 @@
     "Abas quadradas",
     "Abas quadradas"
   ],
+  "Stacked": [
+    "Σωρευτικό",
+    "Apiladas",
+    "Empilhado",
+    "Empilhado"
+  ],
   "Standard": [
     "Τυπικό",
     "Estándar",
@@ -16216,6 +16846,24 @@
     "Estructuras",
     "Estruturas",
     "Estruturas"
+  ],
+  "Study hours (horizontal) and exam scores (vertical)": [
+    "Ώρες μελέτης (οριζόντια) και βαθμοί (κατακόρυφα)",
+    "Horas de estudio (horizontal) y notas (vertical)",
+    "Horas de estudo (horizontal) e notas (vertical)",
+    "Horas de estudo (horizontal) e notas (vertical)"
+  ],
+  "Study time": [
+    "Χρόνος μελέτης",
+    "Horas de estudio",
+    "Horas de estudo",
+    "Horas de estudo"
+  ],
+  "Study time and exam results": [
+    "Χρόνος μελέτης και βαθμοί",
+    "Tiempo de estudio y resultados",
+    "Tempo de estudo e resultados",
+    "Tempo de estudo e resultados"
   ],
   "Style": [
     "Στυλ",
@@ -16421,11 +17069,23 @@
     "Sol",
     "Sol"
   ],
+  "Sunset": [
+    "Δύση",
+    "Ocaso",
+    "Pôr do sol",
+    "Pôr do sol"
+  ],
   "Superscript": [
     "Εκθέτης",
     "Superíndice",
     "Sobrescrito",
     "Sobrescrito"
+  ],
+  "Supplies": [
+    "Υλικά",
+    "Materiales",
+    "Materiais",
+    "Materiais"
   ],
   "Suppress line numbers": [
     "Απόκρυψη αριθμών γραμμής",
@@ -16799,6 +17459,24 @@
     "Verde-azulado",
     "Verde-azulado"
   ],
+  "Team A": [
+    "Ομάδα Α",
+    "Equipo A",
+    "Equipe A",
+    "Equipa A"
+  ],
+  "Team B": [
+    "Ομάδα Β",
+    "Equipo B",
+    "Equipe B",
+    "Equipa B"
+  ],
+  "Team skills review": [
+    "Αξιολόγηση δεξιοτήτων ομάδας",
+    "Evaluación de competencias",
+    "Avaliação de competências da equipe",
+    "Avaliação de competências da equipa"
+  ],
   "Teardrop": [
     "Σταγόνα",
     "Lágrima",
@@ -17104,6 +17782,12 @@
     "La cabecera del archivo de Word está incompleta",
     "O cabeçalho do arquivo do Word está incompleto",
     "O cabeçalho do ficheiro do Word está incompleto"
+  ],
+  "The art of typography": [
+    "Η τέχνη της τυπογραφίας",
+    "El arte de la tipografía",
+    "A arte da tipografia",
+    "A arte da tipografia"
   ],
   "The binary document has no WordDocument stream": [
     "Το δυαδικό έγγραφο δεν περιέχει ροή WordDocument",
@@ -18161,12 +18845,6 @@
     "Til",
     "Til"
   ],
-  "Times New Roman": [
-    "Times New Roman",
-    "Times New Roman",
-    "Times New Roman",
-    "Times New Roman"
-  ],
   "Title": [
     "Τίτλος",
     "Título",
@@ -18323,6 +19001,12 @@
     "Superior:",
     "Superior:"
   ],
+  "Total": [
+    "Σύνολο",
+    "Total",
+    "Total",
+    "Total"
+  ],
   "Track all edits in Impress": [
     "Παρακολούθηση όλων των επεξεργασιών στο Impress",
     "Registrar todas las ediciones en Impress",
@@ -18412,6 +19096,12 @@
     "Trapecio",
     "Trapézio",
     "Trapézio"
+  ],
+  "Travel": [
+    "Ταξίδια",
+    "Viajes",
+    "Viagens",
+    "Viagens"
   ],
   "Triangle": [
     "Τρίγωνο",
@@ -19109,6 +19799,12 @@
     "Use 1–40 letras, dígitos ou sublinhados, começando com uma letra ou sublinhado",
     "Use 1–40 letras, dígitos ou sublinhados, começando por uma letra ou sublinhado"
   ],
+  "Use Add fonts… to add local fonts.": [
+    "Επιλέξτε Προσθήκη… για τοπικές γραμματοσειρές.",
+    "Use Añadir fuentes… para agregar fuentes locales.",
+    "Use Adicionar fontes… para incluir fontes locais.",
+    "Use Adicionar… para incluir tipos de letra locais."
+  ],
   "Use Contextual Alternates": [
     "Χρήση εναλλακτικών βάσει συμφραζομένων",
     "Usar alternativas contextuales",
@@ -19133,6 +19829,12 @@
     "Use uma cor no formato #RRGGBB.",
     "Use uma cor no formato #RRGGBB."
   ],
+  "Use a header and 1–32 rows with 1–6 value columns.": [
+    "Χρησιμοποιήστε κεφαλίδες, 1–32 γραμμές και 1–6 στήλες τιμών.",
+    "Use encabezados, 1–32 filas y 1–6 columnas de valores.",
+    "Use cabeçalhos, 1–32 linhas e 1–6 colunas de valores.",
+    "Use cabeçalhos, 1–32 linhas e 1–6 colunas de valores."
+  ],
   "Use a line break inside this inline content control, or move the control to its own paragraph": [
     "Χρησιμοποιήστε αλλαγή γραμμής μέσα σε αυτό το ενσωματωμένο στοιχείο ελέγχου ή μετακινήστε το σε δική του παράγραφο",
     "Use un salto de línea dentro de este control de contenido en línea o mueva el control a su propio párrafo",
@@ -19144,6 +19846,12 @@
     "Utilice kerning suministrado por la fuente",
     "Usar o kerning fornecido pela fonte",
     "Usar o kerning fornecido pela fonte"
+  ],
+  "Use nonnegative values for this chart type.": [
+    "Χρησιμοποιήστε μη αρνητικές τιμές.",
+    "Use valores no negativos.",
+    "Use valores não negativos.",
+    "Use valores não negativos."
   ],
   "Use optional ligatures supplied by the font": [
     "Χρήση προαιρετικών συμπλεγμάτων που παρέχει η γραμματοσειρά",
@@ -19162,6 +19870,12 @@
     "Usar el color de la forma",
     "Usar a cor da forma",
     "Usar a cor da forma"
+  ],
+  "Use shorter labels and single-line cells.": [
+    "Χρησιμοποιήστε μικρότερες ετικέτες και μία γραμμή ανά κελί.",
+    "Use etiquetas más cortas y una línea por celda.",
+    "Use rótulos menores e uma linha por célula.",
+    "Use rótulos menores e uma linha por célula."
   ],
   "Use standard ligatures supplied by the font": [
     "Χρήση τυπικών συμπλεγμάτων που παρέχει η γραμματοσειρά",
@@ -19216,6 +19930,12 @@
     "Se alcanzó el límite de trazados vectoriales",
     "O limite de caminhos vetoriais foi atingido",
     "Foi atingido o limite de caminhos vetoriais"
+  ],
+  "Venue": [
+    "Χώρος",
+    "Local",
+    "Local",
+    "Local"
   ],
   "Version:1.0\r\nStartHTML:{a:010}\r\nEndHTML:{b:010}\r\nStartFragment:{c:010}\r\nEndFragment:{d:010}\r\n": [
     "Version:1.0\r\nStartHTML:{a:010}\r\nEndHTML:{b:010}\r\nStartFragment:{c:010}\r\nEndFragment:{d:010}\r\n",
@@ -19282,6 +20002,12 @@
     "Se importa contenido visible, pero no se mantienen los encuadernamientos y las restricciones de control de contenido.",
     "O conteúdo visível é importado, mas as vinculações e restrições do controle de conteúdo não são mantidas.",
     "O conteúdo visível é importado, mas não são mantidas as ligaduras e restrições de controle de conteúdo."
+  ],
+  "Votes": [
+    "Ψήφοι",
+    "Votos",
+    "Votos",
+    "Votos"
   ],
   "Wait for the current file, clipboard or print operation to finish": [
     "Περιμένετε το τρέχον αρχείο, το πρόχειρο ή τη λειτουργία εκτύπωσης για να ολοκληρώσετε",
@@ -19354,6 +20080,18 @@
     "Diseño web — No disponible en esta versión alfa",
     "Disposição da Web — Não disponível nesta versão alfa",
     "Esquema Web — Não disponível nesta versão alfa"
+  ],
+  "Week": [
+    "Εβδομάδα",
+    "Semana",
+    "Semana",
+    "Semana"
+  ],
+  "Weekly visitors by branch": [
+    "Εβδομαδιαίοι επισκέπτες ανά παράρτημα",
+    "Visitas semanales por sede",
+    "Visitas semanais por unidade",
+    "Visitas semanais por unidade"
   ],
   "White": [
     "Λευκό",
@@ -19618,6 +20356,12 @@
     "Escriba la ecuación sin $ … $ en su interior",
     "Escreva a equação sem $ … $ dentro dela",
     "Escreva a equação sem $ … $ no seu interior"
+  ],
+  "Writing": [
+    "Σύνταξη",
+    "Redacción",
+    "Redação",
+    "Redação"
   ],
   "XML node/depth limit exceeded": [
     "Υπέρβαση ορίου κόμβων ή βάθους XML",
@@ -20597,6 +21341,12 @@
     "Brilho de {number} pt",
     "Brilho de {number} pt"
   ],
+  "{n} styles": [
+    "{n} στυλ",
+    "{n} estilos",
+    "{n} estilos",
+    "{n} estilos"
+  ],
   "{operation} failed (Windows error {})": [
     "Η ενέργεια {operation} απέτυχε (σφάλμα Windows {})",
     "La operación {operation} falló (error de Windows {})",
@@ -20632,6 +21382,18 @@
     "{title} · Impress",
     "{title} · Impress",
     "{title} · Impress"
+  ],
+  "{total} families · {visible} visible in the font picker": [
+    "{total} οικογένειες · {visible} ορατές στη λίστα",
+    "{total} familias · {visible} visibles en la lista",
+    "{total} famílias · {visible} visíveis na lista",
+    "{total} famílias · {visible} visíveis na lista"
+  ],
+  "{visible} of {total} families visible in the font picker": [
+    "Ορατές οικογένειες στη λίστα: {visible} από {total}",
+    "{visible} de {total} familias visibles en la lista",
+    "{visible} de {total} famílias visíveis na lista",
+    "{visible} de {total} famílias visíveis na lista"
   ],
   "{}\n{} · {}\nStatus: {:?}": [
     "{}\n{} · {}\nΚατάσταση: {:?}",

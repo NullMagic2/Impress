@@ -177,11 +177,9 @@
                                       <style>wxLB_SINGLE</style>
                                       <content>
                                         <item>Linux Libertine G</item>
-                                        <item>Times New Roman</item>
                                         <item>Cambria</item>
                                         <item>Georgia</item>
                                         <item>Calibri</item>
-                                        <item>Arial</item>
                                         <item>Segoe UI</item>
                                         <item>Consolas</item>
                                       </content>

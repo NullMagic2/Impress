@@ -99,7 +99,7 @@ impl LayoutCache {
         // fixed point (for example 9 versus 10 pages). Seed only identical layout
         // inputs, excluding review furniture/journal that cannot change pagination.
         let bytes=key(&(&document.sections,&document.styles,&document.lists,
-            &document.review.footnotes,&document.review.bookmarks,background),KEY_BUDGET)?;
+            &document.review.footnotes,&document.review.bookmarks,background,FontCatalog::system().identity()),KEY_BUDGET)?;
         // A signature retains resource owners too. Do not keep an unbounded
         // document alive solely to warm-start its next field evaluation.
         let retained=document.resources.values().try_fold(0usize,|n,r|n.checked_add(r.data.len()))?;
@@ -136,7 +136,7 @@ impl LayoutCache {
         // Global note-reference order affects numbering, even when a note lives
         // in a different section. Conservative dependency capture is intentional.
         let notes=has_notes.then(||(&document.review.footnotes,model::footnote_references(document)));
-        let env_key=key(&(&section.properties,&document.styles,&document.lists,notes,
+        let env_key=key(&(&section.properties,&document.styles,&document.lists,notes,FontCatalog::system().identity(),
             section_index,global_start,initial,shared_notes.to_bits(),extents,engine.options.show_page_background),KEY_BUDGET);
         let markers=compute_list_markers(section,&document.lists,&document.styles);
         let mut remaining=KEY_BUDGET;
@@ -207,15 +207,13 @@ impl LayoutCache {
 }
 
 fn resource_dependencies(section:&Section,document:&Document,has_notes:bool)->std::collections::BTreeSet<ResourceId>{
-    fn items(content:&[Inline],ids:&mut std::collections::BTreeSet<ResourceId>){for i in content{match i{
-        Inline::Image(p)=>{ids.insert(p.resource.clone());},Inline::EmbeddedObject(o)=>{ids.insert(o.payload.clone());if let Some(preview)=&o.preview{ids.insert(preview.clone());}},Inline::Hyperlink(h)=>items(&h.content,ids),_=>{}
-    }}}
-    fn blocks(bs:&[Block],ids:&mut std::collections::BTreeSet<ResourceId>){for b in bs{match b{
-        Block::Image(p)=>{ids.insert(p.resource.clone());},Block::Paragraph(p)=>items(&p.content,ids),
-        Block::Table(t)=>for row in &t.rows{for c in &row.cells{blocks(&c.blocks,ids);}},_=>{}
-    }}}
-    let mut ids=std::collections::BTreeSet::new();blocks(&section.blocks,&mut ids);
-    if has_notes{for note in document.review.footnotes.values(){blocks(&note.blocks,&mut ids);}}
+    let mut ids = std::collections::BTreeSet::new();
+    model::collect_resource_ids(&section.blocks, &mut ids);
+    if has_notes {
+        for note in document.review.footnotes.values() {
+            model::collect_resource_ids(&note.blocks, &mut ids);
+        }
+    }
     ids
 }
 

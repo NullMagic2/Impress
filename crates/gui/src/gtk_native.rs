@@ -554,3 +554,42 @@ pub fn style_compact_bitmap_button(control: &impl WxWidget) {
     #[cfg(not(target_os = "linux"))]
     let _ = control;
 }
+
+/// Match native GTK controls to the font manager. The selector is limited
+/// to this window and the provider is reused when the manager reopens.
+pub fn style_manager(window: &impl WxWidget, search: &impl WxWidget, hint: &str, accent: [u8;3]) {
+    #[cfg(target_os = "linux")]
+    unsafe {
+        unsafe extern "C" {
+            fn gtk_entry_get_type() -> usize;
+            fn gtk_entry_set_placeholder_text(entry: *mut std::ffi::c_void, hint: *const std::ffi::c_char);
+        }
+        let entry=search.get_handle();
+        if !entry.is_null() && ffi::g_type_check_instance_is_a(entry,gtk_entry_get_type())!=0 {
+            if let Ok(hint)=std::ffi::CString::new(hint){gtk_entry_set_placeholder_text(entry,hint.as_ptr());}
+        }
+        let widget=window.get_handle();
+        let screen=ffi::gdk_screen_get_default();
+        if widget.is_null() || screen.is_null(){return;}
+        ffi::gtk_style_context_add_class(ffi::gtk_widget_get_style_context(widget),c"impress-manager".as_ptr());
+        static STYLE:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
+        let provider=*STYLE.get_or_init(||{
+            let p=ffi::gtk_css_provider_new();
+            if !p.is_null(){ffi::gtk_style_context_add_provider_for_screen(screen,p,USER_STYLE_PRIORITY);}
+            p as usize
+        }) as *mut std::ffi::c_void;
+        if provider.is_null(){return;}
+        let p=crate::ribbon::theme::palette();
+        let rgb=|[r,g,b]:[u8;3]|format!("rgb({r},{g},{b})");
+        let css=format!("
+          .impress-manager button {{background:transparent; border:none; padding:0; min-height:0; min-width:0; box-shadow:none; outline:none; transition:none;}}
+          .impress-manager combobox button {{background:{bg};color:{ink}; border:1px solid {edge}; border-radius:7px; padding:0 10px;}}
+          .impress-manager combobox button:focus {{border-color:{accent};}}
+          .impress-manager checkbutton check:checked, .impress-manager scale highlight {{background:{accent}; border-color:{accent};color:{check};}}
+          .impress-manager entry {{caret-color:{ink};}}
+        ",bg=rgb(p.surface),ink=rgb(p.ink),edge=rgb(p.edge),accent=rgb(accent),check=rgb(crate::ribbon::theme::contrast_ink(accent)));
+        if let Ok(css)=std::ffi::CString::new(css){ffi::gtk_css_provider_load_from_data(provider,css.as_ptr(),-1,std::ptr::null_mut());}
+    }
+    #[cfg(not(target_os="linux"))]
+    let _=(window,search,hint,accent);
+}

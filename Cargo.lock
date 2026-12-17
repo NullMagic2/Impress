@@ -3860,6 +3860,7 @@ dependencies = [
  "render",
  "thiserror",
  "ttf-parser",
+ "typography",
  "typst",
  "typst-as-lib",
  "typst-layout",

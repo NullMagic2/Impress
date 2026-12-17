@@ -14,6 +14,7 @@ typst-layout.workspace = true
 typst-as-lib.workspace = true
 typst-svg.workspace = true
 render = { path = "../render" }
+typography = { path = "../typography" }
 ttf-parser.workspace = true
 
 [dev-dependencies]

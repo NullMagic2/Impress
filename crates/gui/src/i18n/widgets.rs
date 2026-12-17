@@ -572,11 +572,9 @@ let current = self.style_font_family.get_value();
 self.style_font_family.clear();
 self.style_font_family.append(&text("Inherit from base"));
 self.style_font_family.append(&text("Linux Libertine G"));
-self.style_font_family.append(&text("Times New Roman"));
 self.style_font_family.append(&text("Cambria"));
 self.style_font_family.append(&text("Georgia"));
 self.style_font_family.append(&text("Calibri"));
-self.style_font_family.append(&text("Arial"));
 self.style_font_family.append(&text("Segoe UI"));
 self.style_font_family.append(&text("Consolas"));
 if let Some(index) = selected { self.style_font_family.set_selection(index); } else { self.style_font_family.change_value(&current); }
@@ -644,11 +642,9 @@ self.i18n_control_7.set_label(&text("Size:"));
 let selected = self.fnt_family_list.get_selection();
 self.fnt_family_list.clear();
 self.fnt_family_list.append(&text("Linux Libertine G"));
-self.fnt_family_list.append(&text("Times New Roman"));
 self.fnt_family_list.append(&text("Cambria"));
 self.fnt_family_list.append(&text("Georgia"));
 self.fnt_family_list.append(&text("Calibri"));
-self.fnt_family_list.append(&text("Arial"));
 self.fnt_family_list.append(&text("Segoe UI"));
 self.fnt_family_list.append(&text("Consolas"));
 if let Some(index) = selected { self.fnt_family_list.set_selection(index,true); }
@@ -1565,7 +1561,7 @@ pub(super) fn canonical_choice(name:&str,value:&str)->String { match name {
 "space_after_combo" => super::choice_source(value,&["0", "3", "6", "8", "12", "18", "24"]),
 "space_before_combo" => super::choice_source(value,&["0", "3", "6", "8", "12", "18", "24"]),
 "style_base" => super::choice_source(value,&["No base style"]),
-"style_font_family" => super::choice_source(value,&["Inherit from base", "Linux Libertine G", "Times New Roman", "Cambria", "Georgia", "Calibri", "Arial", "Segoe UI", "Consolas"]),
+"style_font_family" => super::choice_source(value,&["Inherit from base", "Linux Libertine G", "Cambria", "Georgia", "Calibri", "Segoe UI", "Consolas"]),
 "style_font_size" => super::choice_source(value,&["8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36", "48", "72"]),
 "style_next" => super::choice_source(value,&["Same style"]),
 "style_type" => super::choice_source(value,&["Paragraph", "Character"]),

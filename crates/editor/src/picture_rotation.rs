@@ -113,6 +113,14 @@ impl EditorState {
     /// Change the selected shape's artwork without changing any other object
     /// that happens to reference the same image resource.
     pub fn update_shape_artwork(&mut self, id: &NodeId, data: Vec<u8>) -> Result<(), String> {
+        self.replace_artwork(id, data, "Format shape")
+    }
+
+    pub fn update_chart(&mut self, id: &NodeId, chart: &render::chart::Chart, frame: &image::RgbaImage) -> Result<(), String> {
+        self.replace_artwork(id, encode_chart(chart, frame)?, "Edit chart")
+    }
+
+    fn replace_artwork(&mut self, id: &NodeId, data: Vec<u8>, label: &'static str) -> Result<(), String> {
         let (resource, width, height) = self.find_picture_frame(id)
             .ok_or("The selected picture is no longer in the document")?;
         let mut replacement = self.document.resources.get(&resource)
@@ -123,7 +131,7 @@ impl EditorState {
         let new_id = ResourceId::new();
         replacement.id = new_id.clone();
         replacement.data = data.into();
-        self.edit_picture_bitmap("Format shape", id, Some(replacement), &new_id, width, height)
+        self.edit_picture_bitmap(label, id, Some(replacement), &new_id, width, height)
     }
 
     /// Replaces the artwork of several shapes as one undoable step, as when
@@ -158,6 +166,9 @@ impl EditorState {
         let png = if let Some(mut shape) = crate::ShapeAppearance::from_png(source.data.as_slice()) {
             shape.rotation = normalized_degrees(shape.rotation + total);
             shape.encode_frame(&rotated)?
+        } else if let Some(mut chart) = render::chart::Chart::from_png(source.data.as_slice()) {
+            chart.rotation = normalized_degrees(chart.rotation + total);
+            chart.encode_frame(&rotated)?
         } else {
             let mut png = Vec::new();
             rotated.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
@@ -193,3 +204,12 @@ impl EditorState {
     }
 }
 
+
+
+fn encode_chart(chart: &render::chart::Chart, frame: &image::RgbaImage) -> Result<Vec<u8>, String> {
+    if chart.rotation == 0.0 {
+        chart.encode_frame(frame)
+    } else {
+        chart.encode_frame(&rotate_rgba(frame, chart.rotation)?)
+    }
+}

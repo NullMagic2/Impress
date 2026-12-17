@@ -304,3 +304,132 @@ Page Setup	Διαμόρφωση σελίδας	Configurar página	Configurar pá
 Paper	Χαρτί	Papel	Papel	Papel
 Paper size:	Μέγεθος χαρτιού:	Tamaño del papel:	Tamanho do papel:	Tamanho do papel:
 Orientation:	Προσανατολισμός:	Orientación:	Orientação:	Orientação:
+Chart type	Τύπος γραφήματος	Tipo de gráfico	Tipo de gráfico
+Data	Δεδομένα	Datos	Dados
+Design	Σχεδίαση	Diseño	Design	Estrutura
+Edit chart	Επεξεργασία γραφήματος	Editar gráfico	Editar gráfico
+Insert chart	Εισαγωγή γραφήματος	Insertar gráfico	Inserir gráfico
+Select a chart to preview an example.	Επιλέξτε γράφημα για προεπισκόπηση.	Elija un gráfico para ver un ejemplo.	Selecione um gráfico para ver um exemplo.
+Change the sample values in Data, then customize colors in Design.	Αλλάξτε τις τιμές στα Δεδομένα και τα χρώματα στη Σχεδίαση.	Cambie los valores en Datos y los colores en Diseño.	Altere os valores em Dados e as cores em Design.	Altere os valores em Dados e as cores em Estrutura.
+Edit data	Επεξεργασία δεδομένων	Editar datos	Editar dados
+Edit the first row to rename fields. Paste a spreadsheet with its column headings.	Μετονομάστε τα πεδία στην πρώτη γραμμή. Επικολλήστε δεδομένα με επικεφαλίδες στηλών.	Edite la primera fila para renombrar los campos. Pegue los datos con sus encabezados.	Edite a primeira linha para renomear os campos. Cole os dados com os títulos das colunas.	Edite a primeira linha para mudar os nomes dos campos. Cole os dados com os cabeçalhos das colunas.
+Add row	Προσθήκη γραμμής	Añadir fila	Adicionar linha
+Remove row	Διαγραφή γραμμής	Eliminar fila	Remover linha
+Add field	Προσθήκη πεδίου	Añadir campo	Adicionar campo
+Remove field	Διαγραφή πεδίου	Eliminar campo	Remover campo
+Paste data	Επικόλληση	Pegar datos	Colar dados
+Reset data	Επαναφορά	Restablecer datos	Redefinir dados	Repor dados
+Chart design	Σχεδίαση γραφήματος	Diseño del gráfico	Design do gráfico	Estrutura do gráfico
+Color palette	Παλέτα χρωμάτων	Paleta de colores	Paleta de cores
+Series colors	Χρώματα σειρών	Colores de series	Cores das séries
+Reset colors	Επαναφορά	Restablecer colores	Redefinir cores	Repor cores
+Legend	Υπόμνημα	Leyenda	Legenda
+Data labels	Ετικέτες δεδομένων	Etiquetas de datos	Rótulos de dados
+Live preview	Προεπισκόπηση	Vista previa	Prévia	Pré-visualização
+Original chart	Αρχικό γράφημα	Gráfico original	Gráfico original
+Custom data	Δικά μου δεδομένα	Datos propios	Dados personalizados
+Back	Πίσω	Atrás	Voltar
+Slices use the first value column.	Οι τομείς χρησιμοποιούν την πρώτη στήλη τιμών.	Se usa la primera columna de valores.	As fatias usam a primeira coluna de valores.	Os setores usam a primeira coluna de valores.
+Slice colors	Χρώματα τομέων	Colores de sectores	Cores das fatias	Cores dos setores
+Item	Στοιχείο	Elemento	Item
+Series	Σειρά	Serie	Série
+Paste a header and 1–32 rows of tab-separated values.	Επικολλήστε κεφαλίδες και 1–32 γραμμές με στηλοθέτες.	Pegue encabezados y de 1 a 32 filas separadas por tabulaciones.	Cole o cabeçalho e de 1 a 32 linhas de dados separados por tabulações.	Cole o cabeçalho e 1 a 32 linhas de dados separados por tabulações.
+Line	Γραμμή	Líneas	Linha
+Area	Περιοχή	Área	Área
+Doughnut	Δακτύλιος	Anillo	Rosca	Anel
+Scatter	Διασπορά	Dispersión	Dispersão
+Radar	Ακτίνα	Radial	Radar
+Stacked	Σωρευτικό	Apiladas	Empilhado
+Festival	Γιορτή	Festival	Festival
+Citrus	Εσπεριδοειδή	Cítricos	Cítricos
+Ocean	Ωκεανός	Océano	Oceano
+Sunset	Δύση	Ocaso	Pôr do sol
+Forest	Δάσος	Bosque	Floresta
+Berry	Μούρα	Frutos rojos	Amora
+Book sales	Πωλήσεις βιβλίων	Venta de libros	Venda de livros
+Library visits	Βιβλιοθήκη	Visitas a la biblioteca	Visitas à biblioteca
+Book genres	Είδη βιβλίων	Géneros literarios	Gêneros literários	Géneros literários
+Event budget	Προϋπολογισμός	Presupuesto	Orçamento
+Study time	Χρόνος μελέτης	Horas de estudio	Horas de estudo
+Skills review	Δεξιότητες	Competencias	Competências
+Weekly visitors by branch	Εβδομαδιαίοι επισκέπτες ανά παράρτημα	Visitas semanales por sede	Visitas semanais por unidade
+Week	Εβδομάδα	Semana	Semana
+Central	Κεντρική	Central	Central
+North	Βόρεια	Norte	Norte
+Readers’ favorite genres	Αγαπημένα είδη των αναγνωστών	Géneros favoritos de los lectores	Gêneros favoritos dos leitores	Géneros favoritos dos leitores
+Library survey · Votes by genre	Έρευνα βιβλιοθήκης · Ψήφοι ανά είδος	Encuesta de biblioteca · Votos por género	Pesquisa da biblioteca · Votos por gênero	Inquérito da biblioteca · Votos por género
+Genre	Είδος	Género	Gênero	Género
+Votes	Ψήφοι	Votos	Votos
+Fiction	Λογοτεχνία	Ficción	Ficção
+History	Ιστορία	Historia	História
+Science	Επιστήμη	Ciencia	Ciência
+Travel	Ταξίδια	Viajes	Viagens
+Poetry	Ποίηση	Poesía	Poesia
+Planned spending in US dollars	Προβλεπόμενες δαπάνες σε δολάρια ΗΠΑ	Gastos previstos en dólares estadounidenses	Gastos previstos em dólares americanos
+Amount	Ποσό	Importe	Valor
+Venue	Χώρος	Local	Local
+Catering	Εστίαση	Comidas	Alimentação
+Supplies	Υλικά	Materiales	Materiais
+Other	Άλλα	Otros	Outros
+Study time and exam results	Χρόνος μελέτης και βαθμοί	Tiempo de estudio y resultados	Tempo de estudo e resultados
+Study hours (horizontal) and exam scores (vertical)	Ώρες μελέτης (οριζόντια) και βαθμοί (κατακόρυφα)	Horas de estudio (horizontal) y notas (vertical)	Horas de estudo (horizontal) e notas (vertical)
+Hours	Ώρες	Horas	Horas
+Class A	Τμήμα Α	Clase A	Turma A
+Class B	Τμήμα Β	Clase B	Turma B
+Team skills review	Αξιολόγηση δεξιοτήτων ομάδας	Evaluación de competencias	Avaliação de competências da equipe	Avaliação de competências da equipa
+Average scores out of 10	Μέσος όρος με άριστα το 10	Promedio sobre 10	Média de 0 a 10
+Skill	Δεξιότητα	Competencia	Competência
+Team A	Ομάδα Α	Equipo A	Equipe A	Equipa A
+Team B	Ομάδα Β	Equipo B	Equipe B	Equipa B
+Planning	Σχεδιασμός	Planificación	Planejamento	Planeamento
+Writing	Σύνταξη	Redacción	Redação
+Research	Έρευνα	Investigación	Pesquisa	Investigação
+Delivery	Παράδοση	Entrega	Entrega
+Monthly book sales	Μηνιαίες πωλήσεις βιβλίων	Venta mensual de libros	Vendas mensais de livros
+Copies sold by format · January – June 2026	Πωλήσεις ανά μορφή · Ιανουάριος – Ιούνιος 2026	Ejemplares por formato · Enero – junio de 2026	Exemplares por formato · Janeiro – junho de 2026
+Month	Μήνας	Mes	Mês
+Printed	Έντυπα	Impreso	Impresso
+E-book	Ψηφιακά	Digital	Digital
+Audio	Ήχος	Audio	Áudio
+Jan	Ιαν	Ene	Jan
+Feb	Φεβ	Feb	Fev
+Mar	Μαρ	Mar	Mar
+Apr	Απρ	Abr	Abr
+May	Μάι	May	Mai
+Jun	Ιουν	Jun	Jun
+Total	Σύνολο	Total	Total
+Enter a number between −10¹² and 10¹² in each value cell.	Εισαγάγετε αριθμούς από −10¹² έως 10¹².	Introduzca números de −10¹² a 10¹².	Insira números entre −10¹² e 10¹².
+Use a header and 1–32 rows with 1–6 value columns.	Χρησιμοποιήστε κεφαλίδες, 1–32 γραμμές και 1–6 στήλες τιμών.	Use encabezados, 1–32 filas y 1–6 columnas de valores.	Use cabeçalhos, 1–32 linhas e 1–6 colunas de valores.
+Enter all field names and categories.	Συμπληρώστε τα ονόματα πεδίων και τις κατηγορίες.	Complete los nombres de campos y categorías.	Preencha os nomes dos campos e as categorias.
+Use shorter labels and single-line cells.	Χρησιμοποιήστε μικρότερες ετικέτες και μία γραμμή ανά κελί.	Use etiquetas más cortas y una línea por celda.	Use rótulos menores e uma linha por célula.
+Radar charts need at least three categories.	Απαιτούνται τουλάχιστον τρεις κατηγορίες.	El gráfico radial requiere tres categorías como mínimo.	O gráfico de radar exige pelo menos três categorias.
+Scatter charts need numbers in the first column.	Η πρώτη στήλη πρέπει να περιέχει αριθμούς.	La primera columna debe contener números.	A primeira coluna deve conter números.
+Use nonnegative values for this chart type.	Χρησιμοποιήστε μη αρνητικές τιμές.	Use valores no negativos.	Use valores não negativos.
+Enter at least one positive value.	Εισαγάγετε μία τουλάχιστον θετική τιμή.	Introduzca al menos un valor positivo.	Insira pelo menos um valor positivo.
+Font manager	Διαχείριση γραμματοσειρών	Administrador de fuentes	Gerenciador de fontes	Gestor de tipos de letra
+Manage fonts…	Διαχείριση γραμματοσειρών…	Administrar fuentes…	Gerenciar fontes…	Gerir tipos de letra…
+Local	Τοπικές	Local	Local	Local
+Show in picker	Εμφάνιση στη λίστα	Mostrar en la lista	Mostrar na lista	Mostrar na lista
+Hide from picker	Απόκρυψη από τη λίστα	Ocultar de la lista	Ocultar da lista	Ocultar da lista
+Available styles	Διαθέσιμα στυλ	Estilos disponibles	Estilos disponíveis	Estilos disponíveis
+Search fonts	Αναζήτηση	Buscar fuentes	Buscar fontes	Pesquisar
+Done	Τέλος	Listo	Concluído	Concluído
+Reset preview	Επαναφορά	Restablecer	Redefinir prévia	Repor pré-visualização
+Edit sample	Επεξεργασία	Editar muestra	Editar amostra	Editar amostra
+Click the text to edit	Κάντε κλικ στο κείμενο για επεξεργασία	Haga clic en el texto para editarlo	Clique no texto para editar	Clique no texto para editar
+OpenType and TrueType fonts	Γραμματοσειρές OpenType και TrueType	Fuentes OpenType y TrueType	Fontes OpenType e TrueType	Tipos de letra OpenType e TrueType
+Add fonts…	Προσθήκη γραμματοσειρών…	Añadir fuentes…	Adicionar fontes…	Adicionar tipos de letra…
++ Add fonts…	+ Προσθήκη…	+ Añadir fuentes…	+ Adicionar fontes…	+ Adicionar…
+Remove font	Αφαίρεση γραμματοσειράς	Quitar fuente	Remover fonte	Remover tipo de letra
+The art of typography	Η τέχνη της τυπογραφίας	El arte de la tipografía	A arte da tipografia	A arte da tipografia
+Use Add fonts… to add local fonts.	Επιλέξτε Προσθήκη… για τοπικές γραμματοσειρές.	Use Añadir fuentes… para agregar fuentes locales.	Use Adicionar fontes… para incluir fontes locais.	Use Adicionar… para incluir tipos de letra locais.
+{visible} of {total} families visible in the font picker	Ορατές οικογένειες στη λίστα: {visible} από {total}	{visible} de {total} familias visibles en la lista	{visible} de {total} famílias visíveis na lista	{visible} de {total} famílias visíveis na lista
+Could not save font settings.	Αποτυχία αποθήκευσης ρυθμίσεων γραμματοσειρών.	No se pudieron guardar los ajustes de fuentes.	Não foi possível salvar as configurações de fontes.	Não foi possível guardar as definições de tipos de letra.
+Font already available.	Η γραμματοσειρά είναι ήδη διαθέσιμη.	La fuente ya está disponible.	A fonte já está disponível.	O tipo de letra já está disponível.
+Could not add font. Choose a valid OTF or TTF file.	Επιλέξτε έγκυρο αρχείο OTF ή TTF.	Elija un archivo OTF o TTF válido.	Escolha um arquivo OTF ou TTF válido.	Escolha um ficheiro OTF ou TTF válido.
+Remove all local styles of {family} from Impress? Your original files will be kept.	Να αφαιρεθούν όλα τα τοπικά στυλ της οικογένειας {family} από το Impress; Τα αρχικά αρχεία θα διατηρηθούν.	¿Quitar todos los estilos locales de {family} de Impress? Los archivos originales se conservarán.	Remover todos os estilos locais de {family} do Impress? Os arquivos originais serão mantidos.	Remover todos os estilos locais de {family} do Impress? Os ficheiros originais serão mantidos.
+Could not remove font.	Αποτυχία αφαίρεσης γραμματοσειράς.	No se pudo quitar la fuente.	Não foi possível remover a fonte.	Não foi possível remover o tipo de letra.
+1 style	1 στυλ	1 estilo	1 estilo	1 estilo
+{n} styles	{n} στυλ	{n} estilos	{n} estilos	{n} estilos
+Office hours in Lisbon	Ώρες γραφείου στη Λισαβόνα	Horario de oficina en Lisboa	Expediente em Lisboa	Horário de atendimento em Lisboa
+{total} families · {visible} visible in the font picker	{total} οικογένειες · {visible} ορατές στη λίστα	{total} familias · {visible} visibles en la lista	{total} famílias · {visible} visíveis na lista	{total} famílias · {visible} visíveis na lista

@@ -53,6 +53,14 @@ impl std::fmt::Debug for FontStore {
 }
 impl FontStore {fn new(db:Database)->Self{Self{db,identity:NEXT_CATALOG.fetch_add(1,std::sync::atomic::Ordering::Relaxed),embedded:HashMap::new(),data:Mutex::new(ByteCache::default()),queries:Mutex::new(HashMap::new()),shaped:Mutex::new(HashMap::new())}}}
 static NEXT_CATALOG:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
+#[derive(Default)]
+struct PrivateFonts {
+    store: Option<Arc<FontStore>>,
+    bytes: Vec<Arc<[u8]>>,
+}
+static PRIVATE_FONTS: std::sync::RwLock<PrivateFonts> = std::sync::RwLock::new(PrivateFonts {
+    store: None, bytes: Vec::new(),
+});
 static SYSTEM_FONTS:OnceLock<Arc<FontStore>>=OnceLock::new();
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -64,9 +72,44 @@ pub struct ResolvedFont {
 }
 
 impl FontCatalog {
+    /// Publish one immutable snapshot for new layout and Typst jobs. Active
+    /// jobs retain their own catalogue and font bytes until they finish.
+    pub fn set_local_fonts(bytes: Vec<Arc<[u8]>>) {
+        let store = if bytes.is_empty() {
+            None
+        } else {
+            let mut db = Self::installed().store.db.clone();
+            let mut local = Database::new();
+            for data in &bytes {
+                local.load_font_source(fontdb::Source::Binary(Arc::new(data.clone())));
+            }
+            add_family_aliases(&mut local);
+            for face in local.faces() {
+                db.push_face_info(face.clone());
+            }
+            Some(Arc::new(FontStore::new(db)))
+        };
+        *PRIVATE_FONTS.write().unwrap_or_else(|e| e.into_inner()) = PrivateFonts { store, bytes };
+    }
+
+    pub fn local_fonts() -> Vec<Arc<[u8]>> {
+        PRIVATE_FONTS.read().unwrap_or_else(|e| e.into_inner()).bytes.clone()
+    }
+
     pub fn system() -> Self {
+        let store = PRIVATE_FONTS.read().unwrap_or_else(|e| e.into_inner()).store.clone();
+        store.map_or_else(Self::installed, |store| Self { store })
+    }
+
+    pub fn identity(&self) -> u64 { self.store.identity }
+
+    pub fn installed() -> Self {
         Self {store:Arc::clone(SYSTEM_FONTS.get_or_init(||{
-            let mut db=Database::new(); db.load_system_fonts(); add_family_aliases(&mut db); Arc::new(FontStore::new(db))
+            let mut db = Database::new();
+            db.load_system_fonts();
+            crate::tex_fonts::add_fonts(&mut db);
+            add_family_aliases(&mut db);
+            Arc::new(FontStore::new(db))
         }))}
     }
 
@@ -80,22 +123,23 @@ impl FontCatalog {
     /// never enter the process-wide system database or another document.
     pub fn for_resources(resources: &BTreeMap<model::ResourceId,model::Resource>) -> Self {
         type Owner = (Arc<Vec<u8>>, Vec<model::EmbeddedFontFace>);
-        type Entry = (Vec<Owner>, Arc<FontStore>);
+        type Entry = (u64, Vec<Owner>, Arc<FontStore>);
         thread_local! { static CATALOGS: std::cell::RefCell<Vec<Entry>> = const { std::cell::RefCell::new(Vec::new()) }; }
         let owners:Vec<Owner> = resources.values().filter(|r|r.media_type==crate::EMBEDDED_FONT_MEDIA_TYPE)
             .map(|r|(r.data.clone(),r.font_faces.clone())).collect();
-        if owners.is_empty() {return Self::system();}
+        let system = Self::system();
+        if owners.is_empty() {return system;}
         CATALOGS.with(|cache| {
             let mut cache=cache.borrow_mut();
-            if let Some((_,store))=cache.iter().find(|(old,_)|old.len()==owners.len()&&old.iter().zip(&owners).all(|((a,fa),(b,fb))|Arc::ptr_eq(a,b)&&fa==fb)) {
+            if let Some((_,_,store))=cache.iter().find(|(id,old,_)|*id==system.identity() && old.len()==owners.len()&&old.iter().zip(&owners).all(|((a,fa),(b,fb))|Arc::ptr_eq(a,b)&&fa==fb)) {
                 return Self{store:store.clone()};
             }
-            let mut store=FontStore::new(Self::system().store.db.clone());
+            let mut store=FontStore::new(system.store.db.clone());
             for (bytes,bindings) in &owners {
                 let ids=store.db.load_font_source(fontdb::Source::Binary(bytes.clone()));
                 for binding in bindings {
                     if let Some(id)=ids.iter().copied().find(|id|store.db.face(*id).is_some_and(|f|f.index==binding.face_index)) {
-                        let preferred=store.db.face(id).is_some_and(|face|face.families.iter().any(|(name,_)|name.eq_ignore_ascii_case(&binding.family)));
+                        let preferred=store.db.face(id).is_some_and(|face|matches_family(face, &binding.family));
                         let fonts=store.embedded.entry((binding.family.to_lowercase(),binding.bold,binding.italic)).or_default();
                         let resolved=ResolvedFont{id,face_index:binding.face_index,catalog_id:store.identity};
                         if preferred {fonts.insert(0,resolved);}else{fonts.push(resolved);}
@@ -104,7 +148,7 @@ impl FontCatalog {
             }
             let store=Arc::new(store);
             if cache.len()>=4 {cache.remove(0);}
-            cache.push((owners,store.clone()));Self{store}
+            cache.push((system.identity(),owners,store.clone()));Self{store}
         })
     }
 
@@ -116,6 +160,10 @@ impl FontCatalog {
     pub fn family_names(&self) -> Vec<String> {
         let mut names = BTreeMap::new();
         for face in self.store.db.faces() {
+            if let Some(name) = crate::tex_fonts::display_name(face) {
+                names.entry(name.to_lowercase()).or_insert(name);
+                continue;
+            }
             for (name, _) in &face.families {
                 let name = name.trim();
                 if !name.is_empty() && !name.starts_with('@') {
@@ -137,6 +185,8 @@ impl FontCatalog {
                 // Preserve Office's font intent in the model while using an
                 // installed metric-compatible family for on-screen layout.
                 let substitute = match family.to_ascii_lowercase().as_str() {
+                    "arial" => "TeX Gyre Heros",
+                    "times new roman" => "TeX Gyre Termes",
                     "calibri" => "Carlito",
                     "cambria" => "Caladea",
                     _ => return None,
@@ -246,7 +296,7 @@ impl FontCatalog {
         if let Family::Name(name)=family {
             if let Some(fonts)=self.store.embedded.get(&(name.to_lowercase(),bold,italic)) {
                 if let Some(font)=fonts.iter().find(|font| self.store.db.face(font.id).is_some_and(|face|
-                    face.families.iter().any(|(family, _)| family.eq_ignore_ascii_case(name)))) {return Some(*font);}
+                    matches_family(face, name))) {return Some(*font);}
                 embedded_alias=fonts.first().copied();
             }
         }
@@ -255,14 +305,26 @@ impl FontCatalog {
         // A typographic family may put its real bold face in a condensed
         // width (Neo Aegean does). Prefer an exact weight/style face before
         // the CSS stretch fallback chooses the upright regular instead.
-        let exact=if let Family::Name(name)=family {
-            let weight=if bold{Weight::BOLD}else{Weight::NORMAL};
-            let style=if italic{Style::Italic}else{Style::Normal};
-            self.store.db.faces().filter(|face|face.weight==weight&&face.style==style&&face.families.iter().any(|(family,_)|family.eq_ignore_ascii_case(name)))
-                .min_by_key(|face|face.stretch.to_number().abs_diff(Stretch::Normal.to_number()))
-                .map(|face|ResolvedFont{id:face.id,face_index:face.index,catalog_id:self.store.identity})
-        }else{None};
-        let families = [family];
+        let mut canonical = family;
+        let exact = if let Family::Name(name) = family {
+            let weight = if bold { Weight::BOLD } else { Weight::NORMAL };
+            let style = if italic { Style::Italic } else { Style::Normal };
+            self.store.db.faces().filter(|face| {
+                let Some((stored, _)) = face.families.iter()
+                    .find(|(family, _)| family.eq_ignore_ascii_case(name)) else { return false };
+                // fontdb queries are case sensitive. Imported lowercase names
+                // must still reach its weight fallback (CMU uses 500 for body).
+                canonical = Family::Name(stored);
+                face.weight == weight && (face.style == style || (italic && face.style == Style::Oblique))
+            })
+            .min_by_key(|face| (
+                face.style != style,
+                face.stretch.to_number().abs_diff(Stretch::Normal.to_number()),
+                crate::tex_fonts::display_name(face).is_some_and(|n| !n.eq_ignore_ascii_case(name)),
+            ))
+            .map(|face| ResolvedFont { id: face.id, face_index: face.index, catalog_id: self.store.identity })
+        } else { None };
+        let families = [canonical];
         // Missing families are cached too: fallback chains probe several
         // uninstalled families for every word, and a miss scans the database.
         let result = exact.or_else(||self.store.db.query(&Query {
@@ -276,6 +338,13 @@ impl FontCatalog {
     }
 }
 
+// Document-local faces are loaded after the system alias pass. Recognize
+// their Typst family names too, so embedded copies retain priority.
+fn matches_family(face: &fontdb::FaceInfo, family: &str) -> bool {
+    face.families.iter().any(|(name, _)| name.eq_ignore_ascii_case(family))
+        || crate::tex_fonts::display_name(face).is_some_and(|name| name.eq_ignore_ascii_case(family))
+}
+
 /// Typographic (16), legacy style-linked (1), and WWS (21) names can all
 /// identify a family. Keep the original face's weight/style/stretch, so a
 /// compact/light alias selects its own faces without rewriting font files.
@@ -286,7 +355,7 @@ fn add_family_aliases(db:&mut Database) {
             crate::font_family_names(data, index)
         }).unwrap_or_default();
         let mut changed=false;
-        for name in aliases {
+        for name in aliases.into_iter().chain(crate::tex_fonts::display_name(&face)) {
             if !name.trim().is_empty() && !face.families.iter().any(|(old,_)|old.eq_ignore_ascii_case(&name)) {
                 face.families.push((name,fontdb::Language::Unknown));changed=true;
             }

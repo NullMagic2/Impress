@@ -14,6 +14,4 @@ unicode-bidi.workspace = true
 unicode-script.workspace = true
 hypher.workspace = true
 ttf-parser.workspace = true
-
-[dev-dependencies]
 typst-assets = { version = "0.15.1", features = ["fonts"] }

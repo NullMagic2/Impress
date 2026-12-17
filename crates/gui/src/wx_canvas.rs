@@ -732,13 +732,25 @@ impl Raster<'_> {
                 }
             }
             DrawCommand::TextRun(run) => {
-                let paint = solid_paint(scene_color(&run.fill));
+                let color = scene_color(&run.fill);
+                let paint = solid_paint(color);
+                let em = run.font_size_pt * self.scale;
+                let mut coverage = bounds.filter(|_| em < 36.0)
+                    .and_then(|b| TextCoverage::new(transformed_rect(b, view).intersection(area)));
                 for glyph in &run.glyphs {
                     let cached = self.glyphs.get(&(Arc::as_ptr(&glyph.outline) as usize));
                     let owned = cached.is_none().then(|| sk_path(&glyph.outline)).flatten();
                     if let Some(path) = cached.and_then(|g| g.path.as_ref()).or(owned.as_ref()) {
-                        target.fill_path(path, &paint, FillRule::Winding, transform(glyph.transform.then(view)), mask);
+                        let placement = glyph.transform.then(view);
+                        if let Some(ink) = &mut coverage {
+                            ink.add(path, placement);
+                        } else {
+                            target.fill_path(path, &paint, FillRule::Winding, transform(placement), mask);
+                        }
                     }
+                }
+                if let Some(ink) = coverage {
+                    ink.composite(target, color, em, mask);
                 }
             }
             DrawCommand::Image { rect, image } => {
@@ -748,6 +760,57 @@ impl Raster<'_> {
                     target.draw_pixmap(0, 0, pixmap.as_ref(),
                         &PixmapPaint { quality: FilterQuality::Bilinear, ..PixmapPaint::default() },
                         transform(placement), mask);
+                }
+            }
+        }
+    }
+}
+
+/// Resolve fine strokes in small text at twice device resolution. Only the
+/// ink inside this tile is sampled. Preserve the shaped fractional positions
+/// (including marks), and leave the vector scene for PDF/print untouched.
+struct TextCoverage {
+    x: usize,
+    y: usize,
+    mask: Mask,
+}
+
+impl TextCoverage {
+    fn new(rect: Rect) -> Option<Self> {
+        if rect.is_empty() { return None; }
+        let (x, y) = (rect.x.floor() as usize, rect.y.floor() as usize);
+        let w = rect.max_x().ceil() as usize - x;
+        let h = rect.max_y().ceil() as usize - y;
+        Some(Self { x, y, mask: Mask::new(2 * w as u32, 2 * h as u32)? })
+    }
+
+    fn add(&mut self, path: &Path, placement: Affine2D) {
+        let local = placement.then(Affine2D::translation(-(self.x as f32), -(self.y as f32)))
+            .then(Affine2D::scale(2.0, 2.0));
+        self.mask.fill_path(path, FillRule::Winding, true, transform(local));
+    }
+
+    fn composite(self, target: &mut Pixmap, color: Color, em: f32, clip: Option<&Mask>) {
+        // Gently strengthen partial coverage at reading sizes, tapering to
+        // normal antialiasing at display sizes. Solid ink stays unchanged.
+        let gain = ((36.0 - em) / 20.0).clamp(0.0, 1.0) * 0.45;
+        let rgb = [byte(color.r), byte(color.g), byte(color.b)];
+        let stride = target.width() as usize;
+        let pixels = target.data_mut();
+        let w = self.mask.width() as usize;
+        for (row, pair) in self.mask.data().chunks_exact(2 * w).enumerate() {
+            let start = (self.y + row) * stride + self.x;
+            for x in 0..w / 2 {
+                let j = 2 * x;
+                let sum = pair[j] as u16 + pair[j+1] as u16 + pair[w+j] as u16 + pair[w+j+1] as u16;
+                if sum == 0 { continue; }
+                let i = start + x;
+                let a = sum as f32 / 1020.0;
+                let coverage = a + gain * a * (1.0 - a);
+                let alpha = byte(coverage * color.a * clip.map_or(1.0, |m| m.data()[i] as f32 / 255.0)) as u32;
+                // Tiles always start on opaque paper.
+                for (dst, src) in pixels[4*i..4*i+3].iter_mut().zip(rgb) {
+                    *dst = ((*dst as u32 * (255 - alpha) + src as u32 * alpha + 127) / 255) as u8;
                 }
             }
         }

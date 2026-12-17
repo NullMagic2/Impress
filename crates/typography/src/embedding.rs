@@ -211,7 +211,7 @@ pub fn embedded_face_bindings(data: &[u8], index: u32) -> Vec<EmbeddedFontFace> 
         .map(|family| EmbeddedFontFace {
             family,
             bold: face.is_bold(),
-            italic: face.is_italic(),
+            italic: face.is_italic() || face.is_oblique(),
             face_index: index,
         })
         .collect()

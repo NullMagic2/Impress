@@ -61,6 +61,11 @@ impl Workspace {
             ..Default::default()
         }
     }
+    pub(super) fn fonts_changed(&mut self) {
+        self.compiler = None;
+        self.compiling = None;
+        if !self.text.is_empty() { self.due = Some(Instant::now()); }
+    }
     pub fn document_changed(&mut self) {
         self.seen = None;
         self.compiled_revision=None;self.inspected_revision=None;self.inspected_selection=None;

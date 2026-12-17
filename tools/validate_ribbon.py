@@ -95,8 +95,20 @@ def validate(lexical=False):
     for rust in rust_files:
         for path in re.findall(r'include_(?:bytes|str)!\(\s*"([^"]+)"', rust.read_text(encoding='utf-8')):
             assert (rust.parent/path).is_file(), (rust, path)
-    assert not [f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts and f.suffix.lower() in ('.ttf','.otf','.woff','.woff2','.ttc')]
-    results.append(f'{len(assets)} embedded PNG assets have valid headers and dimensions; no bundled font binaries')
+    manifest = (ROOT/'crates/typography/src/bundled_fonts.rs').read_text()
+    licensed = {ROOT/path for path in re.findall(r'include_bytes!\("\.\./\.\./\.\./(vendor/[^"]+\.otf)"\)', manifest)}
+    for folder, count in [('cm-unicode', 8), ('gfs-neohellenic', 4), ('tex-gyre', 8)]:
+        directory = ROOT/'vendor'/folder
+        assert sum(path.parent == directory for path in licensed) == count, folder
+        if folder in ('cm-unicode', 'gfs-neohellenic'):
+            assert 'SIL Open Font License' in (directory/'LICENSE.txt').read_text()
+        else:
+            assert 'GUST Font License' in (directory/'GUST-FONT-LICENSE.txt').read_text()
+    fonts = {f for f in ROOT.rglob('*') if 'target' not in f.relative_to(ROOT).parts
+             and f.suffix.lower() in ('.ttf', '.otf', '.woff', '.woff2', '.ttc')}
+    assert fonts == licensed, fonts ^ licensed
+    assert all(path.read_bytes().startswith(b'OTTO') for path in licensed)
+    results.append(f'{len(assets)} embedded PNG icons and {len(fonts)} licensed OpenType fonts verified')
 
     main = (APP/'src/main.rs').read_text()
     assert 'include_xrc!("../ui/main.xrc", MainUi)' in main

@@ -11,6 +11,8 @@ mod input_dialog;
 mod header_footer_gallery;
 mod art;
 mod font_preview;
+mod dialog_controls;
+pub(crate) mod font_manager;
 #[cfg(windows)]
 mod windows_combo;
 mod dropdown;
@@ -114,7 +116,7 @@ mod citation_ui;
 use crate::{commands::AppCommand, *};
 use model::{KerningMode, LigatureMode, CharacterProperties, ListFormat, ParagraphAlignment, ParagraphDirection, ParagraphProperties, SectionProperties, SectionStart};
 use editor::FormattingSummary;
-use std::{cell::Cell, collections::HashMap, sync::{OnceLock,mpsc::{self, Receiver, TryRecvError}}};
+use std::{cell::Cell, collections::HashMap, sync::mpsc::{self, Receiver, TryRecvError}};
 use wxdragon::{
     color::Colour,
     dialogs::message_dialog::MessageDialog,
@@ -207,9 +209,8 @@ struct EditKey {
 
 type ScrollMetrics = (i32, i32, i32);
 
-fn installed_font_families() -> &'static [String] {
-    static FAMILIES: OnceLock<Vec<String>> = OnceLock::new();
-    FAMILIES.get_or_init(|| typography::FontCatalog::system().family_names())
+fn installed_font_families() -> Vec<String> {
+    font_manager::visible(font_preview::picker_labels(typography::FontCatalog::system().family_names()))
 }
 
 fn populate_font_combo(combo: ComboBox, inherit: bool) {
@@ -217,7 +218,7 @@ fn populate_font_combo(combo: ComboBox, inherit: bool) {
     combo.freeze();
     combo.clear();
     if inherit { combo.append(&crate::i18n::text("Inherit from base")); }
-    for family in installed_font_families() { combo.append(family); }
+    for family in installed_font_families() { combo.append(&family); }
     combo.change_value(&value);
     combo.thaw();
 }
@@ -1776,9 +1777,9 @@ impl Ribbon {
         self.ui.font_family_input.enable(true);
         for combo in [self.ui.font_size_combo, self.ui.paper_size_combo, self.ui.margins_combo] { combo.enable(true); }
         for combo in [self.ui.line_spacing_combo, self.ui.space_before_combo, self.ui.space_after_combo] { combo.enable(enabled); }
-        let family = format.character.font_family.clone().unwrap_or_default();
+        let family = font_preview::label(format.character.font_family.as_deref().unwrap_or_default());
         if !self.ui.font_family_input.is_shown() && self.ui.font_family_input.get_value() != family {
-            self.ui.font_family_input.change_value(&family);
+            self.ui.font_family_input.change_value(family);
             self.ui.font_family_combo.refresh(false, None);
         }
         sync_combo(self.ui.font_size_combo, format_number(format.character.font_size_pt));

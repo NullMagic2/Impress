@@ -67,11 +67,31 @@ fn add_shape(document: &mut Document, metadata: &str) -> ResourceId {
 fn generated_text_boxes_keep_inline_and_anchored_sizes_positions_and_styled_text() {
     let mut document = Document::default();
     let mut anchor = Paragraph::plain("The anchor paragraph");
+    for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut run = TextRun::plain(" AV ffi ação");
+        run.properties.set_font_family(Some("TeX Gyre Heros".into()));
+        run.properties.bold = Some(bold);
+        run.properties.italic = Some(italic);
+        anchor.content.push(Inline::Text(run));
+    }
+    for family in ["TeX Gyre Termes", "GFS Neohellenic"] {
+        let mut run = TextRun::plain(" AV ffi");
+        run.properties.set_font_family(Some(family.into()));
+        anchor.content.push(Inline::Text(run));
+    }
     let mut marker_owner = Paragraph::plain("Before ");
     let boxed = |fill, wrap, box_anchor, text| {
         let mut contents = Paragraph::plain("Πρώτη [γραμμή]");
         let Inline::Text(run) = &mut contents.content[0] else { unreachable!() };
         run.properties.color = Some("#353a9f".into());
+        let (family, bold, italic) = match text {
+            "Inline contents" => ("New Computer Modern", true, false),
+            "Page-anchored contents" => ("CMU Sans Serif", false, true),
+            _ => ("CMU Typewriter Text", true, true),
+        };
+        run.properties.set_font_family(Some(family.into()));
+        run.properties.bold = Some(bold);
+        run.properties.italic = Some(italic);
         TextBox {
             id: NodeId::new(), width_mm: 61.0, height_mm: 28.0,
             blocks: vec![Block::Paragraph(contents), Block::Paragraph(Paragraph::plain(text))].into(),
@@ -93,6 +113,8 @@ fn generated_text_boxes_keep_inline_and_anchored_sizes_positions_and_styled_text
     document.sections[0].blocks = vec![Block::Paragraph(anchor), Block::Paragraph(marker_owner)].into();
 
     let source = export_structured(&document);
+    assert!(source.contains("TeX Gyre Heros"));
+    assert!(!source.contains("Arial (Gyre)"));
     assert_eq!(source.matches("#impress-text-box(").count(), 3);
     assert_eq!(source.matches("width: 61.000mm, height: 28.000mm").count(), 3);
     assert!(source.contains("reference: \"inline\", position: (0mm, 0mm)"));
@@ -101,6 +123,50 @@ fn generated_text_boxes_keep_inline_and_anchored_sizes_positions_and_styled_text
     assert!(source.contains("Πρώτη \\[γραμμή\\]"));
     assert!(source.find("Page-anchored contents") < source.find("The anchor paragraph"));
     let compiler = TypstTypesetter::new().with_system_fonts(false);
+    let preview = compiler.compile_source_preview(&source, None).unwrap();
+    let fonts = typography::FontCatalog::system();
+    for name in ["TeX Gyre Termes", "GFS Neohellenic"] {
+        assert!(preview[0].text.iter().any(|run| run.character.font_family.as_deref() == Some(name)), "{name}");
+        assert_eq!(fonts.family_names().iter().filter(|s| **s == name).count(), 1);
+    }
+    for (family, bold, italic) in [
+        ("New Computer Modern", true, false),
+        ("CMU Sans Serif", false, true),
+        ("CMU Typewriter Text", true, true),
+        ("TeX Gyre Heros", false, false),
+        ("TeX Gyre Heros", true, false),
+        ("TeX Gyre Heros", false, true),
+        ("TeX Gyre Heros", true, true),
+    ] {
+        assert!(preview[0].text.iter().any(|run| {
+            let props = &run.character;
+            props.font_family.as_deref() == Some(family)
+                && props.bold == Some(bold) && props.italic == Some(italic)
+        }), "{family}");
+        let face = fonts.resolve(&family.to_lowercase(), bold, italic).unwrap();
+        assert_eq!(Some(face), fonts.resolve(family, bold, italic));
+        let styles = fonts.with_font_data(face, typography::embedded_face_bindings).unwrap();
+        assert!(styles.iter().any(|style| style.bold == bold && style.italic == italic));
+        let sample = if family == "TeX Gyre Heros" { "AV ffi ação" } else { "Πρώτη [γραμμή]" };
+        assert!(fonts.font_covers_text(face, sample));
+        // Exercise the actual font tables, including the selected style.
+        let mut props = CharacterProperties::default();
+        props.set_font_family(Some(family.into()));
+        let on = typography::ShapeOptions::from_character_properties(&props);
+        props.typography = Some(OpenTypeTypography {
+            kerning_mode: KerningMode::Off, ligatures: LigatureMode::None, ..Default::default()
+        });
+        let off = typography::ShapeOptions::from_character_properties(&props);
+        assert!(!off.typography.kerning);
+        let shape = |s, options| fonts.shape(face, s, options).unwrap().unwrap();
+        if family == "CMU Typewriter Text" {
+            assert_eq!(shape("AV ffi", &on), shape("AV ffi", &off));
+        } else {
+            assert!(shape("AV", &on).advance_pt < shape("AV", &off).advance_pt);
+            assert_eq!(shape("ffi", &on).glyphs.len(), 1);
+            assert_eq!(shape("ffi", &off).glyphs.len(), 3);
+        }
+    }
     let compile = |source| compiler.compile_document_svg_pages(source).unwrap();
     let rendered = compile(source.clone());
     assert_eq!(rendered.len(), 1);

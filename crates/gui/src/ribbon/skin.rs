@@ -317,7 +317,7 @@ impl ButtonFace {
 /// physical-pixel bitmap on a high-DPI display is scaled a second time by
 /// wxWidgets, and its enlarged best size forces neighbouring ribbon groups to
 /// overlap. Supply a real 1x face before the display-resolution face.
-fn face_bundle(bitmap: &Bitmap, dpi: i32) -> BitmapBundle {
+pub(super) fn face_bundle(bitmap: &Bitmap, dpi: i32) -> BitmapBundle {
     if dpi <= 96 { return BitmapBundle::from_bitmap(bitmap); }
     let logical_width = ((bitmap.get_width() as f32 * 96.0 / dpi as f32).round() as u32).max(1);
     let logical_height = ((bitmap.get_height() as f32 * 96.0 / dpi as f32).round() as u32).max(1);

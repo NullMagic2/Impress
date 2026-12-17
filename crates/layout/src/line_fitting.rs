@@ -35,17 +35,18 @@ pub(super) fn split_overwide_text(tokens: Vec<InlineToken>, limit: f32) -> Vec<I
     out
 }
 
-pub(super) fn balanced_breaks(tokens:&[InlineToken], width:f32, expansion:f32) -> Vec<usize> {
+pub(super) fn balanced_breaks(tokens:&[InlineToken], width:f32, first_width:f32, expansion:f32) -> Vec<usize> {
     // Bounded paragraph optimization, never cubic work during typing. Very long
     // paragraphs use the linear fitter below; typography is still shaped normally.
     if tokens.len()>512 { return Vec::new(); }
+    let expansion = if tokens.iter().any(has_fixed_width) { 0.0 } else { expansion };
     let items:Vec<_>=tokens.iter().map(|t|match &t.kind {
         InlineTokenKind::HyphenOpportunity{..}=>LineItem::Penalty{width:t.width,penalty:55,flagged:true},
         _ if t.whitespace=>LineItem::Glue{width:t.width,stretch:t.width*DEFAULT_SPACE_STRETCH,shrink:t.width*DEFAULT_SPACE_SHRINK},
         _=>LineItem::Box{width:t.width},
     }).collect();
-    compose(&items,typography::ComposeOptions{line_width:width,tolerance:4.0,
-        microtype:MicrotypeOptions{max_glyph_expansion:expansion,..Default::default()},..Default::default()})
+    compose_with_first_width(&items,typography::ComposeOptions{line_width:width,tolerance:4.0,
+        microtype:MicrotypeOptions{max_glyph_expansion:expansion,..Default::default()},..Default::default()},first_width)
         .into_iter().map(|b|b.item_index).collect()
 }
 
@@ -73,7 +74,10 @@ pub(super) fn next_line(tokens:&[InlineToken], start:usize, source:&str,
         if used>goal {break;}
     }
     if end<tokens.len() {if let Some(b)=last_break {end=b;}}
-    if let Some(b)=preferred_end.filter(|b|*b>start && *b<end){end=b;}
+    // A justified line can be longer than the natural-width greedy fit.
+    // Honor a planned break only if the reshaped contents actually fit.
+    let greedy_end = end;
+    if let Some(b) = preferred_end.filter(|b| *b > start) { end = b; }
     end=end.max(start+1).min(tokens.len());
     loop {
         // Keep the contents leader together with its page number when a
@@ -97,6 +101,17 @@ pub(super) fn next_line(tokens:&[InlineToken], start:usize, source:&str,
         let tab_result=if tabs {align_tabs(&mut line,source,props,width,indent)} else {Ok(())};
         let natural=line.iter().enumerate().map(|(i,t)|token_advance(t,i+1==line.len(),0.0,1.0)).sum::<f32>();
         if tab_result.is_ok() && natural<=goal+0.01 {return Ok((end,line));}
+        if preferred_end == Some(end) && !tabs && natural > goal {
+            let expansion = props.glyph_expansion_per_mille.unwrap_or(15) as f32 / 1000.0;
+            let (ratio, scale) = justification(&line, goal, expansion, end == tokens.len());
+            let adjusted = line.iter().enumerate()
+                .map(|(i, t)| token_advance(t, i + 1 == line.len(), ratio, scale)).sum::<f32>();
+            if adjusted <= goal + 0.01 { return Ok((end, line)); }
+            if greedy_end > start && greedy_end < end {
+                end = greedy_end;
+                continue;
+            }
+        }
         if end==start+1 || (props.contents_leader.is_some() && end == start + 2
             && source.get(tokens[start].start..tokens[start].end) == Some("\t")) {
             // A single grapheme/object may be wider than an extremely narrow
@@ -113,13 +128,18 @@ pub(super) fn next_line(tokens:&[InlineToken], start:usize, source:&str,
     }
 }
 
-pub(super) fn justification(tokens:&[InlineToken], goal:f32, expansion:f32)->(f32,f32) {
+fn has_fixed_width(t: &InlineToken) -> bool {
+    matches!(t.kind, InlineTokenKind::Equation { .. } | InlineTokenKind::Image { .. } | InlineTokenKind::Field { .. })
+}
+
+pub(super) fn justification(tokens:&[InlineToken], goal:f32, expansion:f32, terminal:bool)->(f32,f32) {
     let mut natural=0.0; let mut boxes=0.0; let mut stretch=0.0; let mut shrink=0.0;
     for (i,t) in tokens.iter().enumerate(){let w=token_advance(t,i+1==tokens.len(),0.0,1.0);natural+=w;
         if t.whitespace {stretch+=w*DEFAULT_SPACE_STRETCH;shrink+=w*DEFAULT_SPACE_SHRINK;}
         else if matches!(t.kind,InlineTokenKind::Text{..}){boxes+=w;}}
-    if stretch<=0.0{return (0.0,1.0);}
-    let expansion=if tokens.iter().any(|t|matches!(t.kind,InlineTokenKind::Equation{..}|InlineTokenKind::Image{..}|InlineTokenKind::Field{..})){0.0}else{expansion};
+    // The final line is ragged unless a small contraction avoids an extra line.
+    if stretch <= 0.0 || (terminal && natural <= goal) { return (0.0, 1.0); }
+    let expansion=if tokens.iter().any(has_fixed_width){0.0}else{expansion};
     let (ratio,scale,_)=typography::choose_line_adjustment(goal,natural,boxes,stretch,shrink,expansion,35.0);
     // The compositor tolerance ranks possible breaks; it must not turn an
     // already wrapped justified line into a ragged line. If its next word

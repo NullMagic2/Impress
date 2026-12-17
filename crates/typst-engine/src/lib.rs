@@ -76,6 +76,34 @@ impl Default for TypstTypesetter {
     fn default() -> Self { Self { include_system_fonts: true } }
 }
 
+// Share parsed faces across equations, split panes and ordinary compilations.
+fn bundled_fonts() -> impl Iterator<Item = typst::text::Font> {
+    use std::sync::OnceLock;
+    use typst::{foundations::Bytes, text::Font};
+    static FONTS: OnceLock<Vec<Font>> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        typography::BUNDLED_FONTS.iter().flat_map(|&bytes| Font::iter(Bytes::new(bytes))).collect()
+    }).iter().cloned()
+}
+
+fn editor_fonts(system_fonts: bool) -> impl Iterator<Item = typst::text::Font> {
+    let local = if system_fonts { typography::FontCatalog::local_fonts() } else { Vec::new() };
+    bundled_fonts().chain(local.into_iter().filter_map(|data| {
+        typst::text::Font::new(typst::foundations::Bytes::new(data), 0)
+    }))
+}
+
+fn font_options(system_fonts: bool) -> TypstKitFontOptions {
+    let options = TypstKitFontOptions::default()
+        .include_system_fonts(system_fonts)
+        .include_embedded_fonts(true);
+    if system_fonts {
+        options.include_dirs(typography::tex_font_dirs())
+    } else {
+        options
+    }
+}
+
 impl TypstTypesetter {
     pub fn new() -> Self { Self::default() }
 
@@ -137,11 +165,8 @@ impl TypstTypesetter {
     fn engine_with_root(&self, source: String, root: Option<&std::path::Path>) -> TypstEngine<typst_as_lib::TypstTemplateMainFile> {
         let mut builder = TypstEngine::builder()
             .main_file(source)
-            .search_fonts_with(
-                TypstKitFontOptions::default()
-                    .include_system_fonts(self.include_system_fonts)
-                    .include_embedded_fonts(true),
-            );
+            .fonts(editor_fonts(self.include_system_fonts))
+            .search_fonts_with(font_options(self.include_system_fonts));
         if let Some(root) = root { builder = builder.with_file_system_resolver(root); }
         builder.build()
     }

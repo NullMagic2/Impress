@@ -5,11 +5,10 @@ on:
       source_run:
         description: Native build run with passing Rust and package checks
         required: true
-        default: '49418176355'
       version:
         description: Package version
         required: true
-        default: '0.8.7-34'
+        default: '0.8.7-38'
 permissions:
   contents: read
   actions: read

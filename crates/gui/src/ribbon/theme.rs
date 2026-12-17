@@ -178,7 +178,7 @@ fn system_color(id: SystemColour) -> Rgb {
     [c.r, c.g, c.b]
 }
 // Pick the higher-contrast text color using linear sRGB luminance.
-pub(super) fn contrast_ink(rgb: Rgb) -> Rgb {
+pub(crate) fn contrast_ink(rgb: Rgb) -> Rgb {
     let [r, g, b] = rgb.map(|v| {
         let v = v as f32 / 255.;
         if v <= 0.04045 {

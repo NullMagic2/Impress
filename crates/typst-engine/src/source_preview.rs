@@ -43,7 +43,8 @@ impl SourcePreviewSession {
         let main = Arc::new(RwLock::new(source));
         let files = Arc::new(RwLock::new(Files::new()));
         let mut builder = TypstEngine::builder()
-            .search_fonts_with(TypstKitFontOptions::default().include_system_fonts(system_fonts).include_embedded_fonts(true))
+            .fonts(editor_fonts(system_fonts))
+            .search_fonts_with(font_options(system_fonts))
             .add_file_resolver(MainFile { id, source: Arc::clone(&main), files: Arc::clone(&files) });
         // A retained engine must still see changes to included files and images.
         if let Some(root) = root { builder = builder.add_file_resolver(FileSystemResolver::new(root.to_owned())); }
