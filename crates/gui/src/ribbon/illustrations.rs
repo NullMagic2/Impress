@@ -357,15 +357,23 @@ impl Wizard {
         footer.on_paint(move |_| ui::paint_band(footer, &AutoBufferedPaintDC::new(&footer), false));
         let y = (foot - 40) / 2;
         let cancel = ui::action(&footer, "Cancel", ui::Kind::Done, "", (26, y, 98, 38));
-        let back = ui::action(&footer, "Back", ui::Kind::Plain, "", (w - 268, y, 90, 38));
+        // Reserve the widest action across steps so navigation stays in place.
+        let finish = if editing { "Apply" } else { "Insert chart" };
+        let scale = footer.from_dip_int(100);
+        let action_width = ["Next", finish]
+            .into_iter()
+            .map(|key| footer.get_text_extent(&text(key)).width * 100 / scale + 42)
+            .fold(142, i32::max);
+        let next_x = w - 28 - action_width;
+        let back = ui::action(&footer, "Back", ui::Kind::Plain, "", (next_x - 98, y, 90, 38));
         let next = ui::action(
             &footer,
             "Next",
             ui::Kind::Primary,
             "",
-            (w - 170, y, 142, 38),
+            (next_x, y, action_width, 38),
         );
-        let message = caption(&footer, "", 141, 5, w - 420, false);
+        let message = caption(&footer, "", 141, 5, next_x - 250, false);
         message.set_foreground_color(theme::wx(if p.dark() {
             [255, 167, 132]
         } else {
@@ -482,7 +490,9 @@ impl Wizard {
     }
     fn error(&self, error: &str) {
         self.message.set_label(&text(error));
-        let w = self.dialog.get_client_size().width - self.dialog.from_dip_int(420);
+        let w = self.back.get_position().x
+            - self.message.get_position().x
+            - self.dialog.from_dip_int(11);
         self.message.wrap(w);
         self.message
             .set_size(Size::new(w, self.dialog.from_dip_int(52)));

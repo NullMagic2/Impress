@@ -335,10 +335,12 @@ Item	Στοιχείο	Elemento	Item
 Series	Σειρά	Serie	Série
 Paste a header and 1–32 rows of tab-separated values.	Επικολλήστε κεφαλίδες και 1–32 γραμμές με στηλοθέτες.	Pegue encabezados y de 1 a 32 filas separadas por tabulaciones.	Cole o cabeçalho e de 1 a 32 linhas de dados separados por tabulações.	Cole o cabeçalho e 1 a 32 linhas de dados separados por tabulações.
 Line	Γραμμή	Líneas	Linha
+Bar chart	Ράβδοι	Barras	Barras
+Pie chart	Κυκλικό	Circular	Pizza	Circular
 Area	Περιοχή	Área	Área
 Doughnut	Δακτύλιος	Anillo	Rosca	Anel
 Scatter	Διασπορά	Dispersión	Dispersão
-Radar	Ακτίνα	Radial	Radar
+Radar	Αραχνοειδές	Radial	Radar
 Stacked	Σωρευτικό	Apiladas	Empilhado
 Festival	Γιορτή	Festival	Festival
 Citrus	Εσπεριδοειδή	Cítricos	Cítricos
@@ -347,7 +349,7 @@ Sunset	Δύση	Ocaso	Pôr do sol
 Forest	Δάσος	Bosque	Floresta
 Berry	Μούρα	Frutos rojos	Amora
 Book sales	Πωλήσεις βιβλίων	Venta de libros	Venda de livros
-Library visits	Βιβλιοθήκη	Visitas a la biblioteca	Visitas à biblioteca
+Library visits	Επισκέψεις στη βιβλιοθήκη	Visitas a la biblioteca	Visitas à biblioteca
 Book genres	Είδη βιβλίων	Géneros literarios	Gêneros literários	Géneros literários
 Event budget	Προϋπολογισμός	Presupuesto	Orçamento
 Study time	Χρόνος μελέτης	Horas de estudio	Horas de estudo
@@ -431,5 +433,5 @@ Remove all local styles of {family} from Impress? Your original files will be ke
 Could not remove font.	Αποτυχία αφαίρεσης γραμματοσειράς.	No se pudo quitar la fuente.	Não foi possível remover a fonte.	Não foi possível remover o tipo de letra.
 1 style	1 στυλ	1 estilo	1 estilo	1 estilo
 {n} styles	{n} στυλ	{n} estilos	{n} estilos	{n} estilos
-Office hours in Lisbon	Ώρες γραφείου στη Λισαβόνα	Horario de oficina en Lisboa	Expediente em Lisboa	Horário de atendimento em Lisboa
+Office hours in Lisbon	Ώρες γραφείου στη Λισαβόνα	Horario de oficina en Lisboa	Expediente em Lisboa	Expediente em Lisboa
 {total} families · {visible} visible in the font picker	{total} οικογένειες · {visible} ορατές στη λίστα	{total} familias · {visible} visibles en la lista	{total} famílias · {visible} visíveis na lista	{total} famílias · {visible} visíveis na lista

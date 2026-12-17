@@ -4735,27 +4735,27 @@
   ],
   "Print dialog did not return a printer device": [
     "Ο διάλογος εκτύπωσης δεν επέστρεψε μια συσκευή εκτυπωτή",
-    "El diálogo de impresión no devuelve un dispositivo impresor",
-    "A janela de impressão não devolveu um dispositivo impressor",
+    "El cuadro de impresión no devolvió una impresora",
+    "A janela de impressão não retornou uma impressora",
     "A janela de impressão não devolveu um dispositivo de impressora"
   ],
   "Print dialog failed (HRESULT {hr:#X})": [
     "Ο διάλογος εκτύπωσης απέτυχε (HRESULT {hr:#X})",
     "Falló el diálogo de impresión (HRESULT {hr:#X})",
-    "Funcionou a janela de impressão (HRESULT {hr:#X})",
+    "Falha ao abrir a janela de impressão (HRESULT {hr:#X})",
     "A janela de impressão falhou (HRESULT {hr:#X})"
   ],
   "Print job sent to the printer": [
     "Η εργασία εκτύπωσης στάλθηκε στον εκτυπωτή",
     "Trabajo de impresión enviado a la impresora",
-    "Imprimir tarefa enviada para a impressora",
+    "Trabalho de impressão enviado para a impressora",
     "Trabalho de impressão enviado para a impressora"
   ],
   "Print page not available": [
     "Εκτύπωση σελίδας μη διαθέσιμη",
     "Imprimir página no disponible",
-    "Imprimir página não disponível",
-    "Imprimir página não disponível"
+    "Página de impressão indisponível",
+    "Página de impressão indisponível"
   ],
   "Printer page count is outside supported limits": [
     "Ο αριθμός σελίδων εκτυπωτή είναι εκτός των ορίων που υποστηρίζονται",

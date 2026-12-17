@@ -1464,7 +1464,7 @@ fn choose_save_path(parent: &impl WxWidget, current: Option<&Path>, previous_emb
             dialog.set_filename(name);
         }
     } else {
-        dialog.set_filename("Untitled.impress");
+        dialog.set_filename(&crate::documents::untitled_name(1));
     }
     dialog.set_filter_index(save_filter_index(current));
     crate::save_options::attach(&dialog, previous_embed)?;

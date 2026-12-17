@@ -79,7 +79,7 @@ impl Stack {
     pub fn id_at(&self, index: usize) -> Option<u64> { self.entries.get(index).map(|e| e.id) }
 }
 
-fn untitled_name(number: u32) -> String {
+pub(crate) fn untitled_name(number: u32) -> String {
     if number <= 1 { format!("{}.impress",crate::i18n::text("Untitled")) } else { format!("{} {number}.impress",crate::i18n::text("Untitled")) }
 }
 

@@ -88,7 +88,7 @@ impl Recovery {
                 || load_document(&path, formats).is_ok_and(|document| !document.has_content()));
             if blank { remove_snapshot(&path); return None; }
             let title = original.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_else(|| "Untitled document".into());
+                .unwrap_or_else(|| crate::i18n::text("Untitled document"));
             Some(Candidate { path, title, original, age_seconds: now.saturating_sub(saved_at), revision, _lock: lease })
         }).collect()
     }

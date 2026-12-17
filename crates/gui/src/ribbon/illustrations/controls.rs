@@ -202,23 +202,18 @@ fn check(x: f32, y: f32, color: Color) -> String {
 }
 
 pub(super) fn header(dialog: Dialog, w: i32, h: i32, editing: bool) -> [Button; 3] {
-    let bar = ui::header(
-        dialog,
-        w,
-        h,
-        if editing {
-            "Edit chart"
-        } else {
-            "Insert chart"
-        },
-        true,
-    );
+    let title = if editing { "Edit chart" } else { "Insert chart" };
+    let bar = ui::header(dialog, w, h, title, true);
     let close = button(&bar, (w - 64, (h - 38) / 2, 36, 36));
     update(close, &text("Close"), Face::Close);
     close.on_click(move |_| dialog.end_modal(ID_CANCEL));
     let scale = dialog.from_dip_int(100);
     let widths = STEPS.map(|key| bar.get_text_extent(&text(key)).width * 100 / scale + 49);
-    let available = w - 310;
+    if let Some(font) = ui::font(14, true) {
+        bar.set_font(&font);
+    }
+    let start = (bar.get_text_extent(&text(title)).width * 100 / scale + 82).max(226);
+    let available = w - start - 84;
     let total = widths.iter().sum::<i32>();
     let widths = widths.map(|width| {
         if total + 16 > available {
@@ -227,8 +222,8 @@ pub(super) fn header(dialog: Dialog, w: i32, h: i32, editing: bool) -> [Button; 
             width
         }
     });
-    let gap = ((w - 310 - widths.iter().sum::<i32>()) / 2).clamp(8, 54);
-    let mut x = ((w - widths.iter().sum::<i32>()) / 2 - gap).max(226);
+    let gap = ((available - widths.iter().sum::<i32>()) / 2).clamp(8, 54);
+    let mut x = ((w - widths.iter().sum::<i32>()) / 2 - gap).max(start);
     std::array::from_fn(|i| {
         let b = button(&bar, (x, (h - 42) / 2, widths[i], 40));
         x += widths[i];
@@ -244,9 +239,16 @@ pub(super) fn step(b: Button, i: usize, current: usize) {
 }
 pub(super) fn tile(b: Button, i: usize, selected: bool) {
     let (kind, key, _, palette) = TYPES[i];
+    // "Bar" also names a tab stop and "Pie" names a geometric shape.
+    let caption = match (crate::i18n::language(), kind) {
+        (crate::i18n::Language::English, _) => key,
+        (_, Kind::Bar) => "Bar chart",
+        (_, Kind::Pie) => "Pie chart",
+        _ => key,
+    };
     update(
         b,
-        &text(key),
+        &text(caption),
         Face::Tile(&examples::icon(kind, palette), selected),
     );
 }
