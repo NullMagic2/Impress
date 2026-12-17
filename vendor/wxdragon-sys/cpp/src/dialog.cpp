@@ -2,6 +2,8 @@
 #include <wx/wx.h>
 #include "wxdragon.h"
 #include "wx/dialog.h"
+#include <algorithm>
+#include <cmath>
 
 extern "C" {
 
@@ -23,6 +25,43 @@ wxd_Dialog_Create(wxd_Window_t* parent, const char* title, wxd_Style_t style, in
     }
 
     return (wxd_Dialog_t*)dialog;
+}
+
+// Opt in only for windows that supply their own title bar and border.
+WXD_EXPORTED int wxd_Dialog_ShapedStyle()
+{
+    return wxBORDER_NONE | wxFRAME_SHAPED;
+}
+
+WXD_EXPORTED void wxd_Dialog_RoundCorners(wxd_Dialog_t* dlg, int radiusDip)
+{
+    auto* dialog = reinterpret_cast<wxDialog*>(dlg);
+    if (!dialog || !dialog->HasFlag(wxFRAME_SHAPED) || radiusDip <= 0)
+        return;
+
+    // Use a window region so child widgets and the input area follow the
+    // outline too. Only the two corner strips need individual scanlines.
+    auto shape = [dialog, radiusDip, previous = wxSize(), oldRadius = 0]() mutable {
+        const wxSize size = dialog->GetSize();
+        const int r = std::min({dialog->FromDIP(radiusDip), size.x / 2, size.y / 2});
+        if (r <= 0 || (size == previous && r == oldRadius))
+            return;
+        previous = size;
+        oldRadius = r;
+        wxRegion region(0, r, size.x, size.y - 2 * r);
+        for (int y = 0; y < r; ++y) {
+            const double dy = r - y - 0.5;
+            const int x = wxRound(r - std::sqrt(double(r) * r - dy * dy));
+            region.Union(x, y, size.x - 2 * x, 1);
+            region.Union(x, size.y - y - 1, size.x - 2 * x, 1);
+        }
+        dialog->SetShape(region);
+    };
+    shape();
+    dialog->Bind(wxEVT_SIZE, [shape](wxSizeEvent& event) mutable {
+        shape();
+        event.Skip();
+    });
 }
 
 void

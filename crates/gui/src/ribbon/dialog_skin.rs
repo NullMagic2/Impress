@@ -14,6 +14,39 @@ use wxdragon::{
     widgets::{button::ButtonStyle, panel::PanelStyle, textctrl::TextCtrlStyle},
 };
 
+const CORNER_DIP: i32 = 14;
+unsafe extern "C" {
+    fn wxd_Dialog_ShapedStyle() -> i32;
+    fn wxd_Dialog_RoundCorners(dialog: *mut std::ffi::c_void, radius_dip: i32);
+}
+
+pub(super) fn window(parent: &impl WxWidget, key: &str) -> Dialog {
+    // The window must be created with the native shaped-window flag.
+    let style = unsafe { wxd_Dialog_ShapedStyle() };
+    wxdragon::dialogs::DialogBuilder::new(parent, &text(key))
+        .with_style(wxdragon::dialogs::DialogStyle::from_bits_retain(style as _))
+        .build()
+}
+
+// Let the dialog's one-DIP edge show around the outer arc. The inner edge
+// stays straight where the header or footer meets the content.
+pub(super) fn paint_band(band: Panel, dc: &impl DeviceContext, top: bool) {
+    let size = band.get_client_size();
+    let radius = band.from_dip_int(CORNER_DIP - 1);
+    dc.set_background(theme::wx(theme::palette().edge));
+    dc.clear();
+    let color = band.get_background_color();
+    dc.set_brush(color, BrushStyle::Solid);
+    dc.set_pen(color, 1, PenStyle::Solid);
+    dc.draw_rounded_rectangle(
+        0,
+        if top { 0 } else { -radius },
+        size.width,
+        size.height + radius,
+        radius as f64,
+    );
+}
+
 pub(super) type Rgb = [u8; 3];
 pub(super) fn accent() -> Rgb {
     let p = theme::palette();
@@ -301,12 +334,14 @@ pub(super) fn header(
     logo: bool,
 ) -> Panel {
     let p = theme::palette();
+    // SAFETY: this is a live wxDialog on the UI thread. Its size is set
+    // before the header is installed, and it owns the resize handler.
+    unsafe { wxd_Dialog_RoundCorners(window.handle_ptr().cast(), CORNER_DIP) };
     let bar = panel(&window, (1, 1, width - 2, height - 2), p.surface);
     bar.set_background_style(BackgroundStyle::Paint);
     bar.on_paint(move |_| {
         let dc = AutoBufferedPaintDC::new(&bar);
-        dc.set_background(theme::wx(p.surface));
-        dc.clear();
+        paint_band(bar, &dc, true);
         if let Some(f) = font(if logo { 14 } else { 16 }, true) {
             dc.set_font(&f);
         }

@@ -7,7 +7,6 @@ use crate::i18n::text;
 use render::chart::{Chart, Kind, MAX_ROWS, MAX_SERIES, swatch};
 use wxdragon::{
     BrushStyle, DeviceContext, PenStyle,
-    dialogs::DialogBuilder,
     event::{EventType, WxEvtHandler, window_events::WindowEvents},
     id::ID_CANCEL,
     widgets::{
@@ -131,18 +130,14 @@ struct Wizard {
 }
 impl Wizard {
     fn new(ribbon: &Ribbon, initial: Chart, editing: bool) -> Rc<Self> {
-        let dialog = DialogBuilder::new(
+        let dialog = ui::window(
             &ribbon.ui.main_frame,
-            &text(if editing {
+            if editing {
                 "Edit chart"
             } else {
                 "Insert chart"
-            }),
-        )
-        .with_style(wxdragon::dialogs::DialogStyle::from_bits_retain(
-            wxdragon::widgets::panel::PanelStyle::BorderNone.bits(),
-        ))
-        .build();
+            },
+        );
         let p = theme::palette();
         dialog.set_background_color(theme::wx(p.edge));
         p.label(&dialog);
@@ -358,6 +353,8 @@ impl Wizard {
         preview.set_background_style(BackgroundStyle::Paint);
         at(&preview, 5, 5, rw - 2 * pad - 10, body - 91 - pad);
         let footer = ui::panel(&dialog, (1, h - foot + 1, w - 2, foot - 2), p.surface);
+        footer.set_background_style(BackgroundStyle::Paint);
+        footer.on_paint(move |_| ui::paint_band(footer, &AutoBufferedPaintDC::new(&footer), false));
         let y = (foot - 40) / 2;
         let cancel = ui::action(&footer, "Cancel", ui::Kind::Done, "", (26, y, 98, 38));
         let back = ui::action(&footer, "Back", ui::Kind::Plain, "", (w - 268, y, 90, 38));

@@ -6,7 +6,7 @@ use crate::i18n::text;
 use typography::FontCatalog;
 use wxdragon::{
     BrushStyle, DeviceContext, PenStyle,
-    dialogs::{Dialog, DialogBuilder},
+    dialogs::Dialog,
     event::{ScrollEvents, WindowEvents},
     widgets::{
         CheckBox, Choice, Panel, StaticText, TextCtrl,
@@ -77,11 +77,7 @@ pub(super) fn show(r: &Ribbon) {
         return;
     }
     use controls::{Kind, action, label, panel};
-    let window = DialogBuilder::new(&r.ui.main_frame, &text("Font manager"))
-        .with_style(wxdragon::dialogs::DialogStyle::from_bits_retain(
-            wxdragon::widgets::panel::PanelStyle::BorderNone.bits(),
-        ))
-        .build();
+    let window = controls::window(&r.ui.main_frame, "Font manager");
     let scale = window.from_dip_int(100).max(1);
     let (w, h) = wxdragon::display::Display::from_window(&r.ui.main_frame)
         .map(|d| d.client_area())
@@ -268,8 +264,7 @@ pub(super) fn show(r: &Ribbon) {
     footer.set_background_style(BackgroundStyle::Paint);
     footer.on_paint(move |_| {
         let dc = AutoBufferedPaintDC::new(&footer);
-        dc.set_background(theme::wx(controls::tint()));
-        dc.clear();
+        controls::paint_band(footer, &dc, false);
         let d = |v| footer.from_dip_int(v);
         controls::draw_glyph(
             footer,
