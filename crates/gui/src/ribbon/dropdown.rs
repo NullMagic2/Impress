@@ -161,9 +161,31 @@ pub(super) fn show_below_rect(panel: Panel, rect: Rect, focus: &impl WxWidget) {
     let local = Rect::new(rect.x - host_origin.x, rect.y - host_origin.y, rect.width, rect.height);
     let at = position(local, panel.get_size(), area);
     panel.move_window(at.x, at.y);
+    #[cfg(windows)]
+    clip_siblings(&panel);
     panel.show(true);
     panel.raise();
     if !focus.has_focus() { focus.set_focus(); }
+}
+
+/// wxWidgets on Windows does not clip overlapping siblings (it supports no
+/// overlapping windows), so the page or a control under an open dropdown
+/// painted over it whenever it repainted. Each window beside the dropdown
+/// now leaves out the windows above it: the raised dropdown.
+#[cfg(windows)]
+fn clip_siblings(panel: &Panel) {
+    use windows_sys::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{
+        GetParent, GetWindow, GetWindowLongPtrW, SetWindowLongPtrW, GWL_STYLE, GW_CHILD, GW_HWNDNEXT, WS_CLIPSIBLINGS}};
+    unsafe {
+        let parent = GetParent(panel.get_handle() as HWND);
+        if parent.is_null() { return; }
+        let mut child = GetWindow(parent, GW_CHILD);
+        while !child.is_null() {
+            let style = GetWindowLongPtrW(child, GWL_STYLE);
+            if style & WS_CLIPSIBLINGS as isize == 0 { SetWindowLongPtrW(child, GWL_STYLE, style | WS_CLIPSIBLINGS as isize); }
+            child = GetWindow(child, GW_HWNDNEXT);
+        }
+    }
 }
 
 /// Handle dismissal before child widgets consume Escape (including scrollbars).

@@ -110,10 +110,10 @@ fn finish(ribbon: &Ribbon, choice: Option<String>, return_focus: bool) {
     input.hide();
     {
         let mut state = ribbon.state.borrow_mut();
+        // The caret shows again on the next present, which repaints just it.
         state.font_edit_started = None;
         state.needs_present = true;
     }
-    ribbon.ui.paper_canvas.refresh(false, None);
     if let Some(name) = choice {
         input.change_value(&name);
         ribbon.commit_field_value(family_name(&name).to_owned(), Field::Family);
@@ -200,7 +200,6 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
             state.font_edit_started = Some(Instant::now());
             state.needs_present = true;
         }
-        r.ui.paper_canvas.refresh(false, None);
         layout_input(panel, input);
         input.set_focus();
         input.set_selection(0, input.get_last_position());
