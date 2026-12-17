@@ -75,6 +75,7 @@ unsafe extern "C" {
         y: i32,
         selected: *const c_char,
         automatic_rgb: i32,
+        chart_field: *const c_char,
         custom: *const c_char,
         recent: *const c_char,
         labels: *const c_char,
@@ -122,6 +123,7 @@ pub(super) enum Palette {
     NoColor,
     Automatic,
     Theme([u8; 3]),
+    Chart(String),
 }
 
 pub(super) fn popup(
@@ -134,13 +136,17 @@ pub(super) fn popup(
     let selected =
         CString::new(selected.filter(|s| *s != "none").unwrap_or("")).unwrap_or_default();
     let custom = CString::new(custom_colours::load().join("\n")).unwrap_or_default();
+    let chart_field = match &palette {
+        Palette::Chart(name) => Some(CString::new(name.as_str()).unwrap_or_default()),
+        _ => None,
+    };
     let automatic = match palette {
-        Palette::NoColor => None,
+        Palette::NoColor | Palette::Chart(_) => None,
         Palette::Automatic => Some([0; 3]),
         Palette::Theme(rgb) => Some(rgb),
     };
     // Saved swatches are shared. Theme choices should never displace document colors.
-    let use_history = !matches!(palette, Palette::Theme(_));
+    let use_history = !matches!(palette, Palette::Theme(_) | Palette::Chart(_));
     // A null history selects the compact picker without a history row.
     let recent = use_history
         .then(|| CString::new(custom_colours::recent().join("\n")).unwrap_or_default());
@@ -153,6 +159,7 @@ pub(super) fn popup(
             "Delete",
             "Colors",
             "Recent colors",
+            "More colors…",
         ]
         .map(crate::i18n::text)
         .join("\n"),
@@ -192,6 +199,7 @@ pub(super) fn popup(
             // Negative means "No Color". Otherwise use the actual default
             // swatch without treating Automatic as an explicit colour.
             automatic.map_or(-1, |[r,g,b]| i32::from_be_bytes([0,r,g,b])),
+            chart_field.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
             custom.as_ptr(),
             recent.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
             labels.as_ptr(),
