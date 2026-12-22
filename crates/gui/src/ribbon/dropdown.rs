@@ -101,8 +101,13 @@ pub(super) fn dismiss(panel: Panel) {
     });
     if owned { ON_LEAVE.with(|cell| cell.borrow_mut().take()); }
     if owned && panel.is_valid() {
-        panel.hide();
-        panel.destroy();
+        // What it covered is painted now, all at once. Left to repaint in
+        // turn, the Ribbon and the page took the list away in pieces.
+        let close = || { panel.hide(); panel.destroy(); };
+        match panel.get_parent() {
+            Some(parent) => crate::placement::paint_at_once(&parent, &[panel.get_handle()], close),
+            None => close(),
+        }
     }
 }
 

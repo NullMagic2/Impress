@@ -84,6 +84,11 @@ fn rounded_surface(panel: Panel, background: Colour, radius: i32) {
     });
 }
 
+thread_local! {
+    /// The field's name before it was edited.
+    static RESTING: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
 // Keep one native editor for the entire interaction. In particular, never
 // move focus or create another text entry from a text-change notification.
 pub(super) struct FontList {
@@ -102,12 +107,27 @@ impl FontList {
 }
 
 fn finish(ribbon: &Ribbon, choice: Option<String>, return_focus: bool) {
-    let list = ribbon.font_list.borrow_mut().take();
-    if let Some(list) = list {
-        dropdown::dismiss(list.popup);
-    }
+    // The field shows the chosen name before the list closes: closing paints
+    // what the list covered, the field included, in one go. Applying the
+    // font comes after; the field showed the old name while it ran.
     let input = ribbon.ui.font_family_input;
-    input.hide();
+    let list = ribbon.font_list.borrow_mut().take();
+    let field = ribbon.ui.font_family_combo.get_handle();
+    let areas = match &list { Some(list) => vec![field, list.popup.get_handle()], None => vec![field] };
+    crate::placement::paint_at_once(&ribbon.ui.font_family_combo, &areas, || {
+        input.hide();
+        // Left without a choice, the field shows its name again at once, not
+        // what was typed until the next update.
+        match &choice {
+            Some(name) => input.change_value(name),
+            None => {
+                let resting = RESTING.with(|name| name.take());
+                if !resting.is_empty() { input.change_value(&resting); }
+            }
+        }
+        ribbon.ui.font_family_combo.refresh(false, None);
+        if let Some(list) = list { dropdown::dismiss(list.popup); }
+    });
     {
         let mut state = ribbon.state.borrow_mut();
         // The caret shows again on the next present, which repaints just it.
@@ -115,11 +135,9 @@ fn finish(ribbon: &Ribbon, choice: Option<String>, return_focus: bool) {
         state.needs_present = true;
     }
     if let Some(name) = choice {
-        input.change_value(&name);
         ribbon.commit_field_value(family_name(&name).to_owned(), Field::Family);
     }
     ribbon.last_key.borrow_mut().take();
-    ribbon.ui.font_family_combo.refresh(false, None);
     if return_focus {
         ribbon.focus_document();
     }
@@ -193,6 +211,7 @@ pub(super) fn install(ribbon: &Rc<Ribbon>) {
         }
         // The current family stays, selected: typing replaces it, as in
         // Word. Emptied, the name vanished on the click as if it had glitched.
+        if !input.is_shown() { RESTING.with(|name| name.replace(input.get_value())); }
         input.show(true);
         {
             let mut state = r.state.borrow_mut();
@@ -510,6 +529,7 @@ fn show_picker(ribbon: &Ribbon, search_typed: bool) {
     let bar = ScrollBar::builder(&popup)
         .with_style(ScrollBarStyle::Vertical)
         .build();
+    super::theme::palette().scroll_bar(&bar);
     bar.set_size_with_pos(
         inside.x + width - scroll_width - inset,
         inside.y + inset,

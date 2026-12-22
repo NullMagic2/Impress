@@ -130,8 +130,6 @@ use wxdragon::{
 /// Index of the Insert tab in the tab strip.
 const INSERT_TAB: usize = 2;
 const RIBBON_PAGES: usize = 9;
-/// Quiet time (no edits or caret moves) before a hidden page is prepared.
-const BACKGROUND_PREPARE_IDLE: Duration = Duration::from_millis(1200);
 /// Page key of the Table tools, which replace Insert while open.
 const TABLE_TOOLS_PAGE: usize = RIBBON_PAGES;
 /// Page key of the Header & Footer tools, which replace Insert while a
@@ -265,8 +263,6 @@ pub struct Ribbon {
     syncing: Cell<bool>,
     tool_colours: RefCell<colour_menu::ToolColours>,
     last_key: RefCell<Option<EditKey>>,
-    /// When the document, selection or typing format last changed.
-    last_activity: Cell<Instant>,
     last_poll: Cell<Instant>,
     last_status: RefCell<String>,
     last_title: RefCell<String>,
@@ -348,7 +344,7 @@ impl Ribbon {
             button_states: RefCell::new(vec![None; count]),
             dpi: Cell::new(0), prepared_pages: RefCell::default(), mode: Cell::new(ViewMode::Graphical), tab_index: Cell::new(1), table_tools: Cell::new(false), table_insert_requested: Cell::new(false), header_tools: Cell::new(false), picture_tools: Cell::new(false), tab_before_tools: Cell::new(None), syncing: Cell::new(false),
             tool_colours: RefCell::new(colour_menu::ToolColours::load()),
-            last_key: RefCell::new(None), last_activity: Cell::new(Instant::now()), last_poll: Cell::new(Instant::now() - Duration::from_secs(1)),
+            last_key: RefCell::new(None), last_poll: Cell::new(Instant::now() - Duration::from_secs(1)),
             last_status: RefCell::new(String::new()), last_title: RefCell::new(String::new()),
             word_count: RefCell::default(), last_scroll: Cell::new(None), navigation: RefCell::new(Vec::new()), navigation_revision: Cell::new(None),
             search_options: Cell::new(Default::default()), search_report: RefCell::new(None), search_job: RefCell::new(None), search_due: Cell::new(Instant::now()), search_cursor: Cell::new(None),
@@ -905,27 +901,6 @@ impl Ribbon {
             self.prepared_pages.borrow_mut().insert(page);
         }
         self.ui.ribbon_panel_content.thaw();
-    }
-
-    /// Prepare one Ribbon page that has not been shown yet, while the user is
-    /// idle, so its first visit is as quick as a revisit. The Ribbon is frozen
-    /// while the page is shown, fitted and hidden again, so nothing flickers.
-    fn prepare_hidden_page_when_idle(&self) {
-        if self.ui.font_family_input.is_shown() || self.ui.font_size_combo.has_focus() { return; }
-        if self.dpi.get() == 0 || self.last_activity.get().elapsed() < BACKGROUND_PREPARE_IDLE { return; }
-        if self.state.borrow().equation_draft.is_some() { return; }
-        let current = self.tab_index.get();
-        let insert_replaced = self.insert_context_page().is_some();
-        let next = (0..RIBBON_PAGES).find(|&page| page != current
-            && !(page == INSERT_TAB && insert_replaced)
-            && !self.prepared_pages.borrow().contains(&page));
-        let Some(next) = next else { return; };
-        self.ui.ribbon_notebook.freeze();
-        self.select_tab(next);
-        self.select_tab(current);
-        self.ui.ribbon_notebook.thaw();
-        // One page per idle tick keeps each pause short.
-        self.last_activity.set(Instant::now() - BACKGROUND_PREPARE_IDLE / 2);
     }
 
     fn edit(&self, operation: impl FnOnce(&mut EditorState) -> Result<(), String>) -> Result<(), String> {
@@ -1761,10 +1736,8 @@ impl Ribbon {
             self.sync_format(&format, section.as_ref());
             self.sync_buttons(&format, section.as_ref(), can_undo, can_redo, key.picture_selected || key.cells.is_some() || key.selection.as_ref().is_some_and(|s| !s.is_collapsed()));
             self.last_key.replace(Some(key.clone()));
-            self.last_activity.set(Instant::now());
         }
         self.syncing.set(false);
-        self.prepare_hidden_page_when_idle();
         if self.search_visible() && self.navigation_revision.get() != Some(key.revision) { self.populate_navigation(); }
     }
 

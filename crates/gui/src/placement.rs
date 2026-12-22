@@ -109,3 +109,53 @@ pub fn paint_now(window: &impl WxWidget) {
     #[cfg(not(windows))]
     window.update();
 }
+
+/// Runs `change`, then shows what it changed in `areas` (windows, taken
+/// before the change: a closing list goes) in a single step. On Windows the
+/// windows a closing dropdown uncovered were erased together and painted one
+/// by one, and the screen caught them halfway: the list went in strips. Now
+/// nothing is drawn during the change, and the top-level window then paints
+/// the areas off screen, composited, as one image. Composited only meanwhile:
+/// throughout, a window loses its text caret and paints slower.
+pub fn paint_at_once(window: &impl WxWidget, areas: &[*mut std::ffi::c_void], change: impl FnOnce()) {
+    #[cfg(windows)]
+    // SAFETY: live windows of this thread. The top-level window's style and
+    // the drawing of its content are restored before returning.
+    unsafe {
+        use windows_sys::Win32::{Foundation::{HWND, POINT, RECT},
+            Graphics::Gdi::{MapWindowPoints, RedrawWindow, RDW_ALLCHILDREN, RDW_ERASE, RDW_INVALIDATE, RDW_UPDATENOW},
+            UI::WindowsAndMessaging::{GetAncestor, GetParent, GetWindowLongPtrW, GetWindowRect, SendMessageW,
+                SetWindowLongPtrW, GA_ROOT, GWL_EXSTYLE, WM_SETREDRAW, WS_EX_COMPOSITED}};
+        let hwnd = window.get_handle() as HWND;
+        let top = GetAncestor(hwnd, GA_ROOT);
+        let style = if top.is_null() { 0 } else { GetWindowLongPtrW(top, GWL_EXSTYLE) };
+        let composited = WS_EX_COMPOSITED as isize;
+        // Already composited by an enclosing call, whose areas include these.
+        if top.is_null() || style & composited != 0 { change(); return; }
+        // The window holding the content, directly in the top-level window.
+        // Not the top-level window itself, which would also stop taking clicks.
+        let mut content = hwnd;
+        while !content.is_null() && GetParent(content) != top { content = GetParent(content); }
+        let rects: Vec<RECT> = areas.iter().map(|&area| {
+            let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+            GetWindowRect(area as HWND, &mut rect);
+            MapWindowPoints(std::ptr::null_mut(), top, (&raw mut rect).cast::<POINT>(), 2);
+            rect
+        }).collect();
+        SetWindowLongPtrW(top, GWL_EXSTYLE, style | composited);
+        if !content.is_null() { SendMessageW(content, WM_SETREDRAW, 0, 0); }
+        change();
+        if !content.is_null() { SendMessageW(content, WM_SETREDRAW, 1, 0); }
+        for rect in &rects {
+            RedrawWindow(top, rect, std::ptr::null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+        }
+        RedrawWindow(top, std::ptr::null(), std::ptr::null_mut(), RDW_UPDATENOW | RDW_ALLCHILDREN);
+        SetWindowLongPtrW(top, GWL_EXSTYLE, GetWindowLongPtrW(top, GWL_EXSTYLE) & !composited);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = areas;
+        change();
+        paint_now(window);
+    }
+}

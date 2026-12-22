@@ -372,6 +372,19 @@ impl Palette {
     pub fn dark(self) -> bool {
         dark(self.surface)
     }
+    /// Draws a native scroll bar in this palette's light or dark style. On
+    /// Windows it stayed light grey on dark lists.
+    pub fn scroll_bar(self, bar: &impl WxWidget) {
+        #[cfg(windows)]
+        {
+            let name: Vec<u16> = if self.dark() { "DarkMode_Explorer" } else { "Explorer" }
+                .encode_utf16().chain([0]).collect();
+            // SAFETY: a live window of this thread; the name is terminated.
+            unsafe { windows_sys::Win32::UI::Controls::SetWindowTheme(bar.get_handle() as _, name.as_ptr(), std::ptr::null()); }
+        }
+        #[cfg(not(windows))]
+        let _ = bar;
+    }
     pub fn customized(self) -> bool {
         self.mode != Mode::Classic || self.choice != Accent::default() || self.interface.is_some()
     }

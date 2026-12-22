@@ -241,6 +241,11 @@ impl FontCatalog {
     pub fn family_in_use(&self, family: &str) -> Option<String> {
         let font = self.resolve_for_text(family, false, false, "Aa")?;
         let face = self.store.db.face(font.id)?;
+        // Installed under this name, perhaps as a style's own family, such as
+        // Arial Black within Arial: the name stays as chosen.
+        if face.families.iter().any(|(name, _)| name.eq_ignore_ascii_case(family)) {
+            return Some(family.to_owned());
+        }
         crate::tex_fonts::display_name(face).or_else(|| face.families.first().map(|(name, _)| name.clone()))
     }
 

@@ -94,6 +94,11 @@ pub fn install(spec: &ButtonSpec) -> bool {
     // The XRC uses wxBU_NOTEXT for the Ribbon, retaining the native caption
     // for accessibility while the complete face bitmap draws the visible one.
     spec.button.set_accessibility_description(&crate::i18n::text(&(spec.tip)));
+    // The face covers the whole button. Erased first, a Windows button
+    // filled itself with the system's light grey until its face painted:
+    // white blocks flashed across the Ribbon whenever it repainted.
+    #[cfg(windows)]
+    spec.button.set_background_style(wxdragon::window::BackgroundStyle::Paint);
     let resize = Rc::clone(&face);
     spec.button.on_size(move |event| { resize.update(); event.skip(true); });
     let destroyed = Rc::clone(&face);

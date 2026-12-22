@@ -131,6 +131,7 @@ pub(super) fn show(r: &Ribbon) {
     let bar = ScrollBar::builder(&sidebar)
         .with_style(ScrollBarStyle::Vertical)
         .build();
+    p.scroll_bar(&bar);
     at(&bar, side - 18, ly, 16, dh - ly - 10);
     let area = panel(&window, (side + 1, head, dw, dh), controls::wash());
     let detail = panel(&area, (0, 0, dw, dh), controls::wash());

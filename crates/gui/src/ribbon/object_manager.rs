@@ -131,6 +131,7 @@ impl ObjectManager {
         list.set_background_style(BackgroundStyle::Paint);
         list.set_min_size(Size::new(0, dip(120)));
         let scroll_bar = ScrollBar::builder(&panel).with_style(ScrollBarStyle::Vertical).build();
+        theme::palette().scroll_bar(&scroll_bar);
         scroll_bar.hide();
         let rows = BoxSizer::builder(Orientation::Horizontal).build();
         rows.add(&list, 1, SizerFlag::Expand, 0);
