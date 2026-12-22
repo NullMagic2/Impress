@@ -6,7 +6,7 @@ on:
       version:
         description: Application version and package revision
         required: true
-        default: '0.8.7-38'
+        default: '0.8.7-39'
 
 permissions:
   contents: read
@@ -66,7 +66,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $tests = Get-Content dist/tests-windows.log -Raw
           $count = ([regex]::Matches($tests, 'test result: ok\. (\d+) passed') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
-          if ($count -ne 35) { throw "Expected 35 Rust cases, found $count" }
+          if ($count -ne 37) { throw "Expected 37 Rust cases, found $count" }
           'Rust workspace checks passed' | Set-Content dist/TESTS-PASSED.txt
       - name: Exercise the packaged executables on Windows
         run: packaging/windows/verify-package.ps1 -Version '${{ inputs.version }}'

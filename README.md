@@ -22,15 +22,15 @@ Choose the download for your system. These packages target 64-bit x86 (x64 / amd
 
 | System | Download |
 | --- | --- |
-| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38) |
-| Linux Mint 22.x | [Mint package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38-mint22) |
-| Ubuntu 26.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38-ubuntu) |
-| Ubuntu 24.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38-ubuntu) |
-| Debian 13 | [Debian package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38-debian13) |
+| Windows | [Portable ZIP](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39) |
+| Linux Mint 22.x | [Mint package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39-mint22) |
+| Ubuntu 26.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39-ubuntu) |
+| Ubuntu 24.04 LTS | [Ubuntu package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39-ubuntu) |
+| Debian 13 | [Debian package](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39-debian13) |
 
 Each download includes the desktop editor and command-line converter. Extract the Windows ZIP and run `Impress.exe`. For Linux, see [package installation and validation](docs/LINUX-PACKAGES.md).
 
-The [source archive](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-38) and the repository contain the same release source.
+The [source archive](https://github.com/NullMagic2/Impress/releases/tag/v0.8.7-39) and the repository contain the same release source.
 
 Open Impress to start with an empty document, or use **File → Open** to work on an existing file. Save in `.impress` to keep the native document, or choose another supported format with **Save as**.
 

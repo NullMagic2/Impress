@@ -1,3 +1,12 @@
+## 0.8.7-39
+
+- Stop the ribbon flashing light grey on Windows while you pick a font, open the font list or leave Impress idle.
+- Open and close dropdowns in one step on Windows. The font list no longer closes in strips, and its scroll bar follows the dark theme.
+- Show the main window, the Font Manager, the chart wizard and other dialogs on Windows only once they are fully drawn.
+- Keep the current font name selected when you click the font box, and show the new name as soon as you choose it.
+- Show the font that Impress actually uses when a document's font is missing. The document keeps its original choice.
+- Scroll the Font Manager faster by reusing font samples, and remove the fades that made the font box flash on Linux.
+
 ## 0.8.7-38
 
 - Open **Home → Font dropdown → Manage fonts…** to search, preview and hide fonts, or import and remove private OTF and TTF copies. Preview changes leave document formatting untouched.

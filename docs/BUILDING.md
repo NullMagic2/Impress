@@ -36,7 +36,7 @@ Use `build.ps1 debug` or `build.bat debug` for a development build.
 
 The Windows release workflow builds the application and `impress-convert` with
 the native x64 MSVC toolchain, runs the Rust tests, and packages app-local Visual
-C++ runtime DLLs. `packaging/windows/build-package.ps1 -Version 0.8.7-38` creates
+C++ runtime DLLs. `packaging/windows/build-package.ps1 -Version 0.8.7-39` creates
 the portable ZIP from the release binaries. `packaging/windows/verify-package.ps1`
 checks the ZIP's runtime dependencies, a DOCX conversion round trip, and native
 GUI startup before its artifacts are published.
@@ -48,7 +48,7 @@ cargo check --workspace --locked
 cargo test --workspace --locked
 ```
 
-The 50 cases cover 35 Rust tests, one ribbon layout check, 12 native
+The 52 cases cover 37 Rust tests, one ribbon layout check, 12 native
 desktop scenarios and two platform package checks. The desktop scenarios
 include three keyboard input cases, two Unicode selection cases, three
 save and close cases, two Split view focus checks, source spacing and zoom.

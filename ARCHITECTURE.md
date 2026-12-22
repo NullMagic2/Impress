@@ -333,7 +333,7 @@ The tree lists every file. The three icon folders hold one file per icon name, s
 `-- target/                          Cargo build cache; never packaged.
 ```
 
-See [Building Impress](docs/BUILDING.md#checks) for the 50 automated cases. Rust unit tests live beside their modules or under `tests/unit/`. Integration tests live directly under each crate’s `tests/` directory.
+See [Building Impress](docs/BUILDING.md#checks) for the 52 automated cases. Rust unit tests live beside their modules or under `tests/unit/`. Integration tests live directly under each crate’s `tests/` directory.
 
 ## Ownership rules
 

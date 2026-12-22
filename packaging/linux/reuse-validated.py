@@ -44,7 +44,7 @@ def main():
     assert 'test result: FAILED' not in text
     rust=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',text)))
     ui=sum(map(int,re.findall(r'Ran (\d+) tests? in ',text)))
-    assert rust == 35 and ui == 1
+    assert rust == 37 and ui == 1
     output=ROOT/'dist';output.mkdir(exist_ok=True)
     shutil.copy2(log,output/log.name)
     (output/'TESTS-PASSED.txt').write_text('Rust and UI checks passed\n')
